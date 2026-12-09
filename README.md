@@ -159,6 +159,12 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v94: la línea llega también al fondo de las curvas
+- La punta sigue de frente hasta topar con la figura, aunque esté al fondo de una curva (por ejemplo, el centro de la curva de la luna) y no solo en las puntas.
+- Recta: donde la línea entra a la figura (si pasa por un hueco, sigue rumbo al centro).
+- Codo y curva: derecho (horizontal o vertical) hasta topar con la figura.
+- Solo si no topa con nada se usa el punto más cercano del borde. Se volvieron a probar los 1296 casos.
+
 ## v93: líneas pegadas también en figuras huecas o con picos
 - Luna, arco, marco, rayo y otras figuras huecas: si la línea no encuentra el borde camino al centro (porque ahí no hay figura), se pega al punto del contorno más cercano. Ya no queda flotando.
 - Se probaron las 54 formas desde 8 direcciones con línea recta, con codo y curva (1296 casos): en todos la punta toca la figura.

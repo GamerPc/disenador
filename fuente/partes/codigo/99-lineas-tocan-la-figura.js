@@ -83,24 +83,20 @@ function choqueContorno(poly, P, d, tMax = 1){
 function puntoEnContorno(fig, p, lado, otro, recta){
   if (!fig || fig.group) return null;
   const poly = contornoAbs(fig); if (!poly || poly.length < 3) return null;
-  const r = cajaAbs(fig), cen = { x:r.left + r.width/2, y:r.top + r.height/2 };
-  // línea recta: donde la propia línea entra a la figura
+  const r = cajaAbs(fig), cen = { x:r.left + r.width/2, y:r.top + r.height/2 }, diag = Math.hypot(r.width, r.height);
+  // rayo que sigue de frente hasta topar con la figura (aunque sea al fondo de una curva, como en la luna)
+  const deFrente = (P, hacia) => {
+    const dx = hacia.x - P.x, dy = hacia.y - P.y, L = Math.hypot(dx, dy); if (L < 1e-6) return null;
+    return choqueContorno(poly, P, { x:dx / L, y:dy / L }, L + diag * 2);
+  };
   if (recta && otro){
-    const q = choqueContorno(poly, otro, { x:p.x - otro.x, y:p.y - otro.y }, 1.02);
-    if (q) return q;
-    return masCercanoContorno(poly, p);
+    // línea recta: donde la propia línea entra a la figura; si pasa por un hueco, rumbo al centro
+    return deFrente(otro, p) || deFrente(otro, cen) || masCercanoContorno(poly, p);
   }
-  // codo o curva: la línea llega derecha (horizontal o vertical) hasta el borde
+  // codo o curva: la línea llega derecha (horizontal o vertical) hasta topar con la figura
   const n = { der:{ x:-1, y:0 }, izq:{ x:1, y:0 }, arr:{ x:0, y:1 }, aba:{ x:0, y:-1 } }[lado];
-  if (n){
-    const q = choqueContorno(poly, p, { x:n.x * (r.width + r.height), y:n.y * (r.width + r.height) }, 1);
-    if (q && Math.hypot(q.x - p.x, q.y - p.y) < Math.max(r.width, r.height) * 0.45) return q;
-  }
-  // si no, hacia el centro
-  const q = choqueContorno(poly, p, { x:cen.x - p.x, y:cen.y - p.y }, 1);
-  if (q && Math.hypot(q.x - p.x, q.y - p.y) < Math.max(r.width, r.height) * 0.45) return q;
-  // figuras huecas o con picos (luna, arco, marco, rayo…): el punto del borde más cercano
-  return masCercanoContorno(poly, p) || q;
+  if (n){ const q = deFrente(p, { x:p.x + n.x, y:p.y + n.y }); if (q) return q; }
+  return deFrente(p, cen) || masCercanoContorno(poly, p);
 }
 function masCercanoContorno(poly, p){
   let mejor = null, dm = Infinity;
