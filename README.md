@@ -159,6 +159,14 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v89: líneas desde la barra de arriba, al estilo Canva pero más fácil
+- Se quitaron los círculos «+» alrededor de las figuras.
+- `99-linea-en-la-barra.js`:
+  - En la barra de arriba de una figura hay un botón **«Línea»**. Lo tocas, aparece un aviso («Toca la figura que quieres unir, o un espacio vacío para una idea nueva») y una guía punteada sigue al cursor. Al tocar otra figura se unen; en un espacio vacío nace una idea conectada. Esc o «Cancelar» para salir.
+  - Con una línea seleccionada, la barra de arriba muestra botones con dibujo y menús que caen debajo: color (12 colores y más), grosor (5 tamaños y barra), punta al inicio, punta al final (dibujos de cada punta), tipo (recta, con ángulo de 90° o curvada), trazo (sólida, guiones o puntos), texto en la línea, invertir y «Favorito» (usar este estilo en las líneas nuevas). En modo sencillo cada botón lleva su nombre.
+  - En el celular, la fila de botones grandes tiene «Línea».
+- La ayuda de la primera vez ahora explica el botón «Línea».
+
 ## v88: líneas fáciles en mapas mentales y cualquier plantilla
 - Los círculos «+» para conectar ahora salen también en modo sencillo y en nubes, stickers e imágenes. No salen en los adornos chiquitos. Clic: nueva idea conectada. Arrastrar hasta otra figura: las une.
 - `99-lineas-faciles.js`:

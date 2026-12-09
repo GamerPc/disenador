@@ -4,7 +4,7 @@
      Clic en «+»: nueva idea conectada · Arrastrar el «+» hasta otra figura: las une con una línea.
    - Con dos cosas seleccionadas (Mayús + clic) aparece «Unir»: las une con una línea en un toque.
    - Al soltar una línea, «atrapa» la figura aunque la sueltes un poco afuera.
-   - La primera vez que seleccionas una figura, una ayuda corta explica los «+».
+   - La primera vez que seleccionas una figura, una ayuda corta explica cómo poner líneas.
    ========================================================= */
 Object.assign(ICONOS_UI, { unir:'M5 7a2 2 0 1 0 0-.01M19 17a2 2 0 1 0 0-.01M7 7h4a3 3 0 0 1 3 3v4a3 3 0 0 0 3 3' });
 // soltar una línea cerca de una figura también cuenta
@@ -36,7 +36,7 @@ canvas.on('selection:created', () => {
   const o = activo(); if (!o || o.type === 'activeSelection' || o.isEditing) return;
   const n = nodoBase(o); if (!nodoConectable(n) || n.bloqueado) return;
   try { if (localStorage.getItem('disenador_ayuda_mas')) return; localStorage.setItem('disenador_ayuda_mas', '1'); } catch (e) { return; }
-  setTimeout(() => toast('Toca un «+» para agregar una idea conectada, o arrástralo hasta otra figura para unirlas con una línea. Con dos cosas seleccionadas, usa «Unir».'), 400);
+  setTimeout(() => toast('Para poner una línea, toca «Línea» en la barra de arriba y luego la otra figura (o un espacio vacío para una idea nueva). Con dos cosas seleccionadas, usa «Unir».'), 400);
 });
 // Las ideas nuevas salen del tamaño y estilo de sus hermanas (no del tamaño de la idea central)
 // y en un lugar libre, sin encimarse con otras figuras.
