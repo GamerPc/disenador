@@ -124,12 +124,12 @@ const GRUPOS_ATAJOS = [
 
 /* ---------- Primeros pasos: práctica guiada que avanza cuando tú lo haces ---------- */
 const PASOS_PP = [
-  { id:'plantilla', t:'Elige una plantilla', d:'Abre Plantillas y haz clic en la que más te guste.', tab:'tPlantillas', foco:'#lateral .tarjetaPl' },
-  { id:'texto', t:'Cambia un texto', d:'Haz doble clic en un texto del lienzo y escribe lo que quieras.', foco:'texto' },
-  { id:'color', t:'Cambia un color', d:'Con algo seleccionado, toca el color en la barra de arriba y elige otro.', foco:'#props' },
-  { id:'mover', t:'Mueve o agranda algo', d:'Arrastra un elemento o jala una de sus esquinas.', foco:'objeto' },
-  { id:'agregar', t:'Agrega algo nuevo', d:'En Íconos, Formas, Texto o Imágenes, toca algo para ponerlo en tu diseño.', tab:'tElementos', foco:'#pestanas [data-tab="tElementos"]' },
-  { id:'exportar', t:'Descarga tu diseño', d:'Toca ⬇ Exportar y elige PNG, PDF o PowerPoint.', foco:'#barra [onclick*="mExportar"], #menuMas [onclick*="mExportar"]' }
+  { id:'plantilla', t:'Elige un diseño listo', d:'Ve a Inicio, toca «Tarea o escuela», «Redes o negocio» o la opción que se parezca a lo que necesitas.', tab:'tPlantillas', foco:'#lateral .tarjetaPl' },
+  { id:'texto', t:'Cambia las palabras', d:'Toca dos veces las palabras del diseño. Cuando aparezca el cursor, escribe las tuyas.', foco:'texto' },
+  { id:'color', t:'Cambia un color', d:'Toca una figura o palabra y luego toca «Color» para elegir otro.', foco:'#props' },
+  { id:'mover', t:'Mueve o agranda algo', d:'Toca una figura. Arrástrala para moverla o jala una esquina para cambiar su tamaño.', foco:'objeto' },
+  { id:'agregar', t:'Agrega una foto o dibujo', d:'Toca «Fotos» o «Figuras» y elige algo para agregarlo a tu diseño.', tab:'tElementos', foco:'#pestanas [data-tab="tElementos"]' },
+  { id:'exportar', t:'Descarga tu diseño', d:'Toca «Descargar» y elige Imagen (PNG) para guardarlo o compartirlo.', foco:'#barra [onclick*="mExportar"], #menuMas [onclick*="mExportar"]' }
 ];
 let PP = { hechos:[], activo:false, mini:false };
 try { PP = { ...PP, ...JSON.parse(localStorage.getItem('disenador_pp') || '{}') }; } catch (e) {}
@@ -139,10 +139,10 @@ const guardarPP = () => { try { localStorage.setItem('disenador_pp', JSON.string
   document.body.appendChild(d);
   const f = document.createElement('div'); f.id = 'ppFoco'; f.hidden = true; document.body.appendChild(f);
 })();
-function iniciarPrimerosPasos(desdeCero){
+function iniciarPrimerosPasos(desdeCero, plantillaLista=false){
   cerrarModal('mAyuda'); $('bienvenida').style.display = 'none';
   try { localStorage.setItem('disenador_recorrido', '1'); } catch (e) {}
-  if (desdeCero || PP.hechos.length >= PASOS_PP.length) PP.hechos = [];
+  if (desdeCero || PP.hechos.length >= PASOS_PP.length) PP.hechos = plantillaLista ? ['plantilla'] : [];
   PP.activo = true; PP.mini = false; guardarPP(); pintarPP();
 }
 function cerrarPrimerosPasos(){ PP.activo = false; guardarPP(); $('pp').hidden = true; quitarFocoPP(); }
@@ -180,10 +180,10 @@ function pintarPP(){
     if ($('ppEscuela')) $('ppEscuela').onclick = () => { cerrarPrimerosPasos(); abrirEscuela(); };
     return;
   }
-  d.innerHTML = `<div class="ppCab"><b>🚀 Primeros pasos</b><span>${n} de ${total}</span><button class="ppX" id="ppMin" aria-label="Minimizar" title="Minimizar">–</button><button class="ppX" id="ppCerrar" aria-label="Cerrar" title="Cerrar">✕</button></div>
+  d.innerHTML = `<div class="ppCab"><b>🚀 Primeros pasos</b><span>Paso ${n+1} de ${total}</span><button class="ppX" id="ppMin" aria-label="Minimizar" title="Minimizar">–</button><button class="ppX" id="ppCerrar" aria-label="Cerrar" title="Cerrar">✕</button></div>
     <div class="ppBarra"><i style="width:${Math.round(n / total * 100)}%"></i></div>
-    <ol class="ppLista">${PASOS_PP.map(p => `<li class="${PP.hechos.includes(p.id) ? 'ok' : p === act ? 'act' : ''}"><span class="ppCheck">${PP.hechos.includes(p.id) ? '✓' : ''}</span><span><b>${esc(p.t)}</b>${p === act ? `<small>${esc(p.d)}</small>` : ''}</span></li>`).join('')}</ol>
-    <div class="ppAcc"><button class="btnS" id="ppSaltar">Saltar este</button><button class="btnP" id="ppMuestra">👀 Muéstrame</button></div>`;
+    <ol class="ppLista"><li class="act"><span class="ppCheck" aria-hidden="true">👆</span><span><b>${esc(act.t)}</b><small>${esc(act.d)}</small></span></li></ol>
+    <div class="ppAcc"><button class="btnS" id="ppSaltar">Ya lo hice</button><button class="btnP" id="ppMuestra">Enséñame dónde</button></div>`;
   $('ppMin').onclick = () => { PP.mini = true; guardarPP(); pintarPP(); quitarFocoPP(); };
   $('ppCerrar').onclick = cerrarPrimerosPasos;
   $('ppSaltar').onclick = () => hechoPP(act.id);

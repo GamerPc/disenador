@@ -4,6 +4,12 @@
    todas las plantillas con su vista previa por categoría, tamaños en blanco y lo más usado.
    ========================================================= */
 const INICIO_IDEAS = ['Tarea', 'Mapa mental', 'Cartel escolar', 'Invitación', 'Diploma', 'Línea del tiempo', 'Presentación', 'Portada', 'Menú', 'Lona'];
+const INICIO_RUTAS = [
+  { id:'escuela', ico:'📚', nombre:'Tarea o escuela', detalle:'Cartel, mapa o exposición', cats:['Carteles escolares','Actividades escolares','Mapas conceptuales y mentales'] },
+  { id:'redes', ico:'📱', nombre:'Redes o negocio', detalle:'Publicación, historia o promoción', cats:['Negocio y redes','Portadas, carteles y redes','Logos y tarjetas'] },
+  { id:'evento', ico:'🎉', nombre:'Invitación o evento', detalle:'Cumpleaños, reunión o aviso', cats:['Invitaciones, diplomas y tarjetas','Carteles escolares'] },
+  { id:'presentacion', ico:'🖥️', nombre:'Presentación', detalle:'Exposición o diapositivas', cats:['Presentaciones','Mapas conceptuales y mentales'] }
+];
 // [título, detalle, ancho, alto, tipo de medida real o null (píxeles)]
 const INICIO_FORMATOS = [
   ['Publicación', '1080 × 1080', 1080, 1080, null],
@@ -94,6 +100,7 @@ function empezarNuevoInicio(que){
           <button type="button" class="inEntrar" id="inSeguirBtn">✏ Seguir con mi diseño</button>
         </div>
       </section>
+      <section class="inFacil" id="inFacil" aria-labelledby="inFacilTitulo"></section>
       <ul class="inVentajas" aria-label="Por qué el Diseñador">
         <li title="Sin plan Pro, sin coronitas de pago y sin subidas de precio">💸 Gratis de verdad</li>
         <li title="Se guardan en tu equipo, salvo que tú los subas a la nube">🔒 Tus diseños se quedan en tu equipo</li>
@@ -111,6 +118,7 @@ function empezarNuevoInicio(que){
         <div class="inGalCab">
           <h2 id="inTitPl">Plantillas</h2>
           <span id="inCuenta" class="inCuenta" aria-live="polite"></span>
+          <button type="button" class="inVolverRutas" id="inRegresarFacil" hidden>← Volver a opciones fáciles</button>
         </div>
         <div class="inCats" id="inCats" role="group" aria-label="Categorías"></div>
         <div id="inLista"></div>
@@ -122,7 +130,7 @@ function empezarNuevoInicio(que){
     </main>`;
   document.body.appendChild(d);
   const texto = $('inTexto');
-  let cat = 'Todas', consulta = '';
+  let cat = 'Todas', consulta = '', rutaFacil = '';
   // ---------- galería ----------
   const tarjeta = it => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'inTpl'; b.title = it.nombre;
@@ -132,10 +140,29 @@ function empezarNuevoInicio(que){
     if (!it.vista){ it.botonInicio = b; pedirVista(it, b); }
     return b;
   };
+  function pintarFacil(){
+    const seccion=$('inFacil'); if(!seccion)return;
+    seccion.hidden=!modoSencillo()||!!consulta||d.classList.contains('mostrarTodo');
+    d.classList.toggle('modoFacil',modoSencillo());
+    if(seccion.hidden)return;
+    const ruta=INICIO_RUTAS.find(x=>x.id===rutaFacil);
+    if(!ruta){
+      seccion.innerHTML=`<h2 id="inFacilTitulo">Elige lo que quieres hacer</h2><p class="inFacilIntro">Te enseñamos unos diseños listos. Después podrás cambiar las palabras, colores y fotos.</p><div class="inRutas">${INICIO_RUTAS.map(x=>`<button type="button" class="inRuta" data-ruta="${x.id}"><span aria-hidden="true">${x.ico}</span><b>${x.nombre}</b><small>${x.detalle}</small></button>`).join('')}</div><button type="button" class="inExplorar" id="inExplorarTodo">Quiero ver todas las opciones</button>`;
+      seccion.querySelectorAll('[data-ruta]').forEach(b=>b.onclick=()=>{rutaFacil=b.dataset.ruta;pintarFacil();seccion.scrollIntoView({block:'start',behavior:'smooth'});});
+      $('inExplorarTodo').onclick=()=>{d.classList.add('mostrarTodo');seccion.hidden=true;pintarGaleria();};
+      return;
+    }
+    const grupos=ruta.cats.map(nombre=>({nombre,items:CATALOGO.filter(it=>it.cat===nombre).slice(0,2)})).filter(g=>g.items.length);
+    seccion.innerHTML=`<div class="inFacilPaso"><button type="button" class="inVolverRutas" id="inVolverRutas">← Cambiar de opción</button><span>PASO 2 DE 2</span></div><h2 id="inFacilTitulo">Elige un diseño para ${ruta.nombre.toLowerCase()}</h2><p class="inFacilIntro">Toca el ejemplo que te guste. No te preocupes: todo se puede cambiar después.</p><div class="inRutasPlantillas">${grupos.map(g=>`<section><h3>${esc(g.nombre)}</h3><div class="inRejilla inFacilRejilla"></div></section>`).join('')}</div><p class="inFacilTip">💡 ¿No te convence? Puedes regresar y elegir otro camino.</p><button type="button" class="inExplorar" id="inExplorarTodo">Ver todas las plantillas</button>`;
+    seccion.querySelectorAll('.inRutasPlantillas section').forEach((grupo,i)=>grupos[i].items.forEach(it=>grupo.querySelector('.inRejilla').appendChild(tarjeta(it))));
+    $('inVolverRutas').onclick=()=>{rutaFacil='';pintarFacil();};
+    $('inExplorarTodo').onclick=()=>{d.classList.add('mostrarTodo');seccion.hidden=true;pintarGaleria();};
+  }
   function pintarGaleria(){
     const lista = $('inLista'); lista.innerHTML = '';
     const palabras = palabrasBusquedaCatalogo(consulta);
     const cats = categoriasInicio();
+    $('inRegresarFacil').hidden=!(modoSencillo()&&d.classList.contains('mostrarTodo'));
     $('inCats').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.cat === cat ? 'true' : 'false'));
     if (cat === 'Todas' && !palabras.length){
       let total = 0;
@@ -163,14 +190,16 @@ function empezarNuevoInicio(que){
     $('inCats').innerHTML = cats.map(([c, ico]) => `<button type="button" data-cat="${esc(c)}">${c === 'Todas' ? 'Todas' : ico + ' ' + esc(c)}</button>`).join('');
     $('inCats').querySelectorAll('button').forEach(x => x.onclick = () => { cat = x.dataset.cat; pintarGaleria(); });
   }
-  window.repintarInicio = () => { pintarCats(); pintarGaleria(); };
+  window.repintarInicio = () => { pintarCats(); pintarGaleria(); pintarFacil(); };
+  window.restablecerInicioFacil = () => { cat='Todas';consulta='';rutaFacil='';d.classList.remove('mostrarTodo','buscando');texto.value='';pintarCats();pintarGaleria();pintarFacil(); };
   const buscar = (q, bajar) => {
-    consulta = String(q || '').trim(); texto.value = consulta; cat = 'Todas'; pintarGaleria();
+    consulta = String(q || '').trim(); texto.value = consulta; cat = 'Todas'; rutaFacil='';d.classList.toggle('buscando',!!consulta);pintarFacil();pintarGaleria();
     if (bajar) document.querySelector('#inicioApp .inGaleria').scrollIntoView({ block:'start', behavior:'smooth' });
   };
   let espera = 0;
   texto.addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(() => buscar(texto.value, false), 250); });
   $('inForm').onsubmit = e => { e.preventDefault(); buscar(texto.value, true); };
+  $('inRegresarFacil').onclick=()=>{window.restablecerInicioFacil();d.scrollTop=0;};
   d.querySelectorAll('[data-idea]').forEach(b => b.onclick = () => buscar(b.dataset.idea, true));
   // ---------- en blanco, atajos y botones de arriba ----------
   d.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => {
@@ -188,7 +217,7 @@ function empezarNuevoInicio(que){
   $('inEntrar').onclick = $('inSeguirBtn').onclick = () => cerrarInicio();
   $('inPasos').onclick = () => { cerrarInicio(); iniciarPrimerosPasos(true); };
   $('inLetras').onclick = () => { const on = !document.documentElement.classList.contains('letraGrande'); ponerLetrasGrandes(on); $('inLetras').setAttribute('aria-pressed', on ? 'true' : 'false'); };
-  d.querySelectorAll('.inModos [data-modo]').forEach(x => x.onclick = () => { if (typeof ponerModo === 'function') ponerModo(x.dataset.modo); });
+  d.querySelectorAll('.inModos [data-modo]').forEach(x => x.onclick = () => { if (typeof ponerModo === 'function') ponerModo(x.dataset.modo);d.classList.remove('mostrarTodo','buscando');rutaFacil='';pintarFacil(); });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !d.hidden && !document.querySelector('.modal.abierto')){ e.preventDefault(); e.stopPropagation(); cerrarInicio(); }
   }, true);
@@ -221,9 +250,11 @@ function empezarNuevoInicio(que){
 })();
 function usarPlantillaInicio(it){
   if (!empezarNuevoInicio('un diseño nuevo con «' + it.nombre + '»')) return;
+  const guiar=typeof modoSencillo==='function'&&modoSencillo();
   cerrarInicio();
   it.usar();
-  if (typeof modoSencillo === 'function' && modoSencillo()) setTimeout(() => toast('👆 Toca lo que quieras cambiar. Toca dos veces un texto para escribir.'), 900);
+  if(guiar) setTimeout(()=>{if(typeof iniciarPrimerosPasos==='function')iniciarPrimerosPasos(true,true);},1800);
+  else if (typeof modoSencillo === 'function' && modoSencillo()) setTimeout(() => toast('👆 Toca lo que quieras cambiar. Toca dos veces un texto para escribir.'), 900);
 }
 let focoAntesInicio = null;
 // «Seguir con mi diseño» si hay algo hecho (el último diseño se carga solo al abrir la app)
@@ -239,11 +270,11 @@ function abrirInicio(){
   focoAntesInicio = document.activeElement;
   document.querySelectorAll('.modal.abierto').forEach(m => m.classList.remove('abierto'));
   if (typeof cerrarMenuArchivo === 'function') cerrarMenuArchivo();
-  $('inTexto').value = '';
+  $('inTexto').value = '';if(typeof restablecerInicioFacil==='function')restablecerInicioFacil();
   $('inLetras').setAttribute('aria-pressed', document.documentElement.classList.contains('letraGrande') ? 'true' : 'false');
   actualizarSeguirInicio();
   $('inEscuela').hidden = typeof abrirEscuela !== 'function';
-  repintarInicio();
+  repintarInicio();d.querySelectorAll('.inModos [data-modo]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.modo===(modoSencillo()?'sencillo':'completo'))));
   d.hidden = false; d.scrollTop = 0; document.body.classList.add('conInicio', 'inicioVisto');
   setTimeout(() => (matchMedia('(max-width: 820px)').matches ? $('inEntrar') : $('inTexto')).focus({ preventScroll:true }), 30);
 }

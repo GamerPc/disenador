@@ -8896,12 +8896,12 @@ const GRUPOS_ATAJOS = [
 
 /* ---------- Primeros pasos: práctica guiada que avanza cuando tú lo haces ---------- */
 const PASOS_PP = [
-  { id:'plantilla', t:'Elige una plantilla', d:'Abre Plantillas y haz clic en la que más te guste.', tab:'tPlantillas', foco:'#lateral .tarjetaPl' },
-  { id:'texto', t:'Cambia un texto', d:'Haz doble clic en un texto del lienzo y escribe lo que quieras.', foco:'texto' },
-  { id:'color', t:'Cambia un color', d:'Con algo seleccionado, toca el color en la barra de arriba y elige otro.', foco:'#props' },
-  { id:'mover', t:'Mueve o agranda algo', d:'Arrastra un elemento o jala una de sus esquinas.', foco:'objeto' },
-  { id:'agregar', t:'Agrega algo nuevo', d:'En Íconos, Formas, Texto o Imágenes, toca algo para ponerlo en tu diseño.', tab:'tElementos', foco:'#pestanas [data-tab="tElementos"]' },
-  { id:'exportar', t:'Descarga tu diseño', d:'Toca ⬇ Exportar y elige PNG, PDF o PowerPoint.', foco:'#barra [onclick*="mExportar"], #menuMas [onclick*="mExportar"]' }
+  { id:'plantilla', t:'Elige un diseño listo', d:'Ve a Inicio, toca «Tarea o escuela», «Redes o negocio» o la opción que se parezca a lo que necesitas.', tab:'tPlantillas', foco:'#lateral .tarjetaPl' },
+  { id:'texto', t:'Cambia las palabras', d:'Toca dos veces las palabras del diseño. Cuando aparezca el cursor, escribe las tuyas.', foco:'texto' },
+  { id:'color', t:'Cambia un color', d:'Toca una figura o palabra y luego toca «Color» para elegir otro.', foco:'#props' },
+  { id:'mover', t:'Mueve o agranda algo', d:'Toca una figura. Arrástrala para moverla o jala una esquina para cambiar su tamaño.', foco:'objeto' },
+  { id:'agregar', t:'Agrega una foto o dibujo', d:'Toca «Fotos» o «Figuras» y elige algo para agregarlo a tu diseño.', tab:'tElementos', foco:'#pestanas [data-tab="tElementos"]' },
+  { id:'exportar', t:'Descarga tu diseño', d:'Toca «Descargar» y elige Imagen (PNG) para guardarlo o compartirlo.', foco:'#barra [onclick*="mExportar"], #menuMas [onclick*="mExportar"]' }
 ];
 let PP = { hechos:[], activo:false, mini:false };
 try { PP = { ...PP, ...JSON.parse(localStorage.getItem('disenador_pp') || '{}') }; } catch (e) {}
@@ -8911,10 +8911,10 @@ const guardarPP = () => { try { localStorage.setItem('disenador_pp', JSON.string
   document.body.appendChild(d);
   const f = document.createElement('div'); f.id = 'ppFoco'; f.hidden = true; document.body.appendChild(f);
 })();
-function iniciarPrimerosPasos(desdeCero){
+function iniciarPrimerosPasos(desdeCero, plantillaLista=false){
   cerrarModal('mAyuda'); $('bienvenida').style.display = 'none';
   try { localStorage.setItem('disenador_recorrido', '1'); } catch (e) {}
-  if (desdeCero || PP.hechos.length >= PASOS_PP.length) PP.hechos = [];
+  if (desdeCero || PP.hechos.length >= PASOS_PP.length) PP.hechos = plantillaLista ? ['plantilla'] : [];
   PP.activo = true; PP.mini = false; guardarPP(); pintarPP();
 }
 function cerrarPrimerosPasos(){ PP.activo = false; guardarPP(); $('pp').hidden = true; quitarFocoPP(); }
@@ -8952,10 +8952,10 @@ function pintarPP(){
     if ($('ppEscuela')) $('ppEscuela').onclick = () => { cerrarPrimerosPasos(); abrirEscuela(); };
     return;
   }
-  d.innerHTML = `<div class="ppCab"><b>🚀 Primeros pasos</b><span>${n} de ${total}</span><button class="ppX" id="ppMin" aria-label="Minimizar" title="Minimizar">–</button><button class="ppX" id="ppCerrar" aria-label="Cerrar" title="Cerrar">✕</button></div>
+  d.innerHTML = `<div class="ppCab"><b>🚀 Primeros pasos</b><span>Paso ${n+1} de ${total}</span><button class="ppX" id="ppMin" aria-label="Minimizar" title="Minimizar">–</button><button class="ppX" id="ppCerrar" aria-label="Cerrar" title="Cerrar">✕</button></div>
     <div class="ppBarra"><i style="width:${Math.round(n / total * 100)}%"></i></div>
-    <ol class="ppLista">${PASOS_PP.map(p => `<li class="${PP.hechos.includes(p.id) ? 'ok' : p === act ? 'act' : ''}"><span class="ppCheck">${PP.hechos.includes(p.id) ? '✓' : ''}</span><span><b>${esc(p.t)}</b>${p === act ? `<small>${esc(p.d)}</small>` : ''}</span></li>`).join('')}</ol>
-    <div class="ppAcc"><button class="btnS" id="ppSaltar">Saltar este</button><button class="btnP" id="ppMuestra">👀 Muéstrame</button></div>`;
+    <ol class="ppLista"><li class="act"><span class="ppCheck" aria-hidden="true">👆</span><span><b>${esc(act.t)}</b><small>${esc(act.d)}</small></span></li></ol>
+    <div class="ppAcc"><button class="btnS" id="ppSaltar">Ya lo hice</button><button class="btnP" id="ppMuestra">Enséñame dónde</button></div>`;
   $('ppMin').onclick = () => { PP.mini = true; guardarPP(); pintarPP(); quitarFocoPP(); };
   $('ppCerrar').onclick = cerrarPrimerosPasos;
   $('ppSaltar').onclick = () => hechoPP(act.id);
@@ -10546,7 +10546,7 @@ agruparToggle = function(){
    En la versión web el estudio (grabar, editar, plantillas de video, cámara del teléfono)
    vive en js/video.js y se descarga hasta que alguien lo abre: así el Diseñador abre más rápido.
    ========================================================= */
-const URL_VIDEO_EV = 'js/video.js?v=bc0c4aba';
+const URL_VIDEO_EV = 'js/video.js?v=a582357d';
 let cargaVideoEV = null;
 function cargarEstudioVideo(){
   if (typeof abrirEstudioVideo === 'function') return Promise.resolve();
@@ -12455,6 +12455,12 @@ document.addEventListener('keydown', e => {
    todas las plantillas con su vista previa por categoría, tamaños en blanco y lo más usado.
    ========================================================= */
 const INICIO_IDEAS = ['Tarea', 'Mapa mental', 'Cartel escolar', 'Invitación', 'Diploma', 'Línea del tiempo', 'Presentación', 'Portada', 'Menú', 'Lona'];
+const INICIO_RUTAS = [
+  { id:'escuela', ico:'📚', nombre:'Tarea o escuela', detalle:'Cartel, mapa o exposición', cats:['Carteles escolares','Actividades escolares','Mapas conceptuales y mentales'] },
+  { id:'redes', ico:'📱', nombre:'Redes o negocio', detalle:'Publicación, historia o promoción', cats:['Negocio y redes','Portadas, carteles y redes','Logos y tarjetas'] },
+  { id:'evento', ico:'🎉', nombre:'Invitación o evento', detalle:'Cumpleaños, reunión o aviso', cats:['Invitaciones, diplomas y tarjetas','Carteles escolares'] },
+  { id:'presentacion', ico:'🖥️', nombre:'Presentación', detalle:'Exposición o diapositivas', cats:['Presentaciones','Mapas conceptuales y mentales'] }
+];
 // [título, detalle, ancho, alto, tipo de medida real o null (píxeles)]
 const INICIO_FORMATOS = [
   ['Publicación', '1080 × 1080', 1080, 1080, null],
@@ -12545,6 +12551,7 @@ function empezarNuevoInicio(que){
           <button type="button" class="inEntrar" id="inSeguirBtn">✏ Seguir con mi diseño</button>
         </div>
       </section>
+      <section class="inFacil" id="inFacil" aria-labelledby="inFacilTitulo"></section>
       <ul class="inVentajas" aria-label="Por qué el Diseñador">
         <li title="Sin plan Pro, sin coronitas de pago y sin subidas de precio">💸 Gratis de verdad</li>
         <li title="Se guardan en tu equipo, salvo que tú los subas a la nube">🔒 Tus diseños se quedan en tu equipo</li>
@@ -12562,6 +12569,7 @@ function empezarNuevoInicio(que){
         <div class="inGalCab">
           <h2 id="inTitPl">Plantillas</h2>
           <span id="inCuenta" class="inCuenta" aria-live="polite"></span>
+          <button type="button" class="inVolverRutas" id="inRegresarFacil" hidden>← Volver a opciones fáciles</button>
         </div>
         <div class="inCats" id="inCats" role="group" aria-label="Categorías"></div>
         <div id="inLista"></div>
@@ -12573,7 +12581,7 @@ function empezarNuevoInicio(que){
     </main>`;
   document.body.appendChild(d);
   const texto = $('inTexto');
-  let cat = 'Todas', consulta = '';
+  let cat = 'Todas', consulta = '', rutaFacil = '';
   // ---------- galería ----------
   const tarjeta = it => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'inTpl'; b.title = it.nombre;
@@ -12583,10 +12591,29 @@ function empezarNuevoInicio(que){
     if (!it.vista){ it.botonInicio = b; pedirVista(it, b); }
     return b;
   };
+  function pintarFacil(){
+    const seccion=$('inFacil'); if(!seccion)return;
+    seccion.hidden=!modoSencillo()||!!consulta||d.classList.contains('mostrarTodo');
+    d.classList.toggle('modoFacil',modoSencillo());
+    if(seccion.hidden)return;
+    const ruta=INICIO_RUTAS.find(x=>x.id===rutaFacil);
+    if(!ruta){
+      seccion.innerHTML=`<h2 id="inFacilTitulo">Elige lo que quieres hacer</h2><p class="inFacilIntro">Te enseñamos unos diseños listos. Después podrás cambiar las palabras, colores y fotos.</p><div class="inRutas">${INICIO_RUTAS.map(x=>`<button type="button" class="inRuta" data-ruta="${x.id}"><span aria-hidden="true">${x.ico}</span><b>${x.nombre}</b><small>${x.detalle}</small></button>`).join('')}</div><button type="button" class="inExplorar" id="inExplorarTodo">Quiero ver todas las opciones</button>`;
+      seccion.querySelectorAll('[data-ruta]').forEach(b=>b.onclick=()=>{rutaFacil=b.dataset.ruta;pintarFacil();seccion.scrollIntoView({block:'start',behavior:'smooth'});});
+      $('inExplorarTodo').onclick=()=>{d.classList.add('mostrarTodo');seccion.hidden=true;pintarGaleria();};
+      return;
+    }
+    const grupos=ruta.cats.map(nombre=>({nombre,items:CATALOGO.filter(it=>it.cat===nombre).slice(0,2)})).filter(g=>g.items.length);
+    seccion.innerHTML=`<div class="inFacilPaso"><button type="button" class="inVolverRutas" id="inVolverRutas">← Cambiar de opción</button><span>PASO 2 DE 2</span></div><h2 id="inFacilTitulo">Elige un diseño para ${ruta.nombre.toLowerCase()}</h2><p class="inFacilIntro">Toca el ejemplo que te guste. No te preocupes: todo se puede cambiar después.</p><div class="inRutasPlantillas">${grupos.map(g=>`<section><h3>${esc(g.nombre)}</h3><div class="inRejilla inFacilRejilla"></div></section>`).join('')}</div><p class="inFacilTip">💡 ¿No te convence? Puedes regresar y elegir otro camino.</p><button type="button" class="inExplorar" id="inExplorarTodo">Ver todas las plantillas</button>`;
+    seccion.querySelectorAll('.inRutasPlantillas section').forEach((grupo,i)=>grupos[i].items.forEach(it=>grupo.querySelector('.inRejilla').appendChild(tarjeta(it))));
+    $('inVolverRutas').onclick=()=>{rutaFacil='';pintarFacil();};
+    $('inExplorarTodo').onclick=()=>{d.classList.add('mostrarTodo');seccion.hidden=true;pintarGaleria();};
+  }
   function pintarGaleria(){
     const lista = $('inLista'); lista.innerHTML = '';
     const palabras = palabrasBusquedaCatalogo(consulta);
     const cats = categoriasInicio();
+    $('inRegresarFacil').hidden=!(modoSencillo()&&d.classList.contains('mostrarTodo'));
     $('inCats').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.cat === cat ? 'true' : 'false'));
     if (cat === 'Todas' && !palabras.length){
       let total = 0;
@@ -12614,14 +12641,16 @@ function empezarNuevoInicio(que){
     $('inCats').innerHTML = cats.map(([c, ico]) => `<button type="button" data-cat="${esc(c)}">${c === 'Todas' ? 'Todas' : ico + ' ' + esc(c)}</button>`).join('');
     $('inCats').querySelectorAll('button').forEach(x => x.onclick = () => { cat = x.dataset.cat; pintarGaleria(); });
   }
-  window.repintarInicio = () => { pintarCats(); pintarGaleria(); };
+  window.repintarInicio = () => { pintarCats(); pintarGaleria(); pintarFacil(); };
+  window.restablecerInicioFacil = () => { cat='Todas';consulta='';rutaFacil='';d.classList.remove('mostrarTodo','buscando');texto.value='';pintarCats();pintarGaleria();pintarFacil(); };
   const buscar = (q, bajar) => {
-    consulta = String(q || '').trim(); texto.value = consulta; cat = 'Todas'; pintarGaleria();
+    consulta = String(q || '').trim(); texto.value = consulta; cat = 'Todas'; rutaFacil='';d.classList.toggle('buscando',!!consulta);pintarFacil();pintarGaleria();
     if (bajar) document.querySelector('#inicioApp .inGaleria').scrollIntoView({ block:'start', behavior:'smooth' });
   };
   let espera = 0;
   texto.addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(() => buscar(texto.value, false), 250); });
   $('inForm').onsubmit = e => { e.preventDefault(); buscar(texto.value, true); };
+  $('inRegresarFacil').onclick=()=>{window.restablecerInicioFacil();d.scrollTop=0;};
   d.querySelectorAll('[data-idea]').forEach(b => b.onclick = () => buscar(b.dataset.idea, true));
   // ---------- en blanco, atajos y botones de arriba ----------
   d.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => {
@@ -12639,7 +12668,7 @@ function empezarNuevoInicio(que){
   $('inEntrar').onclick = $('inSeguirBtn').onclick = () => cerrarInicio();
   $('inPasos').onclick = () => { cerrarInicio(); iniciarPrimerosPasos(true); };
   $('inLetras').onclick = () => { const on = !document.documentElement.classList.contains('letraGrande'); ponerLetrasGrandes(on); $('inLetras').setAttribute('aria-pressed', on ? 'true' : 'false'); };
-  d.querySelectorAll('.inModos [data-modo]').forEach(x => x.onclick = () => { if (typeof ponerModo === 'function') ponerModo(x.dataset.modo); });
+  d.querySelectorAll('.inModos [data-modo]').forEach(x => x.onclick = () => { if (typeof ponerModo === 'function') ponerModo(x.dataset.modo);d.classList.remove('mostrarTodo','buscando');rutaFacil='';pintarFacil(); });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !d.hidden && !document.querySelector('.modal.abierto')){ e.preventDefault(); e.stopPropagation(); cerrarInicio(); }
   }, true);
@@ -12672,9 +12701,11 @@ function empezarNuevoInicio(que){
 })();
 function usarPlantillaInicio(it){
   if (!empezarNuevoInicio('un diseño nuevo con «' + it.nombre + '»')) return;
+  const guiar=typeof modoSencillo==='function'&&modoSencillo();
   cerrarInicio();
   it.usar();
-  if (typeof modoSencillo === 'function' && modoSencillo()) setTimeout(() => toast('👆 Toca lo que quieras cambiar. Toca dos veces un texto para escribir.'), 900);
+  if(guiar) setTimeout(()=>{if(typeof iniciarPrimerosPasos==='function')iniciarPrimerosPasos(true,true);},1800);
+  else if (typeof modoSencillo === 'function' && modoSencillo()) setTimeout(() => toast('👆 Toca lo que quieras cambiar. Toca dos veces un texto para escribir.'), 900);
 }
 let focoAntesInicio = null;
 // «Seguir con mi diseño» si hay algo hecho (el último diseño se carga solo al abrir la app)
@@ -12690,11 +12721,11 @@ function abrirInicio(){
   focoAntesInicio = document.activeElement;
   document.querySelectorAll('.modal.abierto').forEach(m => m.classList.remove('abierto'));
   if (typeof cerrarMenuArchivo === 'function') cerrarMenuArchivo();
-  $('inTexto').value = '';
+  $('inTexto').value = '';if(typeof restablecerInicioFacil==='function')restablecerInicioFacil();
   $('inLetras').setAttribute('aria-pressed', document.documentElement.classList.contains('letraGrande') ? 'true' : 'false');
   actualizarSeguirInicio();
   $('inEscuela').hidden = typeof abrirEscuela !== 'function';
-  repintarInicio();
+  repintarInicio();d.querySelectorAll('.inModos [data-modo]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.modo===(modoSencillo()?'sencillo':'completo'))));
   d.hidden = false; d.scrollTop = 0; document.body.classList.add('conInicio', 'inicioVisto');
   setTimeout(() => (matchMedia('(max-width: 820px)').matches ? $('inEntrar') : $('inTexto')).focus({ preventScroll:true }), 30);
 }
@@ -12764,6 +12795,10 @@ function ponerModo(m, avisar = true){
   // donde la barra superior oculta los controles secundarios.
   const menuVista = $('maVista');
   if (menuVista) menuVista.appendChild(b); else if (nombre) nombre.after(b);
+  const inicio = document.createElement('button'); inicio.className='tb'; inicio.id='bInicioSimple'; inicio.type='button';
+  inicio.innerHTML='🏠<span> Inicio</span>'; inicio.title='Volver al inicio para elegir qué quieres crear'; inicio.setAttribute('aria-label',inicio.title);
+  inicio.onclick=()=>{if(typeof abrirInicio==='function')abrirInicio();};
+  const archivo=$('bArchivo'); if(archivo)archivo.after(inicio); else if(nombre)nombre.after(inicio);
   const vista = $('maVista');
   if (vista){ ['sencillo', 'completo'].forEach(m => { const x = document.createElement('button'); x.className = 'tb'; x.type = 'button'; x.dataset.modo = m;
     x.textContent = m === 'sencillo' ? '😊 Modo sencillo (lo básico, con ayuda)' : '🎨 Modo completo (todas las herramientas)'; x.onclick = () => ponerModo(m); vista.prepend(x); }); }
