@@ -159,6 +159,12 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v92: las líneas tocan la figura de verdad, no su rectángulo
+- `99-lineas-tocan-la-figura.js`: cada figura usa su contorno real (nube, estrella, círculo, globo, triángulo, cuadro redondeado, flechas, corazón, formas de Mapas e íconos; en los stickers hechos de varias piezas usa la silueta que las envuelve). La punta de la línea llega justo a ese borde y no al rectángulo que la rodea.
+  - En líneas rectas, la punta queda donde la línea entra a la figura.
+  - En líneas con codo o curvas, la línea llega derecha hasta el borde.
+- Las líneas que ya estaban puestas se acomodan solas al abrir el diseño.
+
 ## v91: las líneas se pegan a las figuras y se pueden mover ya pegadas
 - `99-lineas-se-pegan.js`:
   - **Imán**: si sueltas la punta de una línea cerca de una figura, aunque quede un poco afuera (36 px en pantalla), se pega a la más cercana y la sigue cuando mueves la figura.
