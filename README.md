@@ -262,6 +262,18 @@ Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, e
 - **Menos lecturas de Firestore** (plan gratis: 50,000 lecturas/día, 20,000 escrituras/día, 1 GiB): lo leído hace poco se reutiliza unos minutos; las actividades y exámenes que ya cerraron guardan su conteo de entregas; los pendientes del alumno se guardan 10 min. En un grupo de 30 alumnos con 10 actividades: abrir el grupo de nuevo pasó de ~450 a ~16 lecturas, y abrir la app como alumno de ~28 a ~2. El grupo muestra cuánto espacio ocupan sus trabajos.
 - **Reglas nuevas**: `buzon`, `auxSolicitudes`, `inicios`, `esMaestro()` con auxiliares, borrar partes de entregas (maestro) y `abiertas` protegido → volver a publicar `firestore.rules`.
 
+## v82: girar más fácil y más cuadros comparativos
+- `99-girar-mas-facil.js`: la manija de girar ahora es un botón redondo con flecha, más separado de la esquina, con área de agarre de 30 px (46 px con el dedo).
+  - Si queda tapada por una barra, como cuando lo seleccionado está pegado arriba, se pasa a la esquina de abajo.
+  - El cursor de girar es del Diseñador, así que se ve y funciona igual con cualquier tema de cursores de Windows.
+  - Nuevo botón «Girar» (15° por toque; con Mayús, al revés) en la barra de lo seleccionado y en la fila de botones del celular. No aparece donde no se puede girar, como una tabla completa.
+- `99-cuadros-comparativos.js`: 8 cuadros comparativos nuevos en «Tablas y cuadros»:
+  - Semejanzas y diferencias, Ventajas y desventajas y 4 temas.
+  - Para imprimir en tamaño carta, con nombre, grupo y fecha.
+  - Antes y después y Autores o teorías.
+  - Planes o productos (1080×1350 para redes) y uno para niños.
+  - Todos son tablas editables (filas, columnas, colores). Se encuentran buscando «ventajas», «antes y después», «autores», «planes»…
+
 ## v81: elegir mi IA (Ollama, LM Studio, OpenRouter, Groq, ChatGPT, Claude…)
 - `99-zzzz-elegir-mi-ia.js`: ventana «Elegir mi IA» (Archivo, buscador, asistente de escritura y Diseño con IA). El asistente y el Diseño con IA usan la que elijas.
 - **Gratis en tu computadora:** Ollama (`http://localhost:11434`) y LM Studio (`http://localhost:1234`), con modelos abiertos como Nemotron 3.5 Bolt E4B de Nvidia (~4 GB), Llama, Gemma o Qwen. El texto no sale de la computadora.

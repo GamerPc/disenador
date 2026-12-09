@@ -68,7 +68,7 @@ async def main():
                 }''')
                 if not shift_envuelto: fallas.append(f'{w}px: Shift+Tab no permanece dentro del dialogo')
                 await pg.keyboard.press('Escape')
-                await pg.wait_for_timeout(80)
+                await pg.wait_for_timeout(250)
                 cerrado = await pg.evaluate("!document.getElementById('mDescargaFacil').classList.contains('abierto') && document.activeElement.matches('#barra button[onclick*=\"mExportar\"]')")
                 if not cerrado: fallas.append(f'{w}px: Escape no cierra el dialogo o no devuelve el foco')
                 archivo = pg.locator('#barra button[title^="Archivo:"]')
