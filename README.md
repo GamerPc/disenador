@@ -159,6 +159,15 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v85: seleccionar un solo cuadro de una tabla
+- `99-tablas-celda-sola.js`, que funciona como en Canva:
+  - **1er clic:** la tabla completa, para moverla como una pieza.
+  - **2º clic en un cuadro:** solo ese cuadro, para cambiarle el color, el borde o la letra.
+  - **Mayús + clic:** suma más cuadros.
+  - **Otro clic, doble clic, Enter o F2:** escribir.
+- Con cuadros seleccionados, Supr, Retroceso o «Borrar» vacían su texto sin quitarlos de la tabla. «Copiar» solo copia columnas o filas completas.
+- Los cuadros sueltos no se pueden arrastrar ni girar, para no desarmar la tabla. Arrastrar un cuadro ya no abre la escritura.
+
 ## v36: guías, cuidado de la nube, modo claro y primeros pasos
 - `guia.html` (+ `guia-maestros.pdf`, `guia-alumnos.pdf`, `img/guia/`): guías del modo escuela para imprimir o compartir.
 - `fuente/nube.js`: antes de subir, las fotos pesadas se re-comprimen (WebP/JPEG, máx. 1800 px) sin cambiar cómo se ven; límite de 12 MB por diseño; los errores de la nube (límite diario, sin conexión, permisos) se explican con palabras sencillas.

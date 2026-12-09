@@ -233,7 +233,7 @@ canvas.on('mouse:dblclick', e => {
   const o = e.target;
   if (o && o.type === 'group' && o.getObjects().some(x => x.tabla)) desagruparTabla(o, canvas.getPointer(e.e));
 });
-// con la tabla ya seleccionada, un clic en una celda (sin arrastrar) la abre para escribir
+// con la tabla ya seleccionada, un clic en una celda (sin arrastrar) selecciona ese cuadro (otro clic: escribir)
 let clicTabla = null;
 canvas.on('mouse:down', e => {
   const a = activo();
@@ -242,7 +242,7 @@ canvas.on('mouse:down', e => {
 canvas.on('mouse:up', e => {
   const c0 = clicTabla; clicTabla = null; if (!c0 || !e.e) return;
   if (Math.hypot(e.e.clientX - c0.x, e.e.clientY - c0.y) > 4 || Date.now() - c0.t > 600) return;
-  const c = celdaEn(c0.id, canvas.getPointer(e.e)); if (c) setTimeout(() => { if (!(activo() && activo().isEditing)) editarCelda(c); }, 0);
+  const c = celdaEn(c0.id, canvas.getPointer(e.e)); if (c) setTimeout(() => { if (!(activo() && activo().isEditing)) (typeof seleccionarCelda === 'function' ? seleccionarCelda(c) : editarCelda(c)); }, 0);
 });
 // «Agrupar» una tabla sola no se permite (así no se traba)
 const agruparToggleBase80 = agruparToggle;
