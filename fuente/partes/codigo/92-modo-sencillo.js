@@ -49,6 +49,10 @@ function ponerModo(m, avisar = true){
   // donde la barra superior oculta los controles secundarios.
   const menuVista = $('maVista');
   if (menuVista) menuVista.appendChild(b); else if (nombre) nombre.after(b);
+  const inicio = document.createElement('button'); inicio.className='tb'; inicio.id='bInicioSimple'; inicio.type='button';
+  inicio.innerHTML='🏠<span> Inicio</span>'; inicio.title='Volver al inicio para elegir qué quieres crear'; inicio.setAttribute('aria-label',inicio.title);
+  inicio.onclick=()=>{if(typeof abrirInicio==='function')abrirInicio();};
+  const archivo=$('bArchivo'); if(archivo)archivo.after(inicio); else if(nombre)nombre.after(inicio);
   const vista = $('maVista');
   if (vista){ ['sencillo', 'completo'].forEach(m => { const x = document.createElement('button'); x.className = 'tb'; x.type = 'button'; x.dataset.modo = m;
     x.textContent = m === 'sencillo' ? '😊 Modo sencillo (lo básico, con ayuda)' : '🎨 Modo completo (todas las herramientas)'; x.onclick = () => ponerModo(m); vista.prepend(x); }); }
