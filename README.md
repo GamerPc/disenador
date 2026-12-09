@@ -262,6 +262,12 @@ Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, e
 - **Menos lecturas de Firestore** (plan gratis: 50,000 lecturas/día, 20,000 escrituras/día, 1 GiB): lo leído hace poco se reutiliza unos minutos; las actividades y exámenes que ya cerraron guardan su conteo de entregas; los pendientes del alumno se guardan 10 min. En un grupo de 30 alumnos con 10 actividades: abrir el grupo de nuevo pasó de ~450 a ~16 lecturas, y abrir la app como alumno de ~28 a ~2. El grupo muestra cuánto espacio ocupan sus trabajos.
 - **Reglas nuevas**: `buzon`, `auxSolicitudes`, `inicios`, `esMaestro()` con auxiliares, borrar partes de entregas (maestro) y `abiertas` protegido → volver a publicar `firestore.rules`.
 
+## v84: «Reducir PDF» también aligera las fuentes
+- `93-reducir-peso-de-pdf.js`: antes de comprimir imágenes, revisa las fuentes incrustadas (TrueType/OpenType) y quita las tablas que los lectores de PDF no usan: colores de emojis (COLR/CPAL), mapas de bits (EBDT/EBLC, CBDT, sbix, SVG), tipografía avanzada (GSUB/GPOS/GDEF) y `meta`.
+  - Caso real: una tarea exportada de Word con un emoji pesaba 4.4 MB, porque «Segoe UI Emoji» traía 7.5 MB de tabla de colores. Ahora baja a 405 KB (91 % menos).
+  - Las 10 páginas quedaron idénticas al original, comparadas pixel por pixel.
+- El mensaje cuando no se puede reducir ahora dice la verdad («no encontré imágenes ni fuentes que se puedan aligerar sin que se note»). Cuando se aligeran fuentes, lo avisa.
+
 ## v83: tablas estables
 - `99-tablas-estables.js`:
   - Si estiras o achicas una tabla (o varias celdas juntas), ese tamaño se respeta. Antes, al escribir, la tabla se volvía a armar con su tamaño original y se encogía o se movía.

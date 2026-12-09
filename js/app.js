@@ -12907,6 +12907,71 @@ async function imagenDelPDF(obj, L){
   }
   return null;
 }
+// ---------- fuentes: quitar tablas que los lectores de PDF no usan ----------
+// Word incrusta, por ejemplo, «Segoe UI Emoji» con su tabla de colores (COLR/CPAL) de más de 7 MB aunque
+// solo uses un emoji; el PDF dibuja las letras con «glyf», así que esas tablas sobran. Quitarlas no cambia
+// nada de cómo se ve (comprobado página por página) y es lo que más baja el peso en tareas hechas en Word.
+const TABLAS_FUENTE_PDF = new Set(['head', 'hhea', 'maxp', 'OS/2', 'hmtx', 'cmap', 'fpgm', 'prep', 'cvt ', 'glyf', 'loca', 'name', 'post', 'CFF ', 'CFF2', 'vhea', 'vmtx']);
+function limpiarFuenteSFNT(b){
+  if (!b || b.length < 12) return null;
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength), ver = v.getUint32(0);
+  if (ver !== 0x00010000 && ver !== 0x4F54544F && ver !== 0x74727565) return null;      // TrueType u OpenType (no colecciones)
+  const n = v.getUint16(4), tablas = [];
+  if (12 + n * 16 > b.length) return null;
+  for (let i = 0; i < n; i++){
+    const r = 12 + i * 16, tag = String.fromCharCode(b[r], b[r + 1], b[r + 2], b[r + 3]);
+    const off = v.getUint32(r + 8), len = v.getUint32(r + 12);
+    if (off + len > b.length) return null;
+    tablas.push({ tag, suma:v.getUint32(r + 4), off, len });
+  }
+  const quedan = tablas.filter(t => TABLAS_FUENTE_PDF.has(t.tag));
+  if (quedan.length === tablas.length || !quedan.some(t => t.tag === 'head')) return null;
+  const quitado = tablas.filter(t => !TABLAS_FUENTE_PDF.has(t.tag)).reduce((s, t) => s + t.len, 0);
+  if (quitado < 1024) return null;
+  quedan.sort((a, c) => a.tag < c.tag ? -1 : a.tag > c.tag ? 1 : 0);
+  const m = quedan.length, cab = 12 + m * 16, pad = x => (x + 3) & ~3;
+  const total = cab + quedan.reduce((s, t) => s + pad(t.len), 0), out = new Uint8Array(total), w = new DataView(out.buffer);
+  let p2 = 1, e = 0; while (p2 * 2 <= m){ p2 *= 2; e++; }
+  w.setUint32(0, ver); w.setUint16(4, m); w.setUint16(6, p2 * 16); w.setUint16(8, e); w.setUint16(10, m * 16 - p2 * 16);
+  let pos = cab, posHead = -1;
+  quedan.forEach((t, i) => {
+    const r = 12 + i * 16;
+    for (let k = 0; k < 4; k++) out[r + k] = t.tag.charCodeAt(k);
+    w.setUint32(r + 4, t.suma); w.setUint32(r + 8, pos); w.setUint32(r + 12, t.len);
+    out.set(b.subarray(t.off, t.off + t.len), pos);
+    if (t.tag === 'head') posHead = pos;
+    pos += pad(t.len);
+  });
+  if (posHead >= 0 && posHead + 12 <= total){                    // ajuste de suma de verificación de la fuente completa
+    w.setUint32(posHead + 8, 0);
+    let suma = 0; for (let i = 0; i < total; i += 4) suma = (suma + w.getUint32(i)) >>> 0;
+    w.setUint32(posHead + 8, (0xB1B0AFBA - suma) >>> 0);
+  }
+  return { bytes:out, quitado };
+}
+async function limpiarFuentesPDF(ctx, L, avance){
+  const N = k => L.PDFName.of(k);
+  const descs = ctx.enumerateIndirectObjects().map(([, o]) => o).filter(o => o instanceof L.PDFDict && o.get(N('Type')) === N('FontDescriptor'));
+  const refs = new Map();
+  descs.forEach(d => ['FontFile2', 'FontFile3'].forEach(k => { const r = d.get(N(k)); if (r instanceof L.PDFRef) refs.set(r.toString(), r); }));
+  let ahorro = 0, hechas = 0;
+  for (const ref of refs.values()){
+    avance(0.02 + 0.18 * (hechas++ / Math.max(1, refs.size)), 'Revisando las fuentes…');
+    const o = ctx.lookup(ref); if (!(o instanceof L.PDFRawStream)) continue;
+    const st = o.dict.get(N('Subtype')); if (st && st !== N('OpenType')) continue;      // FontFile3 solo si es OpenType (Type1C/CFF no son sfnt)
+    const f = o.dict.get(N('Filter')); if (f && f !== N('FlateDecode')) continue;
+    if (o.dict.get(N('DecodeParms'))) continue;
+    let datos;
+    try { datos = f ? await flujoBytes(o.contents, 'deflate', false) : o.contents; } catch (e) { continue; }
+    const r = limpiarFuenteSFNT(datos); if (!r) continue;
+    const z = await flujoBytes(r.bytes, 'deflate', true);
+    const dict = L.PDFDict.withContext(ctx);
+    for (const [c, v] of o.dict.entries()) if (!['/Length', '/Length1', '/Filter', '/DecodeParms'].includes(c.toString())) dict.set(c, v);
+    dict.set(N('Filter'), N('FlateDecode')); dict.set(N('Length1'), L.PDFNumber.of(r.bytes.length));
+    if (z.length < o.contents.length){ ctx.assign(ref, L.PDFRawStream.of(dict, z)); ahorro += o.contents.length - z.length; }
+  }
+  return ahorro;
+}
 async function reducirPDF(bytes, nivel, avance){
   await cargarPdfLib();
   const L = window.PDFLib, [, lado, calidad] = NIVELES_PDF[nivel];
@@ -12914,6 +12979,7 @@ async function reducirPDF(bytes, nivel, avance){
   try { doc = await L.PDFDocument.load(bytes, { updateMetadata:false }); }
   catch (e) { throw new Error(/encrypt/i.test(e.message) ? 'Este PDF tiene contraseña o está protegido. Quítale la protección y vuelve a intentarlo.' : 'No se pudo leer este PDF. Puede estar dañado.'); }
   const ctx = doc.context, N = k => L.PDFName.of(k);
+  const ahorroFuentes = await limpiarFuentesPDF(ctx, L, avance);
   const objs = ctx.enumerateIndirectObjects().filter(([, o]) => o instanceof L.PDFRawStream);
   const imgs = objs.filter(([, o]) => o.dict.get(N('Subtype')) === N('Image') && o.contents.length > 30000);
   let hechas = 0, cambiadas = 0;
@@ -12943,7 +13009,7 @@ async function reducirPDF(bytes, nivel, avance){
     if (z.length < o.contents.length * 0.9){ const dict = L.PDFDict.withContext(ctx); for (const [c, v] of o.dict.entries()) if (c.toString() !== '/Length') dict.set(c, v); dict.set(N('Filter'), N('FlateDecode')); ctx.assign(ref, L.PDFRawStream.of(dict, z)); }
   }
   const sal = await doc.save({ useObjectStreams:true });
-  return { bytes:sal, imagenes:imgs.length, cambiadas };
+  return { bytes:sal, imagenes:imgs.length, cambiadas, ahorroFuentes };
 }
 // ---------- ventana ----------
 (function(){
@@ -12978,13 +13044,14 @@ async function reducirPDF(bytes, nivel, avance){
         const r = await reducirPDF(new Uint8Array(await f.arrayBuffer()), nivel, (p, t) => { barra.style.width = Math.round(p * 100) + '%'; det.textContent = pesoTxt(f.size) + ' · ' + t; });
         barra.parentNode.remove();
         if (r.bytes.length >= f.size * 0.97){
-          det.innerHTML = r.imagenes && !r.cambiadas ? `${pesoTxt(f.size)} · Sus imágenes están en un formato especial (por ejemplo, CMYK de imprenta). <b>No las comprimimos para no cambiar sus colores.</b>` : `${pesoTxt(f.size)} · <b>Ya estaba ligero</b>: no se puede reducir más sin perder calidad.`;
+          det.innerHTML = r.imagenes && !r.cambiadas ? `${pesoTxt(f.size)} · Sus imágenes están en un formato especial (por ejemplo, CMYK de imprenta). <b>No las comprimimos para no cambiar sus colores.</b>` : `${pesoTxt(f.size)} · <b>Ya estaba ligero</b>: no encontré imágenes ni fuentes que se puedan aligerar sin que se note.`;
           fila.classList.add('rpIgual'); continue;
         }
         const menos = Math.round((1 - r.bytes.length / f.size) * 100);
         const nombre = f.name.replace(/\.pdf$/i, '') + ' (reducido).pdf';
         const url = URL.createObjectURL(new Blob([r.bytes], { type:'application/pdf' }));
-        det.innerHTML = `${pesoTxt(f.size)} → <b>${pesoTxt(r.bytes.length)}</b> <span class="rpMenos">${menos}% menos</span>`;
+        det.innerHTML = `${pesoTxt(f.size)} → <b>${pesoTxt(r.bytes.length)}</b> <span class="rpMenos">${menos}% menos</span>`
+        if (r.ahorroFuentes > 102400) det.insertAdjacentHTML('beforeend', `<br><span class="rpNota">Se quitaron ${pesoTxt(r.ahorroFuentes)} de datos de fuentes que el PDF no usa (por ejemplo, los colores de los emojis de Word). Se ve exactamente igual.</span>`);
         const a = document.createElement('a'); a.className = 'btnP rpBajar'; a.href = url; a.download = nombre; a.textContent = '⬇ Descargar';
         fila.appendChild(a); listos.push(a);
         if (r.imagenes && !r.cambiadas && nivel !== 'maxima') det.insertAdjacentHTML('beforeend', '<br><span class="rpNota">Para que pese aún menos, prueba «Lo más posible».</span>');
