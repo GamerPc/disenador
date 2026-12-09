@@ -1707,13 +1707,16 @@ html.letraGrande #mDescargaFacil .dfOpcion small{font-size:15px}
 .eiAbrir .ico,#diElegirIA .ico{width:16px;height:16px}
 @media (max-width:640px){.eiLista{grid-template-columns:1fr 1fr}.eiFila{grid-template-columns:1fr}.eiFila label{margin-bottom:-4px}}
 
+/* v86: la página de inicio completa es la principal (99-inicio-completo-siempre.js) */
+#inicioApp #inFacil,#inicioApp #inRegresarFacil{display:none !important}
+
 </style>
 </head>
 <body>
 
 <!-- ====== BARRA SUPERIOR ====== -->
 <div id="barra">
-  <div class="logo"><img class="logoImg" src="data:image/png;base64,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" alt=""><span class="logoTxt">Diseñador<small class="logoMarca">APIK-DESING</small></span><small class="ver">v85</small></div>
+  <div class="logo"><img class="logoImg" src="data:image/png;base64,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" alt=""><span class="logoTxt">Diseñador<small class="logoMarca">APIK-DESING</small></span><small class="ver">v86</small></div>
   <input class="nombre" id="nombreDiseno" value="Mi diseño" title="Nombre del diseño">
   <span id="estadoGuardado" title="Estado del guardado en Drive">No guardado en Drive</span>
   <button class="tb" onclick="nuevoDiseno()">Nuevo</button>
@@ -18544,6 +18547,20 @@ if (typeof botonesDedo === 'function'){
   };
 }
 /* =========================================================
+   PÁGINA DE INICIO: SIEMPRE LA VERSIÓN COMPLETA
+   Por decisión de la dueña, la página principal es la completa (buscador, «Empieza en blanco»,
+   atajos y todas las plantillas), también en modo sencillo. El paso guiado de «opciones fáciles»
+   no se muestra; el modo sencillo sigue cambiando solo el editor (donde se diseña).
+   ========================================================= */
+(function(){
+  const d = $('inicioApp'); if (!d) return;
+  const completa = () => { if (!d.classList.contains('mostrarTodo')) d.classList.add('mostrarTodo'); const f = $('inFacil'); if (f && !f.hidden) f.hidden = true; };
+  completa();
+  new MutationObserver(completa).observe(d, { attributes:true, attributeFilter:['class'] });
+  const f = $('inFacil'); if (f) new MutationObserver(() => { if (!f.hidden) f.hidden = true; }).observe(f, { attributes:true, attributeFilter:['hidden'] });
+  if (typeof repintarInicio === 'function') repintarInicio();
+})();
+/* =========================================================
    PESTAÑAS E INICIO
    ========================================================= */
 const listaPestanas = $('pestanas');
@@ -18614,6 +18631,7 @@ botonesPestanas.forEach(b => b.onclick = () => {   // solo las pestañas de pane
    Mientras un cuadro está seleccionado no se puede arrastrar ni girar suelto, para no desarmar la tabla.
    ========================================================= */
 let celdaModo = null;                 // id de la tabla en «modo cuadro»
+let pendienteEditar = null;           // cuadro que se abrirá para escribir al soltar el clic
 let antesDelClic = null;              // lo que estaba seleccionado justo antes del clic
 let dondeClic = null;
 canvas.on('mouse:down:before', e => { antesDelClic = activo(); dondeClic = e && e.e ? { x:e.e.clientX, y:e.e.clientY } : null; });
@@ -18657,7 +18675,7 @@ const celdasSeleccionadas = () => { const a = activo(); if (!celdaModo || !a) re
           return;
         }
         // tocaste el texto de un cuadro: si ese cuadro ya estaba seleccionado solo, se abre para escribir
-        if (bases.length === 1 && antesDelClic === bases[0]){ const c = bases[0]; canvas.discardActiveObject(); setTimeout(() => editarCelda(c), 0); return; }
+        if (bases.length === 1 && antesDelClic === bases[0]){ ponerSeleccionCeldas(bases); pendienteEditar = bases[0]; return; }   // se abre al soltar, si no arrastraste
         ponerSeleccionCeldas(bases); return;
       }
       celdaModo = null; soltarCeldas();
@@ -18669,6 +18687,8 @@ canvas.on('text:editing:entered', () => { soltarCeldas(); });
 canvas.on('text:editing:exited', () => { celdaModo = null; });
 // otro clic en el mismo cuadro (sin texto encima) también abre para escribir
 canvas.on('mouse:up', e => {
+  const quieto = !(dondeClic && e.e && Math.hypot(e.e.clientX - dondeClic.x, e.e.clientY - dondeClic.y) > 4);
+  if (pendienteEditar){ const c = pendienteEditar; pendienteEditar = null; if (quieto && celdaModo){ setTimeout(() => editarCelda(c), 0); return; } }
   const a = activo();
   if (!celdaModo || !a || a.tabla !== celdaModo || antesDelClic !== a || e.target !== a || (e.e && e.e.shiftKey)) return;
   if (dondeClic && e.e && Math.hypot(e.e.clientX - dondeClic.x, e.e.clientY - dondeClic.y) > 4) return;      // arrastró: no es un clic
@@ -18799,6 +18819,103 @@ function encajarTablaEnPagina(id){
     restaurando = false;
     seleccionarTabla(id); renderCapas(); guardarEstado();
     toast(tipo === 'col' ? (n > 1 ? `✓ ${n} columnas copiadas dentro de la tabla` : '✓ Columna copiada dentro de la tabla') : (n > 1 ? `✓ ${n} filas copiadas dentro de la tabla` : '✓ Fila copiada dentro de la tabla'));
+  };
+}
+/* =========================================================
+   TABLAS: MOVER, CAMBIAR DE TAMAÑO Y ALINEAR COMO UNA SOLA PIEZA
+   - Con la tabla seleccionada aparecen las manijas: esquinas para hacerla más grande o chica,
+     lados para hacerla más ancha o más alta. Al soltar, el tamaño se guarda en las celdas
+     (ver 99-tablas-estables.js), así que no se pierde al escribir.
+   - Si arrastras desde un cuadro seleccionado, se mueve TODA la tabla (no se desarma).
+   - «Alinear» con la tabla seleccionada la acomoda en la hoja como bloque
+     (antes alineaba las celdas entre sí y las encimaba todas).
+   ========================================================= */
+{ const antes = seleccionarTabla;
+  seleccionarTabla = function(id){
+    antes.apply(this, arguments);
+    const s = activo(); if (!s || s.esTabla !== id) return;
+    s.set({ lockScalingX:false, lockScalingY:false, lockRotation:true, hasControls:true, lockScalingFlip:true });
+    s.setControlsVisibility({ mtr:false });
+    s.setCoords(); canvas.requestRenderAll();
+  };
+}
+// mientras se arrastra una manija, que no se voltee ni se haga diminuta
+canvas.on('object:scaling', e => {
+  const s = e.target; if (!s || !s.esTabla) return;
+  const min = 0.25; if (s.scaleX < min) s.scaleX = min; if (s.scaleY < min) s.scaleY = min;
+});
+// al soltar la manija, la tabla se vuelve a armar con su nuevo tamaño y sigue seleccionada
+canvas.on('object:modified', e => {
+  const s = e.target; if (!s || !s.esTabla || (Math.abs(s.scaleX - 1) < 0.001 && Math.abs(s.scaleY - 1) < 0.001)) return;
+  const id = s.esTabla;
+  setTimeout(() => { canvas.discardActiveObject(); reorganizarTabla(id); ordenarVinculos(); seleccionarTabla(id); renderCapas(); guardarEstado(); }, 0);
+});
+// alinear o distribuir con la tabla (o algunos de sus cuadros) seleccionada: la tabla entera respecto a la hoja
+{ const antesAl = alinear;
+  alinear = function(d){
+    const o = activo(); if (!o) return;
+    const id = o.esTabla || o.esCeldas || (o.tabla && typeof celdaModo !== 'undefined' && celdaModo === o.tabla ? o.tabla : null);
+    if (!id) return antesAl.apply(this, arguments);
+    if (!o.esTabla){ if (typeof celdaModo !== 'undefined') celdaModo = null; canvas.discardActiveObject(); seleccionarTabla(id); }
+    const s = activo(), r = cajaAbs(s);
+    let dx = 0, dy = 0;
+    if (d === 'izq') dx = -r.left;
+    if (d === 'der') dx = W - (r.left + r.width);
+    if (d === 'centroH') dx = W / 2 - (r.left + r.width / 2);
+    if (d === 'arriba') dy = -r.top;
+    if (d === 'abajo') dy = H - (r.top + r.height);
+    if (d === 'centroV') dy = H / 2 - (r.top + r.height / 2);
+    s.set({ left:s.left + dx, top:s.top + dy }); s.setCoords();
+    canvas.requestRenderAll(); guardarEstado();
+  };
+  const antesDi = distribuir;
+  distribuir = function(){
+    const o = activo();
+    if (o && (o.esTabla || o.esCeldas)){ toast('Las celdas de una tabla ya están repartidas. Para mover la tabla, arrástrala o usa «Alinear».'); return; }
+    return antesDi.apply(this, arguments);
+  };
+}
+// arrastrar desde un cuadro seleccionado mueve toda la tabla
+(function(){
+  let arr = null;
+  canvas.on('mouse:down', e => {
+    arr = null;
+    if (typeof celdaModo === 'undefined' || !celdaModo || !e.target || !e.e || e.e.shiftKey) return;
+    const base = nodoBase(e.target);
+    if (!base || base.tabla !== celdaModo) return;
+    arr = { id:celdaModo, p:canvas.getPointer(e.e), movida:false };
+  });
+  canvas.on('mouse:move', e => {
+    if (!arr || !e.e) return;
+    const q = canvas.getPointer(e.e);
+    if (!arr.movida){
+      if (Math.hypot(q.x - arr.p.x, q.y - arr.p.y) < 6 / (canvas.getZoom() || 1)) return;
+      celdaModo = null; canvas.discardActiveObject(); seleccionarTabla(arr.id);
+      const s = activo(); if (!s) { arr = null; return; }
+      arr.movida = true; arr.s = s; arr.l = s.left; arr.t = s.top;
+      canvas.defaultCursor = canvas.hoverCursor = 'move';
+    }
+    arr.s.set({ left:arr.l + q.x - arr.p.x, top:arr.t + q.y - arr.p.y }); arr.s.setCoords(); canvas.requestRenderAll();
+  });
+  canvas.on('mouse:up', () => {
+    if (arr && arr.movida){ canvas.defaultCursor = 'default'; canvas.hoverCursor = 'move'; canvas.fire('object:modified', { target:arr.s }); guardarEstado(); }
+    arr = null;
+  });
+})();
+// celular: «Más grande», «Más chico» y «Centrar» también para la tabla completa
+if (typeof botonesDedo === 'function'){
+  const antesBD = botonesDedo;
+  botonesDedo = function(o){
+    const L = antesBD.apply(this, arguments);
+    if (o && o.esTabla){
+      const i = L.findIndex(b => b.k === 'posicion');
+      const tam = k => { const s = activo(); if (!s || !s.esTabla) return; const c = s.getCenterPoint(); s.scaleX *= k; s.scaleY *= k; s.setPositionByOrigin(c, 'center', 'center'); s.setCoords(); canvas.fire('object:modified', { target:s }); };
+      L.splice(i < 0 ? L.length : i, 0,
+        botonDedo('tablaMas', 'mas', 'Más grande', () => tam(1.1)),
+        botonDedo('tablaMenos', 'menos', 'Más chica', () => tam(1 / 1.1)),
+        botonDedo('tablaCentro', 'centrarPag', 'Centrar', () => { alinear('centroH'); alinear('centroV'); }));
+    }
+    return L;
   };
 }
 /* =========================================================

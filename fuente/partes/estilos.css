@@ -1693,3 +1693,6 @@ html.letraGrande #mDescargaFacil .dfOpcion small{font-size:15px}
 .eiAbrir{display:inline-flex;align-items:center;gap:6px;margin:8px 0;min-height:44px}
 .eiAbrir .ico,#diElegirIA .ico{width:16px;height:16px}
 @media (max-width:640px){.eiLista{grid-template-columns:1fr 1fr}.eiFila{grid-template-columns:1fr}.eiFila label{margin-bottom:-4px}}
+
+/* v86: la página de inicio completa es la principal (99-inicio-completo-siempre.js) */
+#inicioApp #inFacil,#inicioApp #inRegresarFacil{display:none !important}

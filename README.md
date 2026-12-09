@@ -159,6 +159,15 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v86: tablas que se mueven, crecen y se alinean como una pieza; inicio completo como principal
+- `99-tablas-mover-y-tamano.js`:
+  - Con la tabla seleccionada hay manijas: esquinas para agrandar o achicar, lados para hacerla más ancha o alta. El tamaño se guarda en las celdas al soltar.
+  - Arrastrar desde un cuadro seleccionado mueve toda la tabla.
+  - «Alinear» acomoda la tabla entera en la hoja (antes encimaba las celdas). «Distribuir» no desarma la tabla.
+  - En el celular, la tabla tiene «Más grande», «Más chica» y «Centrar».
+- `99-tablas-celda-sola.js`: tocar el texto de un cuadro ya seleccionado abre la escritura **al soltar** sin arrastrar, así arrastrar no la abre por error.
+- `99-inicio-completo-siempre.js`: la página de inicio completa (buscador, «Empieza en blanco», atajos y todas las plantillas) es la principal también en modo sencillo. No se muestra el paso guiado de «opciones fáciles». El modo sencillo sigue simplificando el editor.
+
 ## v85: seleccionar un solo cuadro de una tabla
 - `99-tablas-celda-sola.js`, que funciona como en Canva:
   - **1er clic:** la tabla completa, para moverla como una pieza.

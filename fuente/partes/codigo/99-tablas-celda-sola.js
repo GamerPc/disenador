@@ -8,6 +8,7 @@
    Mientras un cuadro está seleccionado no se puede arrastrar ni girar suelto, para no desarmar la tabla.
    ========================================================= */
 let celdaModo = null;                 // id de la tabla en «modo cuadro»
+let pendienteEditar = null;           // cuadro que se abrirá para escribir al soltar el clic
 let antesDelClic = null;              // lo que estaba seleccionado justo antes del clic
 let dondeClic = null;
 canvas.on('mouse:down:before', e => { antesDelClic = activo(); dondeClic = e && e.e ? { x:e.e.clientX, y:e.e.clientY } : null; });
@@ -51,7 +52,7 @@ const celdasSeleccionadas = () => { const a = activo(); if (!celdaModo || !a) re
           return;
         }
         // tocaste el texto de un cuadro: si ese cuadro ya estaba seleccionado solo, se abre para escribir
-        if (bases.length === 1 && antesDelClic === bases[0]){ const c = bases[0]; canvas.discardActiveObject(); setTimeout(() => editarCelda(c), 0); return; }
+        if (bases.length === 1 && antesDelClic === bases[0]){ ponerSeleccionCeldas(bases); pendienteEditar = bases[0]; return; }   // se abre al soltar, si no arrastraste
         ponerSeleccionCeldas(bases); return;
       }
       celdaModo = null; soltarCeldas();
@@ -63,6 +64,8 @@ canvas.on('text:editing:entered', () => { soltarCeldas(); });
 canvas.on('text:editing:exited', () => { celdaModo = null; });
 // otro clic en el mismo cuadro (sin texto encima) también abre para escribir
 canvas.on('mouse:up', e => {
+  const quieto = !(dondeClic && e.e && Math.hypot(e.e.clientX - dondeClic.x, e.e.clientY - dondeClic.y) > 4);
+  if (pendienteEditar){ const c = pendienteEditar; pendienteEditar = null; if (quieto && celdaModo){ setTimeout(() => editarCelda(c), 0); return; } }
   const a = activo();
   if (!celdaModo || !a || a.tabla !== celdaModo || antesDelClic !== a || e.target !== a || (e.e && e.e.shiftKey)) return;
   if (dondeClic && e.e && Math.hypot(e.e.clientX - dondeClic.x, e.e.clientY - dondeClic.y) > 4) return;      // arrastró: no es un clic

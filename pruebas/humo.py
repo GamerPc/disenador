@@ -142,41 +142,21 @@ async def main():
                 if await pg.locator('#bArchivo').is_visible():
                     fallas.append(f'{w}px: al volver al modo completo la interfaz clásica cambia el menú inesperadamente')
                 await pg.evaluate("ponerInterfaz(true, false)")
-                # Recorrido nuevo: opciones cotidianas -> plantilla -> práctica guiada -> volver a Inicio.
+                # Decisión de la dueña: la página de inicio COMPLETA es la principal también en modo sencillo.
                 await pg.evaluate("ponerModo('sencillo', false); abrirInicio()")
-                if not await pg.locator('#inFacil').is_visible() or await pg.locator('#inFacil .inRuta').count() != 4:
-                    fallas.append(f'{w}px: Inicio sencillo no muestra cuatro caminos claros')
+                if await pg.locator('#inFacil').is_visible() or not await pg.locator('#inicioApp .inGaleria').is_visible() or await pg.locator('#inicioApp .inGaleria .inTpl').count() < 10:
+                    fallas.append(f'{w}px: en modo sencillo la página de inicio no muestra la versión completa con todas las plantillas')
                 else:
-                    alturas = await pg.locator('#inFacil .inRuta').evaluate_all("es => es.map(e => e.getBoundingClientRect().height)")
-                    if alturas and min(alturas) < 44:
-                        fallas.append(f'{w}px: los botones de opciones sencillas son menores a 44 px')
-                    for ruta in ['escuela', 'redes', 'evento', 'presentacion']:
-                        await pg.locator(f'#inFacil [data-ruta="{ruta}"]').click()
-                        if await pg.locator('#inFacil .inTpl').count() == 0:
-                            fallas.append(f'{w}px: la opción sencilla {ruta} no ofrece plantillas')
-                        await pg.locator('#inVolverRutas').click()
-                    await pg.locator('#inFacil .inRuta').first.click()
-                    if await pg.locator('#inFacil .inTpl').count() == 0:
-                        fallas.append(f'{w}px: el camino sencillo no ofrece plantillas')
-                    else:
-                        await pg.locator('#inFacil .inTpl').first.click()
-                        await pg.wait_for_timeout(2200)
-                        if not await pg.locator('#pp').is_visible() or 'Cambia las palabras' not in await pg.locator('#pp').inner_text():
-                            fallas.append(f'{w}px: al elegir una plantilla no empieza la guía para principiantes')
-                        if not await pg.locator('#bInicioSimple').is_visible():
-                            fallas.append(f'{w}px: falta el botón visible para volver a Inicio')
-                        await pg.locator('#ppCerrar').click()
-                        await pg.locator('#bInicioSimple').click()
-                        if not await pg.locator('#inFacil').is_visible():
-                            fallas.append(f'{w}px: el botón Inicio no regresa al selector sencillo')
-                        else:
-                            await pg.locator('#inFacil #inExplorarTodo').click()
-                            if not await pg.locator('#inRegresarFacil').is_visible():
-                                fallas.append(f'{w}px: no aparece cómo volver desde todas las plantillas')
-                            else:
-                                await pg.locator('#inRegresarFacil').click()
-                                if await pg.locator('#inFacil .inRuta').count() != 4:
-                                    fallas.append(f'{w}px: volver desde todas las plantillas no restaura las opciones sencillas')
+                    await pg.locator('#inicioApp .inGaleria .inTpl').first.click()
+                    await pg.wait_for_timeout(2200)
+                    if not await pg.locator('#pp').is_visible() or 'Cambia las palabras' not in await pg.locator('#pp').inner_text():
+                        fallas.append(f'{w}px: al elegir una plantilla no empieza la guía para principiantes')
+                    if not await pg.locator('#bInicioSimple').is_visible():
+                        fallas.append(f'{w}px: falta el botón visible para volver a Inicio')
+                    await pg.locator('#ppCerrar').click()
+                    await pg.locator('#bInicioSimple').click()
+                    if not await pg.locator('#inicioApp .inGaleria').is_visible() or await pg.locator('#inRegresarFacil').is_visible():
+                        fallas.append(f'{w}px: el botón Inicio no regresa a la página de inicio completa')
             await b.close()
     finally:
         srv.terminate()
