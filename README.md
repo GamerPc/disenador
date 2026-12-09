@@ -262,6 +262,13 @@ Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, e
 - **Menos lecturas de Firestore** (plan gratis: 50,000 lecturas/día, 20,000 escrituras/día, 1 GiB): lo leído hace poco se reutiliza unos minutos; las actividades y exámenes que ya cerraron guardan su conteo de entregas; los pendientes del alumno se guardan 10 min. En un grupo de 30 alumnos con 10 actividades: abrir el grupo de nuevo pasó de ~450 a ~16 lecturas, y abrir la app como alumno de ~28 a ~2. El grupo muestra cuánto espacio ocupan sus trabajos.
 - **Reglas nuevas**: `buzon`, `auxSolicitudes`, `inicios`, `esMaestro()` con auxiliares, borrar partes de entregas (maestro) y `abiertas` protegido → volver a publicar `firestore.rules`.
 
+## v83: tablas estables
+- `99-tablas-estables.js`:
+  - Si estiras o achicas una tabla (o varias celdas juntas), ese tamaño se respeta. Antes, al escribir, la tabla se volvía a armar con su tamaño original y se encogía o se movía.
+  - El estirado se guarda en las celdas (ancho, alto y tamaño de letra, sin deformar) antes de reacomodar.
+  - «Copiar» una columna completa o una fila completa la agrega **dentro de la misma tabla**, justo al lado y con su texto. Antes quedaba como una tablita suelta que no se alineaba. Copiar una sola celda sigue igual.
+  - Si al agregar columnas o filas (copiando, o con «＋ Columna» / «＋ Fila») la tabla ya no cabe en la hoja, se achica pareja para caber.
+
 ## v82: girar más fácil y más cuadros comparativos
 - `99-girar-mas-facil.js`: la manija de girar ahora es un botón redondo con flecha, más separado de la esquina, con área de agarre de 30 px (46 px con el dedo).
   - Si queda tapada por una barra, como cuando lo seleccionado está pegado arriba, se pasa a la esquina de abajo.
