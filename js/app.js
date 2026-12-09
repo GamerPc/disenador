@@ -12600,14 +12600,14 @@ function empezarNuevoInicio(que){
     if(!ruta){
       seccion.innerHTML=`<h2 id="inFacilTitulo">Elige lo que quieres hacer</h2><p class="inFacilIntro">Te enseñamos unos diseños listos. Después podrás cambiar las palabras, colores y fotos.</p><div class="inRutas">${INICIO_RUTAS.map(x=>`<button type="button" class="inRuta" data-ruta="${x.id}"><span aria-hidden="true">${x.ico}</span><b>${x.nombre}</b><small>${x.detalle}</small></button>`).join('')}</div><button type="button" class="inExplorar" id="inExplorarTodo">Quiero ver todas las opciones</button>`;
       seccion.querySelectorAll('[data-ruta]').forEach(b=>b.onclick=()=>{rutaFacil=b.dataset.ruta;pintarFacil();seccion.scrollIntoView({block:'start',behavior:'smooth'});});
-      $('inExplorarTodo').onclick=()=>{d.classList.add('mostrarTodo');seccion.hidden=true;};
+      $('inExplorarTodo').onclick=()=>{d.classList.add('mostrarTodo');seccion.hidden=true;pintarGaleria();};
       return;
     }
     const grupos=ruta.cats.map(nombre=>({nombre,items:CATALOGO.filter(it=>it.cat===nombre).slice(0,2)})).filter(g=>g.items.length);
     seccion.innerHTML=`<div class="inFacilPaso"><button type="button" class="inVolverRutas" id="inVolverRutas">← Cambiar de opción</button><span>PASO 2 DE 2</span></div><h2 id="inFacilTitulo">Elige un diseño para ${ruta.nombre.toLowerCase()}</h2><p class="inFacilIntro">Toca el ejemplo que te guste. No te preocupes: todo se puede cambiar después.</p><div class="inRutasPlantillas">${grupos.map(g=>`<section><h3>${esc(g.nombre)}</h3><div class="inRejilla inFacilRejilla"></div></section>`).join('')}</div><p class="inFacilTip">💡 ¿No te convence? Puedes regresar y elegir otro camino.</p><button type="button" class="inExplorar" id="inExplorarTodo">Ver todas las plantillas</button>`;
     seccion.querySelectorAll('.inRutasPlantillas section').forEach((grupo,i)=>grupos[i].items.forEach(it=>grupo.querySelector('.inRejilla').appendChild(tarjeta(it))));
     $('inVolverRutas').onclick=()=>{rutaFacil='';pintarFacil();};
-    $('inExplorarTodo').onclick=()=>{d.classList.add('mostrarTodo');seccion.hidden=true;};
+    $('inExplorarTodo').onclick=()=>{d.classList.add('mostrarTodo');seccion.hidden=true;pintarGaleria();};
   }
   function pintarGaleria(){
     const lista = $('inLista'); lista.innerHTML = '';
