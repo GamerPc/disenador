@@ -15161,6 +15161,7 @@ function puntoEnContorno(fig, p, lado, otro, recta){
   if (recta && otro){
     const q = choqueContorno(poly, otro, { x:p.x - otro.x, y:p.y - otro.y }, 1.02);
     if (q) return q;
+    return masCercanoContorno(poly, p);
   }
   // codo o curva: la línea llega derecha (horizontal o vertical) hasta el borde
   const n = { der:{ x:-1, y:0 }, izq:{ x:1, y:0 }, arr:{ x:0, y:1 }, aba:{ x:0, y:-1 } }[lado];
@@ -15169,7 +15170,20 @@ function puntoEnContorno(fig, p, lado, otro, recta){
     if (q && Math.hypot(q.x - p.x, q.y - p.y) < Math.max(r.width, r.height) * 0.45) return q;
   }
   // si no, hacia el centro
-  return choqueContorno(poly, p, { x:cen.x - p.x, y:cen.y - p.y }, 1);
+  const q = choqueContorno(poly, p, { x:cen.x - p.x, y:cen.y - p.y }, 1);
+  if (q && Math.hypot(q.x - p.x, q.y - p.y) < Math.max(r.width, r.height) * 0.45) return q;
+  // figuras huecas o con picos (luna, arco, marco, rayo…): el punto del borde más cercano
+  return masCercanoContorno(poly, p) || q;
+}
+function masCercanoContorno(poly, p){
+  let mejor = null, dm = Infinity;
+  for (let i = 0; i < poly.length - 1; i++){
+    const A = poly[i], B = poly[i + 1], ex = B.x - A.x, ey = B.y - A.y, L = ex * ex + ey * ey || 1;
+    const t = Math.max(0, Math.min(1, ((p.x - A.x) * ex + (p.y - A.y) * ey) / L));
+    const x = A.x + t * ex, y = A.y + t * ey, d = Math.hypot(p.x - x, p.y - y);
+    if (d < dm){ dm = d; mejor = { x, y }; }
+  }
+  return mejor;
 }
 { const antes = actualizarConector;
   actualizarConector = function(c){

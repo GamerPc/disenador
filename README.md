@@ -159,6 +159,10 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v93: líneas pegadas también en figuras huecas o con picos
+- Luna, arco, marco, rayo y otras figuras huecas: si la línea no encuentra el borde camino al centro (porque ahí no hay figura), se pega al punto del contorno más cercano. Ya no queda flotando.
+- Se probaron las 54 formas desde 8 direcciones con línea recta, con codo y curva (1296 casos): en todos la punta toca la figura.
+
 ## v92: las líneas tocan la figura de verdad, no su rectángulo
 - `99-lineas-tocan-la-figura.js`: cada figura usa su contorno real (nube, estrella, círculo, globo, triángulo, cuadro redondeado, flechas, corazón, formas de Mapas e íconos; en los stickers hechos de varias piezas usa la silueta que las envuelve). La punta de la línea llega justo a ese borde y no al rectángulo que la rodea.
   - En líneas rectas, la punta queda donde la línea entra a la figura.
