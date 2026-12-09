@@ -159,6 +159,13 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v90: formas por categoría, buscador y figuras nuevas (nube, globos de diálogo…)
+- `99-formas-por-categoria.js`:
+  - El panel «Formas» tiene un buscador («nube», «globo», «flecha», «palomita»…). Entiende plurales y palabras sin acento; Enter pone la primera forma que encuentra. Si no hay ninguna, ofrece «Buscarla en íconos».
+  - Botones de categoría: Todas, Básicas, Estrellas, Flechas, Nubes y globos, Símbolos y Decoración.
+  - 58 formas. Las nuevas: óvalo, triángulo recto, rombo, pentágono, octágono, trapecio, paralelogramo, píldora, marco cuadrado, cuarto de círculo, arco, cruz, estrellas de 4, 6 y 8 puntas, destello, explosión, sol, flechas izquierda, arriba, abajo, doble y curva, chevrón, flecha etiqueta, nube, globo de diálogo, globo redondo, globo de pensamiento, grito, palomita, tache, rayo, luna, hoja, flor, ubicación, cinta y banderín.
+  - En modo sencillo (y mientras buscas) cada forma muestra su nombre.
+
 ## v89: líneas desde la barra de arriba, al estilo Canva pero más fácil
 - Se quitaron los círculos «+» alrededor de las figuras.
 - `99-linea-en-la-barra.js`:

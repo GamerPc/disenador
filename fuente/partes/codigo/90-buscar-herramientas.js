@@ -4,7 +4,7 @@
 const ALIAS_HERRAMIENTAS = {
   tPlantillas:'diseños tareas portadas carteles publicaciones redes presentaciones',
   tTexto:'escribir título subtítulo letras tipografía fuente',
-  tFormas:'cuadros círculos líneas flechas figuras',
+  tFormas:'cuadros círculos líneas flechas figuras nube globo diálogo estrella rombo corazón',
   tElementos:'iconos íconos stickers qr código barras adornos',
   tDibujar:'pluma dibujo a mano trazo firma',
   tImagenes:'fotos imágenes quitar fondo recortar banco fotos libres',
