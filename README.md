@@ -159,6 +159,14 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v88: líneas fáciles en mapas mentales y cualquier plantilla
+- Los círculos «+» para conectar ahora salen también en modo sencillo y en nubes, stickers e imágenes. No salen en los adornos chiquitos. Clic: nueva idea conectada. Arrastrar hasta otra figura: las une.
+- `99-lineas-faciles.js`:
+  - Con dos cosas seleccionadas (Mayús + clic) aparece **«Unir»** en la barra (y «Unir con línea» en el celular) para unirlas con una línea en un toque.
+  - Al soltar una línea, «atrapa» la figura aunque la sueltes hasta 18 px afuera.
+  - Las ideas nuevas salen del tamaño y estilo de sus hermanas (no del tamaño de la idea central) y en un lugar libre, sin encimarse.
+  - La primera vez que seleccionas una figura, una ayuda corta explica los «+». En modo sencillo, la ayuda menciona «Unir».
+
 ## v87: mover un solo cuadro de la tabla sin que todo «se vuelva loco»
 - `99-tablas-celda-sola.js`: con un cuadro seleccionado (2º clic), arrastrarlo mueve **solo ese cuadro** con su texto.
   - En cuanto empiezas a arrastrarlo sale de la tabla, así la tabla no lo «persigue» ni se mueve toda (eso era lo que la desacomodaba). Queda al frente, como cuadro independiente.
