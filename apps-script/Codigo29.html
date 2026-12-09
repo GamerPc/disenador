@@ -8,27 +8,31 @@
      Con Mayús + clic se suman más cuadros (por ejemplo, una columna).
    - Otro clic en el mismo cuadro, doble clic, Enter o F2: escribir en él.
    - Supr/Retroceso con cuadros seleccionados borra su TEXTO (el cuadro se queda en la tabla).
-   Mientras un cuadro está seleccionado no se puede arrastrar ni girar suelto, para no desarmar la tabla.
+   - Un cuadro seleccionado SE MUEVE SOLO (con su texto), como cualquier figura. Si lo sacas de su lugar,
+     queda como cuadro independiente y el resto de la tabla no se mueve. Agrandarlo sin moverlo ajusta su fila/columna.
    ========================================================= */
 let celdaModo = null;                 // id de la tabla en «modo cuadro»
 let pendienteEditar = null;           // cuadro que se abrirá para escribir al soltar el clic
 let antesDelClic = null;              // lo que estaba seleccionado justo antes del clic
 let dondeClic = null;
 canvas.on('mouse:down:before', e => { antesDelClic = activo(); dondeClic = e && e.e ? { x:e.e.clientX, y:e.e.clientY } : null; });
-const PROPS_CELDA = ['lockMovementX', 'lockMovementY', 'lockRotation', 'hasControls'];
+const PROPS_CELDA = ['lockRotation'];
+const centroAbs = o => o.group ? fabric.util.transformPoint(o.getCenterPoint(), o.group.calcTransformMatrix()) : o.getCenterPoint();
 function trabarCeldas(lista){
   lista.forEach(c => { if (!c._libreAntes){ c._libreAntes = {}; PROPS_CELDA.forEach(k => c._libreAntes[k] = c[k]); }
-    c.set({ lockMovementX:true, lockMovementY:true, lockRotation:true, hasControls:false }); });
+    if (!c._posTabla) c._posTabla = centroAbs(c);
+    c.set({ lockRotation:true }); c.setControlsVisibility({ mtr:false });
+    const t = porId(c.formaTexto); if (t && t._eventedAntes === undefined){ t._eventedAntes = t.evented; t.evented = false; } });   // el clic llega al cuadro, no a su texto
 }
 function soltarCeldas(){
-  canvas.getObjects().forEach(c => { if (c._libreAntes){ c.set(c._libreAntes); delete c._libreAntes; } });
+  canvas.getObjects().forEach(c => { if (c._libreAntes){ c.set(c._libreAntes); delete c._libreAntes; } delete c._posTabla; if (c._eventedAntes !== undefined){ c.evented = c._eventedAntes; delete c._eventedAntes; } });
 }
 function ponerSeleccionCeldas(celdas){
   trabarCeldas(celdas);
   if (celdas.length === 1){ canvas.setActiveObject(celdas[0]); }
   else {
     const s = new fabric.ActiveSelection(celdas, { canvas });
-    s.set({ lockMovementX:true, lockMovementY:true, lockRotation:true, lockScalingX:true, lockScalingY:true, hasControls:false });
+    s.set({ lockRotation:true }); s.setControlsVisibility({ mtr:false });
     s.esCeldas = celdaModo; canvas.setActiveObject(s);
   }
   canvas.requestRenderAll();
@@ -51,7 +55,7 @@ const celdasSeleccionadas = () => { const a = activo(); if (!celdaModo || !a) re
         const yaSolo = lista.length === bases.length && lista.every(x => x.tabla === celdaModo);
         if (yaSolo){                                                // ya son solo los cuadros: que no se puedan arrastrar sueltos
           trabarCeldas(lista);
-          if (a.type === 'activeSelection' && !a.esCeldas){ a.set({ lockMovementX:true, lockMovementY:true, lockRotation:true, lockScalingX:true, lockScalingY:true, hasControls:false }); a.esCeldas = celdaModo; }
+          if (a.type === 'activeSelection' && !a.esCeldas){ a.set({ lockRotation:true }); a.setControlsVisibility({ mtr:false }); a.esCeldas = celdaModo; }
           return;
         }
         // tocaste el texto de un cuadro: si ese cuadro ya estaba seleccionado solo, se abre para escribir
@@ -95,15 +99,53 @@ document.addEventListener('keydown', e => {
     reorganizarTabla(celdaModo); canvas.requestRenderAll(); guardarEstado();
     toast('Se borró el texto de los cuadros. Para quitar filas o columnas usa «− Fila» / «− Columna».');
   };
-  const antesDu = duplicar;
-  duplicar = function(){
-    const cs = celdasSeleccionadas();
-    if (cs.length && !(typeof columnasOFilasCompletas === 'function' && columnasOFilasCompletas(activo()))){
-      toast('Para copiar dentro de la tabla, selecciona una columna o fila completa (Mayús + clic) o usa «＋ Fila» / «＋ Columna».'); return;
-    }
-    return antesDu.apply(this, arguments);
-  };
 }
+
+// con varios cuadros seleccionados, sus textos los siguen al moverlos o cambiarles el tamaño
+const seguirTextosCeldas = s => {
+  if (!s || !s.esCeldas) return;
+  s.getObjects().forEach(c => { const t = porId(c.formaTexto); if (!t) return; const p = centroAbs(c); t.setPositionByOrigin(p, 'center', 'center'); t.setCoords(); });
+};
+['object:moving', 'object:scaling'].forEach(ev => canvas.on(ev, e => seguirTextosCeldas(e.target)));
+// al arrastrar un cuadro, sale de la tabla EN ESE MOMENTO (así la tabla no lo «persigue» ni se mueve toda);
+// si lo sueltas otra vez en su lugar, regresa a la tabla
+const PROPS_TABLA = ['tabla', 'fila', 'col', 'sepTabla', 'name'];
+function separarCelda(c){
+  if (!c.tabla || c._deTabla) return false;
+  c._deTabla = {}; PROPS_TABLA.forEach(k => { c._deTabla[k] = c[k]; });
+  delete c.tabla; delete c.fila; delete c.col; delete c.sepTabla; c.name = 'Cuadro';
+  return true;
+}
+canvas.on('object:moving', e => {
+  const o = e.target; if (!o || !celdaModo) return;
+  const lista = o.type === 'activeSelection' ? o.getObjects() : [o];
+  lista.forEach(c => { if (c._posTabla && (c.tabla === celdaModo || c._deTabla)){ const p = centroAbs(c); if (Math.hypot(p.x - c._posTabla.x, p.y - c._posTabla.y) >= 8) separarCelda(c); } });
+});
+function soltarDeLaTabla(lista){
+  let sueltos = 0;
+  lista.forEach(c => {
+    if (!c._posTabla) return;
+    const p = centroAbs(c), cerca = Math.hypot(p.x - c._posTabla.x, p.y - c._posTabla.y) < 8;
+    if (c._deTabla && cerca){ PROPS_TABLA.forEach(k => { c[k] = c._deTabla[k]; }); delete c._deTabla; return; }     // lo regresaste a su lugar
+    if (!c._deTabla && c.tabla && !cerca) separarCelda(c);
+    if (c._deTabla){ delete c._deTabla; sueltos++;
+      canvas.bringToFront(c); const t = porId(c.formaTexto); if (t) canvas.bringToFront(t); }   // el cuadro suelto queda al frente, no escondido detrás de la tabla
+  });
+  if (sueltos){
+    canvas.requestRenderAll(); renderCapas();
+    if (!soltarDeLaTabla.avisado){ soltarDeLaTabla.avisado = true; toast(sueltos > 1 ? 'Sacaste esos cuadros de la tabla: ahora se mueven libres. ¿Te equivocaste? Toca «Deshacer».' : 'Sacaste el cuadro de la tabla: ahora se mueve libre. ¿Te equivocaste? Toca «Deshacer».'); }
+  }
+  return sueltos;
+}
+canvas.on('object:modified', e => {
+  const o = e.target; if (!o) return;
+  const lista = o.type === 'activeSelection' ? o.getObjects() : [o];
+  if (!lista.some(c => c._posTabla)) return;
+  if (o.type === 'activeSelection') seguirTextosCeldas(o);
+  const accion = e.transform && e.transform.action;
+  if (accion && accion !== 'drag'){ lista.forEach(c => { if (c._posTabla && !c._deTabla) c._posTabla = centroAbs(c); }); return; }   // agrandar no lo saca de la tabla
+  soltarDeLaTabla(lista);
+});
 /* =========================================================
    TABLAS ESTABLES
    1) Si estiras o achicas una tabla (o varias celdas juntas), ese tamaño se respeta:
@@ -206,7 +248,6 @@ function encajarTablaEnPagina(id){
    - Con la tabla seleccionada aparecen las manijas: esquinas para hacerla más grande o chica,
      lados para hacerla más ancha o más alta. Al soltar, el tamaño se guarda en las celdas
      (ver 99-tablas-estables.js), así que no se pierde al escribir.
-   - Si arrastras desde un cuadro seleccionado, se mueve TODA la tabla (no se desarma).
    - «Alinear» con la tabla seleccionada la acomoda en la hoja como bloque
      (antes alineaba las celdas entre sí y las encimaba todas).
    ========================================================= */
@@ -234,9 +275,13 @@ canvas.on('object:modified', e => {
 { const antesAl = alinear;
   alinear = function(d){
     const o = activo(); if (!o) return;
-    const id = o.esTabla || o.esCeldas || (o.tabla && typeof celdaModo !== 'undefined' && celdaModo === o.tabla ? o.tabla : null);
-    if (!id) return antesAl.apply(this, arguments);
-    if (!o.esTabla){ if (typeof celdaModo !== 'undefined') celdaModo = null; canvas.discardActiveObject(); seleccionarTabla(id); }
+    if (!o.esTabla){                                   // un cuadro o varios: se alinean ellos (y si se mueven, salen de la tabla)
+      const l = o.type === 'activeSelection' ? o.getObjects() : [o];
+      const r = antesAl.apply(this, arguments);
+      if (o.esCeldas) seguirTextosCeldas(o);
+      if (typeof soltarDeLaTabla === 'function') soltarDeLaTabla(l);
+      return r;
+    }
     const s = activo(), r = cajaAbs(s);
     let dx = 0, dy = 0;
     if (d === 'izq') dx = -r.left;
@@ -255,33 +300,6 @@ canvas.on('object:modified', e => {
     return antesDi.apply(this, arguments);
   };
 }
-// arrastrar desde un cuadro seleccionado mueve toda la tabla
-(function(){
-  let arr = null;
-  canvas.on('mouse:down', e => {
-    arr = null;
-    if (typeof celdaModo === 'undefined' || !celdaModo || !e.target || !e.e || e.e.shiftKey) return;
-    const base = nodoBase(e.target);
-    if (!base || base.tabla !== celdaModo) return;
-    arr = { id:celdaModo, p:canvas.getPointer(e.e), movida:false };
-  });
-  canvas.on('mouse:move', e => {
-    if (!arr || !e.e) return;
-    const q = canvas.getPointer(e.e);
-    if (!arr.movida){
-      if (Math.hypot(q.x - arr.p.x, q.y - arr.p.y) < 6 / (canvas.getZoom() || 1)) return;
-      celdaModo = null; canvas.discardActiveObject(); seleccionarTabla(arr.id);
-      const s = activo(); if (!s) { arr = null; return; }
-      arr.movida = true; arr.s = s; arr.l = s.left; arr.t = s.top;
-      canvas.defaultCursor = canvas.hoverCursor = 'move';
-    }
-    arr.s.set({ left:arr.l + q.x - arr.p.x, top:arr.t + q.y - arr.p.y }); arr.s.setCoords(); canvas.requestRenderAll();
-  });
-  canvas.on('mouse:up', () => {
-    if (arr && arr.movida){ canvas.defaultCursor = 'default'; canvas.hoverCursor = 'move'; canvas.fire('object:modified', { target:arr.s }); guardarEstado(); }
-    arr = null;
-  });
-})();
 // celular: «Más grande», «Más chico» y «Centrar» también para la tabla completa
 if (typeof botonesDedo === 'function'){
   const antesBD = botonesDedo;

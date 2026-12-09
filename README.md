@@ -159,6 +159,14 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v87: mover un solo cuadro de la tabla sin que todo «se vuelva loco»
+- `99-tablas-celda-sola.js`: con un cuadro seleccionado (2º clic), arrastrarlo mueve **solo ese cuadro** con su texto.
+  - En cuanto empiezas a arrastrarlo sale de la tabla, así la tabla no lo «persigue» ni se mueve toda (eso era lo que la desacomodaba). Queda al frente, como cuadro independiente.
+  - Si lo sueltas otra vez en su lugar, regresa a la tabla. Agrandarlo desde una esquina no lo saca: ajusta su fila o columna.
+  - Con varios cuadros (Mayús + clic), sus textos los siguen al moverlos.
+  - Mientras un cuadro está seleccionado, el clic le llega al cuadro y no a su texto, para que sea fácil de agarrar.
+- `99-tablas-mover-y-tamano.js`: se quitó «arrastrar un cuadro mueve toda la tabla». Para mover la tabla completa: 1er clic y arrastrar. «Alinear» con cuadros seleccionados alinea esos cuadros.
+
 ## v86: tablas que se mueven, crecen y se alinean como una pieza; inicio completo como principal
 - `99-tablas-mover-y-tamano.js`:
   - Con la tabla seleccionada hay manijas: esquinas para agrandar o achicar, lados para hacerla más ancha o alta. El tamaño se guarda en las celdas al soltar.

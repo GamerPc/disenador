@@ -3,7 +3,6 @@
    - Con la tabla seleccionada aparecen las manijas: esquinas para hacerla más grande o chica,
      lados para hacerla más ancha o más alta. Al soltar, el tamaño se guarda en las celdas
      (ver 99-tablas-estables.js), así que no se pierde al escribir.
-   - Si arrastras desde un cuadro seleccionado, se mueve TODA la tabla (no se desarma).
    - «Alinear» con la tabla seleccionada la acomoda en la hoja como bloque
      (antes alineaba las celdas entre sí y las encimaba todas).
    ========================================================= */
@@ -31,9 +30,13 @@ canvas.on('object:modified', e => {
 { const antesAl = alinear;
   alinear = function(d){
     const o = activo(); if (!o) return;
-    const id = o.esTabla || o.esCeldas || (o.tabla && typeof celdaModo !== 'undefined' && celdaModo === o.tabla ? o.tabla : null);
-    if (!id) return antesAl.apply(this, arguments);
-    if (!o.esTabla){ if (typeof celdaModo !== 'undefined') celdaModo = null; canvas.discardActiveObject(); seleccionarTabla(id); }
+    if (!o.esTabla){                                   // un cuadro o varios: se alinean ellos (y si se mueven, salen de la tabla)
+      const l = o.type === 'activeSelection' ? o.getObjects() : [o];
+      const r = antesAl.apply(this, arguments);
+      if (o.esCeldas) seguirTextosCeldas(o);
+      if (typeof soltarDeLaTabla === 'function') soltarDeLaTabla(l);
+      return r;
+    }
     const s = activo(), r = cajaAbs(s);
     let dx = 0, dy = 0;
     if (d === 'izq') dx = -r.left;
@@ -52,33 +55,6 @@ canvas.on('object:modified', e => {
     return antesDi.apply(this, arguments);
   };
 }
-// arrastrar desde un cuadro seleccionado mueve toda la tabla
-(function(){
-  let arr = null;
-  canvas.on('mouse:down', e => {
-    arr = null;
-    if (typeof celdaModo === 'undefined' || !celdaModo || !e.target || !e.e || e.e.shiftKey) return;
-    const base = nodoBase(e.target);
-    if (!base || base.tabla !== celdaModo) return;
-    arr = { id:celdaModo, p:canvas.getPointer(e.e), movida:false };
-  });
-  canvas.on('mouse:move', e => {
-    if (!arr || !e.e) return;
-    const q = canvas.getPointer(e.e);
-    if (!arr.movida){
-      if (Math.hypot(q.x - arr.p.x, q.y - arr.p.y) < 6 / (canvas.getZoom() || 1)) return;
-      celdaModo = null; canvas.discardActiveObject(); seleccionarTabla(arr.id);
-      const s = activo(); if (!s) { arr = null; return; }
-      arr.movida = true; arr.s = s; arr.l = s.left; arr.t = s.top;
-      canvas.defaultCursor = canvas.hoverCursor = 'move';
-    }
-    arr.s.set({ left:arr.l + q.x - arr.p.x, top:arr.t + q.y - arr.p.y }); arr.s.setCoords(); canvas.requestRenderAll();
-  });
-  canvas.on('mouse:up', () => {
-    if (arr && arr.movida){ canvas.defaultCursor = 'default'; canvas.hoverCursor = 'move'; canvas.fire('object:modified', { target:arr.s }); guardarEstado(); }
-    arr = null;
-  });
-})();
 // celular: «Más grande», «Más chico» y «Centrar» también para la tabla completa
 if (typeof botonesDedo === 'function'){
   const antesBD = botonesDedo;
