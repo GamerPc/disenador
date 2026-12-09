@@ -159,6 +159,16 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v91: las líneas se pegan a las figuras y se pueden mover ya pegadas
+- `99-lineas-se-pegan.js`:
+  - **Imán**: si sueltas la punta de una línea cerca de una figura, aunque quede un poco afuera (36 px en pantalla), se pega a la más cercana y la sigue cuando mueves la figura.
+  - Si arrastras una línea suelta completa y una punta queda junto a una figura, esa punta se pega sola.
+  - **Mover una línea ya pegada**: la arrastras (sin mover las figuras), las figuras donde va a caer se marcan en rosa y al soltarla se vuelve a pegar en el nuevo lugar. Puede ser otro lado de la misma figura u otra figura. Si no hay figura cerca, queda suelta.
+  - La «Línea» del panel Formas ahora tiene puntas que se arrastran y se pegan.
+  - En nubes, óvalos y globos redondos la punta toca el borde curvo.
+  - Las líneas sueltas ya no se corren unos píxeles cada vez que las arrastras.
+  - Con una línea seleccionada ya no aparecen «Unir» ni «Girar» en la barra de abajo. Los puntos de las puntas son un poco más grandes.
+
 ## v90: formas por categoría, buscador y figuras nuevas (nube, globos de diálogo…)
 - `99-formas-por-categoria.js`:
   - El panel «Formas» tiene un buscador («nube», «globo», «flecha», «palomita»…). Entiende plurales y palabras sin acento; Enter pone la primera forma que encuentra. Si no hay ninguna, ofrece «Buscarla en íconos».

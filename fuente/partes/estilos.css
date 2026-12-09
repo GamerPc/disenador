@@ -1755,3 +1755,7 @@ html.sencillo #formasCat .fcNom,#formasCat.buscando .fcNom{display:block}
 html.sencillo #formasCat .forma svg,#formasCat.buscando .forma svg{width:46%;height:46%}
 #formasCat .fcVacio{text-align:center;padding:14px 6px;opacity:.9}
 #formasCat .fcVacio p{margin:0 0 8px}
+/* v91: botones ocultos de la barra de selección y puntas de línea más fáciles de agarrar */
+#barraSel button[hidden]{display:none!important}
+.puntoFin[data-e]{width:20px;height:20px;margin:-10px 0 0 -10px;cursor:grab;box-shadow:0 0 0 2px rgba(124,58,237,.35),0 2px 6px rgba(0,0,0,.35)}
+.puntoFin[data-e]:hover{transform:scale(1.2)}
