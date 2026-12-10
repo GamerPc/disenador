@@ -16,11 +16,21 @@ function contornoLocal(o){
   const w = o.width, h = o.height;
   if (o.type === 'path' && Array.isArray(o.path)){
     try {
-      _svgContorno.setAttribute('d', o.path.map(seg => seg.join(' ')).join(' '));
-      const L = _svgContorno.getTotalLength(), n = Math.min(400, Math.max(120, Math.round(L / 3)));
+      // cada pieza (subcamino) por separado; null = salto entre piezas (gotas, confeti, hueco de la lupa…)
+      const piezas = []; let act = null;
+      o.path.forEach(seg => { if (seg[0] === 'M' || seg[0] === 'm' || !act){ act = []; piezas.push(act); } act.push(seg); });
       const off = o.pathOffset || { x:0, y:0 };
       pts = [];
-      for (let i = 0; i <= n; i++){ const q = _svgContorno.getPointAtLength(L * i / n); pts.push({ x:q.x - off.x, y:q.y - off.y }); }
+      let x0 = 0, y0 = 0;
+      piezas.forEach((pz, k) => {
+        // las coordenadas son absolutas en fabric; la primera M fija el inicio
+        _svgContorno.setAttribute('d', pz.map(seg => seg.join(' ')).join(' '));
+        const L = _svgContorno.getTotalLength(); if (!(L > 0)) return;
+        const n = Math.min(300, Math.max(24, Math.round(L / 3)));
+        if (pts.length) pts.push(null);
+        for (let i = 0; i <= n; i++){ const q = _svgContorno.getPointAtLength(L * i / n); pts.push({ x:q.x - off.x, y:q.y - off.y }); }
+      });
+      if (!pts.length) pts = null;
     } catch (err){ pts = null; }
   } else if ((o.type === 'polygon' || o.type === 'polyline') && o.points){
     const off = o.pathOffset || { x:0, y:0 };
@@ -44,7 +54,7 @@ function contornoAbs(o){
   if (o.type === 'group') return contornoGrupo(o);
   const loc = contornoLocal(o); if (!loc) return null;
   const m = o.calcTransformMatrix();
-  return loc.map(p => fabric.util.transformPoint(new fabric.Point(p.x, p.y), m));
+  return loc.map(p => p && fabric.util.transformPoint(new fabric.Point(p.x, p.y), m));
 }
 // stickers e íconos (grupos de piezas): la silueta que envuelve todas sus piezas
 function contornoGrupo(g){
@@ -56,7 +66,7 @@ function contornoGrupo(g){
     let loc = contornoLocal(x);
     if (!loc){ const w = x.width / 2, h = x.height / 2; loc = [{ x:-w, y:-h }, { x:w, y:-h }, { x:w, y:h }, { x:-w, y:h }]; }
     const paso = Math.max(1, Math.floor(loc.length / 80));
-    for (let i = 0; i < loc.length; i += paso) pts.push(fabric.util.transformPoint(new fabric.Point(loc[i].x, loc[i].y), m));
+    for (let i = 0; i < loc.length; i += paso) if (loc[i]) pts.push(fabric.util.transformPoint(new fabric.Point(loc[i].x, loc[i].y), m));
   };
   g.getObjects().forEach(juntar);
   if (pts.length < 3) return null;
@@ -73,7 +83,8 @@ function contornoGrupo(g){
 function choqueContorno(poly, P, d, tMax = 1){
   let mejor = null;
   for (let i = 0; i < poly.length - 1; i++){
-    const A = poly[i], B = poly[i + 1], ex = B.x - A.x, ey = B.y - A.y;
+    const A = poly[i], B = poly[i + 1]; if (!A || !B) continue;
+    const ex = B.x - A.x, ey = B.y - A.y;
     const den = d.x * ey - d.y * ex; if (Math.abs(den) < 1e-9) continue;
     const t = ((A.x - P.x) * ey - (A.y - P.y) * ex) / den, u = ((A.x - P.x) * d.y - (A.y - P.y) * d.x) / den;
     if (t >= -1e-6 && t <= tMax && u >= -1e-6 && u <= 1 + 1e-6 && (mejor === null || t < mejor)) mejor = t;
@@ -101,7 +112,8 @@ function puntoEnContorno(fig, p, lado, otro, recta){
 function masCercanoContorno(poly, p){
   let mejor = null, dm = Infinity;
   for (let i = 0; i < poly.length - 1; i++){
-    const A = poly[i], B = poly[i + 1], ex = B.x - A.x, ey = B.y - A.y, L = ex * ex + ey * ey || 1;
+    const A = poly[i], B = poly[i + 1]; if (!A || !B) continue;
+    const ex = B.x - A.x, ey = B.y - A.y, L = ex * ex + ey * ey || 1;
     const t = Math.max(0, Math.min(1, ((p.x - A.x) * ex + (p.y - A.y) * ey) / L));
     const x = A.x + t * ex, y = A.y + t * ey, d = Math.hypot(p.x - x, p.y - y);
     if (d < dm){ dm = d; mejor = { x, y }; }

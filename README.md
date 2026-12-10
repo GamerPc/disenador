@@ -159,6 +159,15 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v95: 50 formas nuevas (108 en total), con más nubes y globos
+- **Nubes y globos (16):** nube larga, nube chica, nube redonda, nube con lluvia, nube con rayo, sol con nube, globo cuadrado, globo con cola a la derecha, globo con cola arriba, pensamiento esponjoso y letrero.
+- **Básicas (27):** triángulo invertido, heptágono, decágono, esquinas cortadas, hoja doblada, cilindro y boleto.
+- **Estrellas (14):** de 7 y 10 puntas, estrella delgada, estrella fugaz, chispas y sello ondulado.
+- **Flechas (16):** delgada, con muesca, diagonal, arriba y abajo, en cruz, en U, circular y chevrón doble.
+- **Símbolos (20):** casa, corona, diamante, fuego, bandera, nota musical, lupa, signo de admiración, menos e igual.
+- **Decoración (15):** zigzag, línea ondulada, pincelada, cinta con pliegues, etiqueta colgante, banderines, confeti y burbujas.
+- Todas se encuentran con el buscador (con sinónimos) y las líneas se pegan a su contorno real. En las formas de varias piezas (nube con gotas, confeti, lupa…) la línea ya no se pega al hueco entre piezas. Probado: 104 formas × 8 direcciones × 3 tipos de línea.
+
 ## v94: la línea llega también al fondo de las curvas
 - La punta sigue de frente hasta topar con la figura, aunque esté al fondo de una curva (por ejemplo, el centro de la curva de la luna) y no solo en las puntas.
 - Recta: donde la línea entra a la figura (si pasa por un hueco, sigue rumbo al centro).

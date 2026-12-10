@@ -14477,6 +14477,29 @@ const caminoFlor = (() => {
   return d + circuloCamino(50, 50, 20);
 })();
 
+/* ---- ayudantes para las formas nuevas (v95) ---- */
+// nube de "bolitas": arcos hacia afuera entre puntos dados en orden (sentido del reloj)
+function caminoNube(pts, fondoRecto){
+  let d = `M${pts[0][0]} ${pts[0][1]}`;
+  const n = fondoRecto ? pts.length - 1 : pts.length;
+  for (let i = 0; i < n; i++){
+    const a = pts[i], b = pts[(i + 1) % pts.length], r = Math.hypot(b[0] - a[0], b[1] - a[1]) / 2;
+    d += ` A${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
+  }
+  return d + ' Z';
+}
+const puntosOvalo = (cx, cy, rx, ry, n, giro = 0) => Array.from({ length:n }, (_, i) => { const a = 2 * Math.PI * i / n - Math.PI / 2 + giro; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; });
+const ovaloCamino = (cx, cy, rx, ry) => `M${cx - rx} ${cy} A${rx} ${ry} 0 1 0 ${cx + rx} ${cy} A${rx} ${ry} 0 1 0 ${cx - rx} ${cy} Z`;
+const huecoCirculo = (cx, cy, r) => `M${cx - r} ${cy} A${r} ${r} 0 1 1 ${cx + r} ${cy} A${r} ${r} 0 1 1 ${cx - r} ${cy} Z`;   // al revés: hace hueco
+function estrellaEn(cx, cy, n, R, r){ const pts = []; for (let i = 0; i < n * 2; i++){ const rad = i % 2 ? r : R, a = Math.PI / n * i - Math.PI / 2; pts.push([cx + rad * Math.cos(a), cy + rad * Math.sin(a)]); } return caminoPoligono(pts); }
+function destelloEn(cx, cy, R){ const k = R / 50, P = (x, y) => `${(cx + x * k).toFixed(1)} ${(cy + y * k).toFixed(1)}`;
+  return `M${P(0,-50)} C${P(4,-12)} ${P(12,-4)} ${P(50,0)} C${P(12,4)} ${P(4,12)} ${P(0,50)} C${P(-4,12)} ${P(-12,4)} ${P(-50,0)} C${P(-12,-4)} ${P(-4,-12)} ${P(0,-50)} Z`; }
+const gotaEn = (x, y) => `M${x} ${y} C${x + 4} ${y + 8} ${x + 6} ${y + 12} ${x + 6} ${y + 15} A6 6 0 0 1 ${x - 6} ${y + 15} C${x - 6} ${y + 12} ${x - 4} ${y + 8} ${x} ${y} Z`;
+const girarPts = (pts, grados, k = 1) => { const a = grados * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a); return pts.map(([x, y]) => [50 + ((x - 50) * c - (y - 50) * sn) * k, 50 + ((x - 50) * sn + (y - 50) * c) * k]); };
+const NUBE_LLUVIA = caminoNube([[10,58],[14,34],[40,18],[70,22],[90,42],[88,58]], true);
+const FLECHA_DOBLE_PTS = [[0,50],[26,16],[26,35],[74,35],[74,16],[100,50],[74,84],[74,65],[26,65],[26,84]];
+const ondaBanda = (() => { const top = [], bot = []; for (let i = 0; i <= 40; i++){ const x = i * 2.5, y = Math.sin(i / 40 * Math.PI * 4) * 12; top.push([x, 42 + y]); bot.unshift([x, 58 + y]); } return caminoPoligono(top.concat(bot)); })();
+const zigzagBanda = (() => { const top = [], bot = []; for (let i = 0; i <= 8; i++){ const x = i * 12.5, y = i % 2 ? 30 : 52; top.push([x, y]); bot.unshift([x, y + 18]); } return caminoPoligono(top.concat(bot)); })();
 /* Cada forma: [tipo, nombre, palabras para buscar, camino SVG 0–100 | null si ya existe, opciones] */
 const CATEGORIAS_FORMA = [
   { id:'basicas', n:'Básicas', formas:[
@@ -14499,6 +14522,14 @@ const CATEGORIAS_FORMA = [
     ['cuarto','Cuarto de círculo','cuarto circulo esquina pastel', 'M5 5 A90 90 0 0 1 95 95 L5 95 Z', { nuevo:true }],
     ['arco','Arco','arco puerta medio anillo', 'M0 90 A50 50 0 0 1 100 90 L76 90 A26 26 0 0 0 24 90 Z', { nuevo:true }],
     ['cruz','Cruz / más','cruz mas suma signo agregar', 'M36 4 H64 V36 H96 V64 H64 V96 H36 V64 H4 V36 H36 Z', { nuevo:true }],
+
+    ['trianguloInv','Triángulo invertido','triangulo invertido abajo embudo', 'M5 8 L95 8 L50 94 Z', { nuevo:true }],
+    ['heptagono','Heptágono','heptagono siete lados', caminoRegular(7), { nuevo:true }],
+    ['decagono','Decágono','decagono diez lados', caminoRegular(10), { nuevo:true }],
+    ['esquinasCortadas','Esquinas cortadas','esquinas cortadas octagono rectangulo placa', 'M20 5 H80 L95 20 V80 L80 95 H20 L5 80 V20 Z', { nuevo:true }],
+    ['notaDoblada','Hoja doblada','hoja nota esquina doblada papel documento', 'M5 5 H95 V70 L70 95 H5 Z', { nuevo:true }],
+    ['cilindro','Cilindro','cilindro base de datos tubo lata', 'M5 18 A45 13 0 0 1 95 18 V82 A45 13 0 0 1 5 82 Z', { nuevo:true, ancho:260 }],
+    ['boleto','Boleto','boleto ticket cupon entrada vale', 'M5 15 H95 V40 A10 10 0 0 0 95 60 V85 H5 V60 A10 10 0 0 0 5 40 Z', { nuevo:true, ancho:380 }],
     ['linea','Línea','linea raya separador', null, { icono:'<rect x="5" y="45" width="90" height="10" rx="5"/>' }]
   ]},
   { id:'estrellas', n:'Estrellas', formas:[
@@ -14509,7 +14540,14 @@ const CATEGORIAS_FORMA = [
     ['destello','Destello','destello brillo chispa magia sparkle', 'M50 0 C54 38 62 46 100 50 C62 54 54 62 50 100 C46 62 38 54 0 50 C38 46 46 38 50 0 Z', { nuevo:true }],
     ['explosion','Explosión','explosion estallido oferta promo boom', caminoEstrella(12, 50, 36), { nuevo:true }],
     ['sol','Sol','sol rayos verano dia', caminoEstrella(16, 50, 40), { nuevo:true }],
-    ['insignia','Sello','sello insignia medalla etiqueta garantia', null, { icono:'<polygon points="50,5 60,16 76,13 79,28 94,34 87,48 96,62 82,70 83,86 67,86 58,98 50,90 42,98 33,86 17,86 18,70 4,62 13,48 6,34 21,28 24,13 40,16"/>' }]
+    ['insignia','Sello','sello insignia medalla etiqueta garantia', null, { icono:'<polygon points="50,5 60,16 76,13 79,28 94,34 87,48 96,62 82,70 83,86 67,86 58,98 50,90 42,98 33,86 17,86 18,70 4,62 13,48 6,34 21,28 24,13 40,16"/>' }],
+
+    ['estrella7','Estrella de 7 puntas','estrella siete puntas', caminoEstrella(7, 50, 24), { nuevo:true }],
+    ['estrella10','Estrella de 10 puntas','estrella diez puntas', caminoEstrella(10, 50, 32), { nuevo:true }],
+    ['estrellaDelgada','Estrella delgada','estrella delgada fina picos', caminoEstrella(5, 50, 12), { nuevo:true }],
+    ['estrellaFugaz','Estrella fugaz','estrella fugaz deseo cometa', estrellaEn(68, 32, 5, 30, 13) + ' M60 26 L6 84 L16 94 L74 42 Z', { nuevo:true }],
+    ['chispas','Chispas','chispas destellos brillos magia sparkle', destelloEn(36, 58, 36) + ' ' + destelloEn(78, 24, 20) + ' ' + destelloEn(82, 80, 14), { nuevo:true }],
+    ['selloOndulado','Sello ondulado','sello ondulado insignia etiqueta premio', caminoNube(puntosOvalo(50, 50, 44, 44, 18)), { nuevo:true }]
   ]},
   { id:'flechas', n:'Flechas', formas:[
     ['flecha','Flecha derecha','flecha derecha siguiente', flechaHacia(p => p)],
@@ -14519,14 +14557,35 @@ const CATEGORIAS_FORMA = [
     ['flechaDoble','Flecha doble','flecha doble ida vuelta intercambio', 'M0 50 L26 16 L26 35 L74 35 L74 16 L100 50 L74 84 L74 65 L26 65 L26 84 Z', { nuevo:true, ancho:380 }],
     ['flechaCurva','Flecha curva','flecha curva vuelta girar', 'M8 92 C8 46 34 26 68 26 L68 6 L100 38 L68 70 L68 50 C46 50 32 64 32 92 Z', { nuevo:true }],
     ['chevron','Chevrón','chevron paso proceso etapa', 'M0 10 L66 10 L100 50 L66 90 L0 90 L34 50 Z', { nuevo:true }],
-    ['etiquetaFlecha','Flecha etiqueta','pentagono flecha etiqueta paso', 'M0 15 L74 15 L100 50 L74 85 L0 85 Z', { nuevo:true, ancho:380 }]
+    ['etiquetaFlecha','Flecha etiqueta','pentagono flecha etiqueta paso', 'M0 15 L74 15 L100 50 L74 85 L0 85 Z', { nuevo:true, ancho:380 }],
+
+    ['flechaDelgada','Flecha delgada','flecha delgada fina', caminoPoligono([[0,44],[70,44],[70,28],[100,50],[70,72],[70,56],[0,56]]), { nuevo:true, ancho:380 }],
+    ['flechaMuesca','Flecha con muesca','flecha muesca cola', caminoPoligono([[0,30],[58,30],[58,5],[100,50],[58,95],[58,70],[0,70],[16,50]]), { nuevo:true }],
+    ['flechaDiagonal','Flecha diagonal','flecha diagonal subir crecer', flechaHacia(([x, y]) => girarPts([[x, y]], -45, 0.85)[0]), { nuevo:true }],
+    ['flechaVertDoble','Flecha arriba y abajo','flecha doble vertical arriba abajo', caminoPoligono(FLECHA_DOBLE_PTS.map(([x, y]) => [y, x])), { nuevo:true, ancho:200 }],
+    ['flechas4','Flechas en cruz','flechas cuatro direcciones mover cruz', caminoPoligono([[50,0],[66,18],[56,18],[56,44],[82,44],[82,34],[100,50],[82,66],[82,56],[56,56],[56,82],[66,82],[50,100],[34,82],[44,82],[44,56],[18,56],[18,66],[0,50],[18,34],[18,44],[44,44],[44,18],[34,18]]), { nuevo:true }],
+    ['flechaU','Flecha en U','flecha u vuelta regresar retorno', 'M20 95 V45 A30 30 0 0 1 80 45 V60 L95 60 L70 92 L45 60 L60 60 V45 A10 10 0 0 0 40 45 V95 Z', { nuevo:true, ancho:260 }],
+    ['flechaCircular','Flecha circular','flecha circular recargar ciclo repetir girar', 'M50 12 A40 40 0 1 1 10 52 L2 52 L18 28 L34 52 L26 52 A24 24 0 1 0 50 28 Z', { nuevo:true }],
+    ['chevronDoble','Chevrón doble','chevron doble adelantar avanzar', 'M0 10 L36 10 L60 50 L36 90 L0 90 L24 50 Z M40 10 L76 10 L100 50 L76 90 L40 90 L64 50 Z', { nuevo:true }]
   ]},
   { id:'globos', n:'Nubes y globos', formas:[
     ['nube','Nube','nube cielo clima idea', 'M25 84 C11 84 2 74 2 62 C2 50 11 42 22 42 C23 26 35 15 50 15 C63 15 73 23 77 34 C90 35 98 46 98 59 C98 73 88 84 75 84 Z', { nuevo:true, forma:'nube', ancho:360 }],
     ['globo','Globo de diálogo','globo dialogo texto chat comic mensaje burbuja hablar', 'M12 6 H88 C95 6 99 10 99 17 V58 C99 65 95 70 88 70 H42 L20 94 L25 70 H12 C5 70 1 65 1 58 V17 C1 10 5 6 12 6 Z', { nuevo:true, ancho:360 }],
     ['globoOval','Globo redondo','globo dialogo ovalado chat comic mensaje burbuja hablar', 'M50 5 C78 5 99 21 99 42 C99 63 78 79 50 79 C45 79 41 78 37 77 L14 95 L21 71 C9 64 1 54 1 42 C1 21 22 5 50 5 Z', { nuevo:true, forma:'elipse', ancho:360 }],
     ['pensamiento','Globo de pensamiento','globo pensamiento pensar idea nube comic burbuja', 'M30 70 C16 70 6 61 6 50 C6 40 14 33 24 33 C26 20 37 10 51 10 C63 10 72 17 76 27 C88 28 96 37 96 48 C96 60 86 70 74 70 Z ' + circuloCamino(22, 82, 7) + ' ' + circuloCamino(9, 94, 4), { nuevo:true, forma:'nube', ancho:360 }],
-    ['grito','Grito','grito explosion comic boom wow globo', caminoPoligono([[50,2],[60,24],[84,8],[78,34],[100,38],[82,54],[98,74],[72,72],[70,98],[52,80],[30,98],[30,72],[4,78],[18,56],[0,38],[24,34],[18,8],[42,24]]), { nuevo:true }]
+    ['grito','Grito','grito explosion comic boom wow globo', caminoPoligono([[50,2],[60,24],[84,8],[78,34],[100,38],[82,54],[98,74],[72,72],[70,98],[52,80],[30,98],[30,72],[4,78],[18,56],[0,38],[24,34],[18,8],[42,24]]), { nuevo:true }],
+
+    ['nubeLarga','Nube larga','nube larga cielo clima', caminoNube([[8,76],[8,50],[30,32],[58,22],[86,34],[94,62],[88,76]], true), { nuevo:true, forma:'nube', ancho:380 }],
+    ['nubePequena','Nube chica','nube chica pequena cielo', caminoNube([[12,74],[16,46],[46,28],[82,40],[88,74]], true), { nuevo:true, forma:'nube', ancho:300 }],
+    ['nubeRedonda','Nube redonda','nube redonda esponjosa algodon', caminoNube(puntosOvalo(50, 50, 40, 34, 10)), { nuevo:true, forma:'nube', ancho:320 }],
+    ['nubeLluvia','Nube con lluvia','nube lluvia llover clima gotas', NUBE_LLUVIA + ' ' + gotaEn(30, 66) + ' ' + gotaEn(50, 72) + ' ' + gotaEn(70, 66), { nuevo:true, ancho:320 }],
+    ['nubeTormenta','Nube con rayo','nube tormenta rayo clima', NUBE_LLUVIA + ' M48 56 L36 82 L48 82 L42 100 L64 72 L52 72 L58 56 Z', { nuevo:true, ancho:320 }],
+    ['nubeSol','Sol con nube','sol nube clima parcialmente nublado', circuloCamino(66, 32, 24) + ' ' + caminoNube([[6,88],[8,64],[28,50],[54,48],[74,60],[80,88]], true), { nuevo:true, ancho:320 }],
+    ['globoCuadrado','Globo cuadrado','globo dialogo cuadrado chat comic mensaje hablar', 'M2 6 H98 V70 H46 L24 94 L28 70 H2 Z', { nuevo:true, ancho:360 }],
+    ['globoIzq','Globo cola derecha','globo dialogo derecha chat comic mensaje hablar', 'M88 6 H12 C5 6 1 10 1 17 V58 C1 65 5 70 12 70 H58 L80 94 L75 70 H88 C95 70 99 65 99 58 V17 C99 10 95 6 88 6 Z', { nuevo:true, ancho:360 }],
+    ['globoArriba','Globo cola arriba','globo dialogo arriba chat comic mensaje hablar', 'M12 26 H40 L30 4 L58 26 H88 C95 26 99 30 99 37 V83 C99 90 95 94 88 94 H12 C5 94 1 90 1 83 V37 C1 30 5 26 12 26 Z', { nuevo:true, ancho:360 }],
+    ['pensamiento2','Pensamiento esponjoso','globo pensamiento pensar idea nube esponjosa comic', caminoNube(puntosOvalo(52, 40, 44, 30, 11)) + ' ' + circuloCamino(20, 82, 7) + ' ' + circuloCamino(8, 94, 4), { nuevo:true, forma:'nube', ancho:360 }],
+    ['letrero','Letrero','letrero cartel anuncio senal', 'M4 6 H96 V62 H4 Z M43 62 H57 V98 H43 Z', { nuevo:true, ancho:300 }]
   ]},
   { id:'simbolos', n:'Símbolos', formas:[
     ['corazon','Corazón','corazon amor like', 'M50 88 C20 66 6 50 6 32 C6 18 17 8 30 8 C40 8 47 14 50 22 C53 14 60 8 70 8 C83 8 94 18 94 32 C94 50 80 66 50 88 Z'],
@@ -14538,7 +14597,18 @@ const CATEGORIAS_FORMA = [
     ['hoja','Hoja','hoja planta naturaleza ecologia', 'M5 95 C5 40 40 5 95 5 C95 60 60 95 5 95 Z', { nuevo:true }],
     ['flor','Flor','flor primavera naturaleza', caminoFlor, { nuevo:true }],
     ['pin','Ubicación','ubicacion pin mapa lugar marcador gps', 'M50 2 C72 2 88 18 88 40 C88 64 50 98 50 98 C50 98 12 64 12 40 C12 18 28 2 50 2 Z ' + circuloCamino(50, 40, 15), { nuevo:true, evenodd:true, ancho:260 }],
-    ['escudo','Escudo','escudo proteccion seguridad', null, { icono:'<path d="M50 4 L92 18 C92 58 78 84 50 98 C22 84 8 58 8 18 Z"/>' }]
+    ['escudo','Escudo','escudo proteccion seguridad', null, { icono:'<path d="M50 4 L92 18 C92 58 78 84 50 98 C22 84 8 58 8 18 Z"/>' }],
+
+    ['casa','Casa','casa hogar inicio home', 'M50 4 L96 46 L84 46 L84 96 L60 96 L60 66 L40 66 L40 96 L16 96 L16 46 L4 46 Z', { nuevo:true }],
+    ['corona','Corona','corona rey reina premio ganador', 'M6 84 L4 26 L28 50 L50 14 L72 50 L96 26 L94 84 Z', { nuevo:true }],
+    ['diamante','Diamante','diamante gema joya valor', 'M24 8 H76 L98 34 L50 96 L2 34 Z', { nuevo:true }],
+    ['fuego','Fuego','fuego llama caliente popular', 'M50 2 C62 22 82 34 82 62 C82 84 68 98 50 98 C32 98 18 84 18 64 C18 48 28 40 32 28 C38 40 40 46 46 50 C46 34 44 18 50 2 Z', { nuevo:true, ancho:260 }],
+    ['bandera','Bandera','bandera meta logro pais', 'M10 4 H18 V98 H10 Z M18 8 C40 0 56 20 92 10 V56 C56 66 40 46 18 54 Z', { nuevo:true }],
+    ['notaMusical','Nota musical','nota musical musica cancion sonido', 'M40 14 L90 4 V72 H80 V26 L50 32 V82 H40 Z ' + ovaloCamino(36, 82, 14, 10) + ' ' + ovaloCamino(76, 72, 14, 10), { nuevo:true }],
+    ['lupa','Lupa','lupa buscar investigar zoom', circuloCamino(40, 40, 34) + ' ' + huecoCirculo(40, 40, 22) + ' M60 68 L68 60 L98 88 L88 98 Z', { nuevo:true }],
+    ['admiracion','Signo de admiración','admiracion exclamacion atencion importante alerta', 'M38 4 H62 L58 66 H42 Z ' + circuloCamino(50, 86, 10), { nuevo:true, ancho:160 }],
+    ['menos','Menos','menos restar signo', 'M6 38 H94 V62 H6 Z', { nuevo:true }],
+    ['igual','Igual','igual signo resultado', 'M6 22 H94 V44 H6 Z M6 56 H94 V78 H6 Z', { nuevo:true }]
   ]},
   { id:'deco', n:'Decoración', formas:[
     ['cinta','Cinta','cinta banner listón titulo', 'M0 22 H100 L88 50 L100 78 H0 L12 50 Z', { nuevo:true, ancho:420 }],
@@ -14547,7 +14617,16 @@ const CATEGORIAS_FORMA = [
     ['esquina','Esquina en curva','esquina curva tarjeta fondo', null, { icono:'<path d="M10 90 C30 60 60 50 90 10 L90 90 Z"/>' }],
     ['mancha','Mancha','mancha organica blob fondo', null, { icono:'<path d="M50 10 C75 8 93 30 92 52 C90 78 68 94 46 92 C22 90 8 70 9 50 C10 28 28 12 50 10 Z"/>' }],
     ['rayas','Rayas','rayas lineas textura patron', null, { icono:'<path d="M10 90 L30 10 M40 90 L60 10 M70 90 L90 10" stroke="currentColor" stroke-width="12" fill="none"/>' }],
-    ['puntos','Puntos','puntos lunares textura patron', null, { icono:[20, 50, 80].flatMap(y => [20, 50, 80].map(x => `<circle cx="${x}" cy="${y}" r="9"/>`)).join('') }]
+    ['puntos','Puntos','puntos lunares textura patron', null, { icono:[20, 50, 80].flatMap(y => [20, 50, 80].map(x => `<circle cx="${x}" cy="${y}" r="9"/>`)).join('') }],
+
+    ['zigzag','Zigzag','zigzag rayo banda decoracion', zigzagBanda, { nuevo:true, ancho:420 }],
+    ['ondaLinea','Línea ondulada','onda ondulada linea curva decoracion', ondaBanda, { nuevo:true, ancho:420 }],
+    ['pincelada','Pincelada','pincelada brocha pintura trazo fondo titulo', 'M4 52 C10 30 40 34 60 30 C78 26 96 30 97 44 C98 58 84 62 66 64 C44 67 26 72 12 68 C6 66 3 60 4 52 Z', { nuevo:true, ancho:420 }],
+    ['cintaPliegues','Cinta con pliegues','cinta pliegues banner liston titulo', 'M18 22 H82 V66 H18 Z M0 36 H18 V80 H0 L8 58 Z M82 36 H100 L92 58 L100 80 H82 Z', { nuevo:true, ancho:420 }],
+    ['etiquetaColgante','Etiqueta colgante','etiqueta precio colgante tag oferta', 'M30 10 H94 V90 H30 L4 50 Z ' + huecoCirculo(26, 50, 6), { nuevo:true }],
+    ['banderines','Banderines','banderines fiesta guirnalda cumpleanos', 'M0 10 H100 V14 H0 Z M4 14 L24 14 L14 40 Z M28 14 L48 14 L38 40 Z M52 14 L72 14 L62 40 Z M76 14 L96 14 L86 40 Z', { nuevo:true, ancho:420 }],
+    ['confeti','Confeti','confeti fiesta celebrar', caminoPoligono([[10,20],[22,14],[26,24],[14,30]]) + ' ' + circuloCamino(48, 18, 6) + ' ' + caminoPoligono([[72,10],[86,18],[70,26]]) + ' ' + caminoPoligono([[20,60],[32,52],[38,62],[26,70]]) + ' ' + circuloCamino(58, 54, 7) + ' ' + caminoPoligono([[80,48],[92,60],[78,66]]) + ' ' + circuloCamino(16, 90, 5) + ' ' + caminoPoligono([[44,84],[58,80],[60,92],[46,96]]) + ' ' + circuloCamino(86, 88, 6), { nuevo:true }],
+    ['burbujas','Burbujas','burbujas circulos jabon agua', circuloCamino(30, 62, 24) + ' ' + circuloCamino(70, 36, 16) + ' ' + circuloCamino(74, 78, 12) + ' ' + circuloCamino(44, 18, 8), { nuevo:true }]
   ]}
 ];
 const FORMAS_NUEVAS = {};
@@ -15089,11 +15168,21 @@ function contornoLocal(o){
   const w = o.width, h = o.height;
   if (o.type === 'path' && Array.isArray(o.path)){
     try {
-      _svgContorno.setAttribute('d', o.path.map(seg => seg.join(' ')).join(' '));
-      const L = _svgContorno.getTotalLength(), n = Math.min(400, Math.max(120, Math.round(L / 3)));
+      // cada pieza (subcamino) por separado; null = salto entre piezas (gotas, confeti, hueco de la lupa…)
+      const piezas = []; let act = null;
+      o.path.forEach(seg => { if (seg[0] === 'M' || seg[0] === 'm' || !act){ act = []; piezas.push(act); } act.push(seg); });
       const off = o.pathOffset || { x:0, y:0 };
       pts = [];
-      for (let i = 0; i <= n; i++){ const q = _svgContorno.getPointAtLength(L * i / n); pts.push({ x:q.x - off.x, y:q.y - off.y }); }
+      let x0 = 0, y0 = 0;
+      piezas.forEach((pz, k) => {
+        // las coordenadas son absolutas en fabric; la primera M fija el inicio
+        _svgContorno.setAttribute('d', pz.map(seg => seg.join(' ')).join(' '));
+        const L = _svgContorno.getTotalLength(); if (!(L > 0)) return;
+        const n = Math.min(300, Math.max(24, Math.round(L / 3)));
+        if (pts.length) pts.push(null);
+        for (let i = 0; i <= n; i++){ const q = _svgContorno.getPointAtLength(L * i / n); pts.push({ x:q.x - off.x, y:q.y - off.y }); }
+      });
+      if (!pts.length) pts = null;
     } catch (err){ pts = null; }
   } else if ((o.type === 'polygon' || o.type === 'polyline') && o.points){
     const off = o.pathOffset || { x:0, y:0 };
@@ -15117,7 +15206,7 @@ function contornoAbs(o){
   if (o.type === 'group') return contornoGrupo(o);
   const loc = contornoLocal(o); if (!loc) return null;
   const m = o.calcTransformMatrix();
-  return loc.map(p => fabric.util.transformPoint(new fabric.Point(p.x, p.y), m));
+  return loc.map(p => p && fabric.util.transformPoint(new fabric.Point(p.x, p.y), m));
 }
 // stickers e íconos (grupos de piezas): la silueta que envuelve todas sus piezas
 function contornoGrupo(g){
@@ -15129,7 +15218,7 @@ function contornoGrupo(g){
     let loc = contornoLocal(x);
     if (!loc){ const w = x.width / 2, h = x.height / 2; loc = [{ x:-w, y:-h }, { x:w, y:-h }, { x:w, y:h }, { x:-w, y:h }]; }
     const paso = Math.max(1, Math.floor(loc.length / 80));
-    for (let i = 0; i < loc.length; i += paso) pts.push(fabric.util.transformPoint(new fabric.Point(loc[i].x, loc[i].y), m));
+    for (let i = 0; i < loc.length; i += paso) if (loc[i]) pts.push(fabric.util.transformPoint(new fabric.Point(loc[i].x, loc[i].y), m));
   };
   g.getObjects().forEach(juntar);
   if (pts.length < 3) return null;
@@ -15146,7 +15235,8 @@ function contornoGrupo(g){
 function choqueContorno(poly, P, d, tMax = 1){
   let mejor = null;
   for (let i = 0; i < poly.length - 1; i++){
-    const A = poly[i], B = poly[i + 1], ex = B.x - A.x, ey = B.y - A.y;
+    const A = poly[i], B = poly[i + 1]; if (!A || !B) continue;
+    const ex = B.x - A.x, ey = B.y - A.y;
     const den = d.x * ey - d.y * ex; if (Math.abs(den) < 1e-9) continue;
     const t = ((A.x - P.x) * ey - (A.y - P.y) * ex) / den, u = ((A.x - P.x) * d.y - (A.y - P.y) * d.x) / den;
     if (t >= -1e-6 && t <= tMax && u >= -1e-6 && u <= 1 + 1e-6 && (mejor === null || t < mejor)) mejor = t;
@@ -15174,7 +15264,8 @@ function puntoEnContorno(fig, p, lado, otro, recta){
 function masCercanoContorno(poly, p){
   let mejor = null, dm = Infinity;
   for (let i = 0; i < poly.length - 1; i++){
-    const A = poly[i], B = poly[i + 1], ex = B.x - A.x, ey = B.y - A.y, L = ex * ex + ey * ey || 1;
+    const A = poly[i], B = poly[i + 1]; if (!A || !B) continue;
+    const ex = B.x - A.x, ey = B.y - A.y, L = ex * ex + ey * ey || 1;
     const t = Math.max(0, Math.min(1, ((p.x - A.x) * ex + (p.y - A.y) * ey) / L));
     const x = A.x + t * ex, y = A.y + t * ey, d = Math.hypot(p.x - x, p.y - y);
     if (d < dm){ dm = d; mejor = { x, y }; }

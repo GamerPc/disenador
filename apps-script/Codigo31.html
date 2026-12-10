@@ -2,363 +2,649 @@
 /*@parte Codigo31*/ (window.__partes = window.__partes || {})['Codigo31'] = true;
 
 /* =========================================================
-   DISEÑO COMPLETO CON IA
-   Escribes lo que necesitas («cartel de la feria de ciencias de 2.º A, viernes 5 a las 10…»)
-   y la IA escribe el contenido: título, subtítulo, texto, puntos, datos y llamada a la acción.
-   El Diseñador lo arma en 4 estilos con medidas reales y tú eliges uno; todo queda editable.
-   - Usa la IA de Chrome (gratis, en tu equipo) o tu clave de Gemini (72-asistente-de-escritura.js).
-   - La IA no debe inventar fechas, lugares, precios ni teléfonos: solo usa los que escribiste.
-   - Sin IA también funciona: la primera frase va de título y el resto de texto.
+   TABLAS: SELECCIONAR UN SOLO CUADRO (como en Canva)
+   - 1er clic: la tabla completa (para moverla como una sola pieza), igual que antes.
+   - 2º clic en un cuadro: solo ESE cuadro, para cambiarle el color, el borde o la letra.
+     Con Mayús + clic se suman más cuadros (por ejemplo, una columna).
+   - Otro clic en el mismo cuadro, doble clic, Enter o F2: escribir en él.
+   - Supr/Retroceso con cuadros seleccionados borra su TEXTO (el cuadro se queda en la tabla).
+   - Un cuadro seleccionado SE MUEVE SOLO (con su texto), como cualquier figura. Si lo sacas de su lugar,
+     queda como cuadro independiente y el resto de la tabla no se mueve. Agrandarlo sin moverlo ajusta su fila/columna.
    ========================================================= */
-const FORMATOS_IA = [
-  { id:'auto', nombre:'Que la IA decida' },
-  { id:'cartel', nombre:'Cartel', tam:[1240, 1754], d:'Hoja carta / A4' },
-  { id:'publicacion', nombre:'Publicación', tam:[1080, 1350], d:'Instagram / Facebook' },
-  { id:'historia', nombre:'Historia', tam:[1080, 1920], d:'Estados y reels' },
-  { id:'invitacion', nombre:'Invitación', tam:[1500, 2100], d:'5 × 7 pulgadas' },
-  { id:'horizontal', nombre:'Horizontal', tam:[1920, 1080], d:'Pantalla o portada' }
-];
-const PEDIR_DISENO_IA = `Eres diseñador gráfico. Con la petición de la persona, escribe el contenido de UN diseño de una sola página, en español de México.
-Devuelve SOLO un objeto JSON válido (sin \`\`\`), con estas claves:
-"formato": uno de "cartel", "publicacion", "historia", "invitacion", "horizontal";
-"eyebrow": texto muy corto arriba del título (máx. 4 palabras) o "";
-"titulo": título llamativo (máx. 8 palabras);
-"subtitulo": máx. 14 palabras o "";
-"texto": máx. 35 palabras o "";
-"puntos": lista de 0 a 5 frases cortas (máx. 6 palabras cada una);
-"datos": lista de 0 a 3 datos prácticos (fecha, hora, lugar, precio, contacto) COPIADOS de la petición;
-"cta": llamada a la acción de máx. 5 palabras o "";
-"pie": organizador, escuela, contacto o hashtags que la persona dio, o "";
-"estilo": el que mejor vaya con el tema: "neon", "elegante", "colorido" o "marca".
-Reglas: no inventes fechas, horas, lugares, precios, teléfonos ni nombres que la persona no escribió; no uses emojis; usa buena ortografía.`;
-function leerJSONIA(t){
-  const a = String(t || '').indexOf('{'), b = String(t || '').lastIndexOf('}');
-  if (a < 0 || b <= a) throw new Error('La IA no devolvió el diseño en el formato esperado. Intenta otra vez.');
-  const d = JSON.parse(t.slice(a, b + 1)), corto = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
-  const lista = (v, n, k) => (Array.isArray(v) ? v : []).map(x => corto(x, k)).filter(Boolean).slice(0, n);
-  return { formato:corto(d.formato, 20).toLowerCase(), eyebrow:corto(d.eyebrow, 40), titulo:corto(d.titulo, 90) || 'Tu título', subtitulo:corto(d.subtitulo, 140),
-    texto:corto(d.texto, 320), puntos:lista(d.puntos, 5, 60), datos:lista(d.datos, 3, 60), cta:corto(d.cta, 40), pie:corto(d.pie, 90),
-    estilo:ESTILOS_POST[d.estilo] ? d.estilo : 'colorido' };
+let celdaModo = null;                 // id de la tabla en «modo cuadro»
+let pendienteEditar = null;           // cuadro que se abrirá para escribir al soltar el clic
+let antesDelClic = null;              // lo que estaba seleccionado justo antes del clic
+let dondeClic = null;
+canvas.on('mouse:down:before', e => { antesDelClic = activo(); dondeClic = e && e.e ? { x:e.e.clientX, y:e.e.clientY } : null; });
+const PROPS_CELDA = ['lockRotation'];
+const centroAbs = o => o.group ? fabric.util.transformPoint(o.getCenterPoint(), o.group.calcTransformMatrix()) : o.getCenterPoint();
+function trabarCeldas(lista){
+  lista.forEach(c => { if (!c._libreAntes){ c._libreAntes = {}; PROPS_CELDA.forEach(k => c._libreAntes[k] = c[k]); }
+    if (!c._posTabla) c._posTabla = centroAbs(c);
+    c.set({ lockRotation:true }); c.setControlsVisibility({ mtr:false });
+    const t = porId(c.formaTexto); if (t && t._eventedAntes === undefined){ t._eventedAntes = t.evented; t.evented = false; } });   // el clic llega al cuadro, no a su texto
 }
-// sin IA: la primera frase es el título y lo demás el texto
-function contenidoSinIA(t){
-  const limpio = String(t || '').trim().replace(/\s+/g, ' '), corte = limpio.search(/[.!?¡¿:\n]\s|,\s/);
-  const titulo = (corte > 0 && corte < 70 ? limpio.slice(0, corte) : limpio.split(' ').slice(0, 7).join(' ')).replace(/^(un|una|el|la|haz(me)?|crea(me)?)\s+/i, '');
-  const resto = limpio.slice(titulo.length).replace(/^[\s.,:;!?]+/, '');
-  const formato = /invitaci/i.test(limpio) ? 'invitacion' : /cartel|póster|poster|aviso/i.test(limpio) ? 'cartel' : /historia|estado|reel/i.test(limpio) ? 'historia' : /portada|banner|pantalla|horizontal/i.test(limpio) ? 'horizontal' : '';
-  return { formato, eyebrow:'', titulo:titulo.charAt(0).toUpperCase() + titulo.slice(1), subtitulo:'', texto:resto.slice(0, 320), puntos:[], datos:[], cta:'', pie:'', estilo:'colorido' };
+function soltarCeldas(){
+  canvas.getObjects().forEach(c => { if (c._libreAntes){ c.set(c._libreAntes); delete c._libreAntes; } delete c._posTabla; if (c._eventedAntes !== undefined){ c.evented = c._eventedAntes; delete c._eventedAntes; } });
 }
-let disenoIA = null;        // { c, w, h }
-(function(){
-  const m = document.createElement('div'); m.className = 'modal'; m.id = 'mDisenoIA';
-  m.innerHTML = `<div class="caja" role="dialog" aria-modal="true" aria-labelledby="diTitulo">
-    <h3 id="diTitulo">${svgIcono('varita')} Diseño con IA</h3>
-    <label class="diCampo" for="diPeticion">¿Qué quieres hacer? Escribe los datos importantes (fecha, lugar, quién organiza).</label>
-    <textarea id="diPeticion" rows="4" maxlength="800" placeholder="Ej.: Cartel para la feria de ciencias de 2.º A, el viernes 5 de diciembre a las 10 am en el patio. Que inviten a las familias."></textarea>
-    <div class="diIdeas" id="diIdeas" aria-label="Ideas para empezar"></div>
-    <fieldset class="diFormatos"><legend>Formato</legend><div id="diFormatos"></div></fieldset>
-    <div id="diSinIA" class="diSinIA" hidden>
-      <p>Para que la IA escriba por ti, pega tu clave gratuita de Google Gemini. Créala en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>; se guarda solo en este navegador.</p>
-      <div class="diClave"><label class="srOnly" for="diClave">Clave de Gemini</label><input id="diClave" type="password" autocomplete="off" placeholder="Pega aquí tu clave de Gemini"><button type="button" class="btnS" id="diGuardarClave">Guardar</button></div>
-      <p class="diNota">También puedes seguir sin IA: tu primera frase será el título y lo demás el texto.</p>
-    </div>
-    <p id="diEstado" class="diEstado" role="status" aria-live="polite"></p>
-    <div id="diResultados" class="diResultados" hidden></div>
-    <div class="acciones"><button type="button" class="btnS" id="diCerrar">Cerrar</button><button type="button" class="btnP" id="diCrear">${svgIcono('varita')} Crear diseños</button></div>
+function ponerSeleccionCeldas(celdas){
+  trabarCeldas(celdas);
+  if (celdas.length === 1){ canvas.setActiveObject(celdas[0]); }
+  else {
+    const s = new fabric.ActiveSelection(celdas, { canvas });
+    s.set({ lockRotation:true }); s.setControlsVisibility({ mtr:false });
+    s.esCeldas = celdaModo; canvas.setActiveObject(s);
+  }
+  canvas.requestRenderAll();
+}
+function seleccionarCelda(c){
+  canvas.discardActiveObject();
+  celdaModo = c.tabla;
+  ponerSeleccionCeldas([c]);
+  if (!seleccionarCelda.avisado){ seleccionarCelda.avisado = true; toast('Cuadro seleccionado: cámbiale el color en el panel. Para escribir, tócalo otra vez. Mayús + clic suma más cuadros.'); }
+}
+const celdasSeleccionadas = () => { const a = activo(); if (!celdaModo || !a) return []; const l = a.type === 'activeSelection' ? a.getObjects() : [a]; return l.filter(x => x.tabla === celdaModo); };
+{ const antes = incluirVinculados;
+  incluirVinculados = function(){
+    const a = activo();
+    if (!a){ celdaModo = null; soltarCeldas(); return antes.apply(this, arguments); }
+    if (celdaModo && !a.isEditing){
+      const lista = a.type === 'activeSelection' ? a.getObjects() : [a];
+      const bases = [...new Set(lista.map(nodoBase).filter(Boolean))];
+      if (bases.length && bases.every(b => b.tabla === celdaModo)){
+        const yaSolo = lista.length === bases.length && lista.every(x => x.tabla === celdaModo);
+        if (yaSolo){                                                // ya son solo los cuadros: que no se puedan arrastrar sueltos
+          trabarCeldas(lista);
+          if (a.type === 'activeSelection' && !a.esCeldas){ a.set({ lockRotation:true }); a.setControlsVisibility({ mtr:false }); a.esCeldas = celdaModo; }
+          return;
+        }
+        // tocaste el texto de un cuadro: si ese cuadro ya estaba seleccionado solo, se abre para escribir
+        if (bases.length === 1 && antesDelClic === bases[0]){ ponerSeleccionCeldas(bases); pendienteEditar = bases[0]; return; }   // se abre al soltar, si no arrastraste
+        ponerSeleccionCeldas(bases); return;
+      }
+      celdaModo = null; soltarCeldas();
+    }
+    return antes.apply(this, arguments);
+  };
+}
+canvas.on('text:editing:entered', () => { soltarCeldas(); });
+canvas.on('text:editing:exited', () => { celdaModo = null; });
+// otro clic en el mismo cuadro (sin texto encima) también abre para escribir
+canvas.on('mouse:up', e => {
+  const quieto = !(dondeClic && e.e && Math.hypot(e.e.clientX - dondeClic.x, e.e.clientY - dondeClic.y) > 4);
+  if (pendienteEditar){ const c = pendienteEditar; pendienteEditar = null; if (quieto && celdaModo){ setTimeout(() => editarCelda(c), 0); return; } }
+  const a = activo();
+  if (!celdaModo || !a || a.tabla !== celdaModo || antesDelClic !== a || e.target !== a || (e.e && e.e.shiftKey)) return;
+  if (dondeClic && e.e && Math.hypot(e.e.clientX - dondeClic.x, e.e.clientY - dondeClic.y) > 4) return;      // arrastró: no es un clic
+  setTimeout(() => { if (activo() === a) editarCelda(a); }, 0);
+});
+// Enter o F2: escribir · Supr/Retroceso: vaciar el texto de los cuadros (sin quitarlos de la tabla)
+document.addEventListener('keydown', e => {
+  const cs = celdasSeleccionadas(); if (!cs.length) return;
+  const t = e.target; if (t && (t.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(t.tagName))) return;
+  if ((e.key === 'Enter' || e.key === 'F2') && cs.length === 1){ e.preventDefault(); e.stopImmediatePropagation(); editarCelda(cs[0]); }
+  else if (e.key === 'Delete' || e.key === 'Backspace'){
+    e.preventDefault(); e.stopImmediatePropagation();
+    cs.forEach(c => { const tx = porId(c.formaTexto); if (tx) tx.set('text', ''); });
+    reorganizarTabla(celdaModo); canvas.requestRenderAll(); guardarEstado();
+    toast('Se borró el texto. Para quitar filas o columnas usa «− Fila» / «− Columna».');
+  }
+}, true);
+// los botones «Borrar» y «Copiar» con cuadros sueltos tampoco desarman la tabla
+{ const antesEl = eliminar;
+  eliminar = function(){
+    const cs = celdasSeleccionadas();
+    if (!cs.length) return antesEl.apply(this, arguments);
+    cs.forEach(c => { const tx = porId(c.formaTexto); if (tx) tx.set('text', ''); });
+    reorganizarTabla(celdaModo); canvas.requestRenderAll(); guardarEstado();
+    toast('Se borró el texto de los cuadros. Para quitar filas o columnas usa «− Fila» / «− Columna».');
+  };
+}
+
+// con varios cuadros seleccionados, sus textos los siguen al moverlos o cambiarles el tamaño
+const seguirTextosCeldas = s => {
+  if (!s || !s.esCeldas) return;
+  s.getObjects().forEach(c => { const t = porId(c.formaTexto); if (!t) return; const p = centroAbs(c); t.setPositionByOrigin(p, 'center', 'center'); t.setCoords(); });
+};
+['object:moving', 'object:scaling'].forEach(ev => canvas.on(ev, e => seguirTextosCeldas(e.target)));
+// al arrastrar un cuadro, sale de la tabla EN ESE MOMENTO (así la tabla no lo «persigue» ni se mueve toda);
+// si lo sueltas otra vez en su lugar, regresa a la tabla
+const PROPS_TABLA = ['tabla', 'fila', 'col', 'sepTabla', 'name'];
+function separarCelda(c){
+  if (!c.tabla || c._deTabla) return false;
+  c._deTabla = {}; PROPS_TABLA.forEach(k => { c._deTabla[k] = c[k]; });
+  delete c.tabla; delete c.fila; delete c.col; delete c.sepTabla; c.name = 'Cuadro';
+  return true;
+}
+canvas.on('object:moving', e => {
+  const o = e.target; if (!o || !celdaModo) return;
+  const lista = o.type === 'activeSelection' ? o.getObjects() : [o];
+  lista.forEach(c => { if (c._posTabla && (c.tabla === celdaModo || c._deTabla)){ const p = centroAbs(c); if (Math.hypot(p.x - c._posTabla.x, p.y - c._posTabla.y) >= 8) separarCelda(c); } });
+});
+function soltarDeLaTabla(lista){
+  let sueltos = 0;
+  lista.forEach(c => {
+    if (!c._posTabla) return;
+    const p = centroAbs(c), cerca = Math.hypot(p.x - c._posTabla.x, p.y - c._posTabla.y) < 8;
+    if (c._deTabla && cerca){ PROPS_TABLA.forEach(k => { c[k] = c._deTabla[k]; }); delete c._deTabla; return; }     // lo regresaste a su lugar
+    if (!c._deTabla && c.tabla && !cerca) separarCelda(c);
+    if (c._deTabla){ delete c._deTabla; sueltos++;
+      canvas.bringToFront(c); const t = porId(c.formaTexto); if (t) canvas.bringToFront(t); }   // el cuadro suelto queda al frente, no escondido detrás de la tabla
+  });
+  if (sueltos){
+    canvas.requestRenderAll(); renderCapas();
+    if (!soltarDeLaTabla.avisado){ soltarDeLaTabla.avisado = true; toast(sueltos > 1 ? 'Sacaste esos cuadros de la tabla: ahora se mueven libres. ¿Te equivocaste? Toca «Deshacer».' : 'Sacaste el cuadro de la tabla: ahora se mueve libre. ¿Te equivocaste? Toca «Deshacer».'); }
+  }
+  return sueltos;
+}
+canvas.on('object:modified', e => {
+  const o = e.target; if (!o) return;
+  const lista = o.type === 'activeSelection' ? o.getObjects() : [o];
+  if (!lista.some(c => c._posTabla)) return;
+  if (o.type === 'activeSelection') seguirTextosCeldas(o);
+  const accion = e.transform && e.transform.action;
+  if (accion && accion !== 'drag'){ lista.forEach(c => { if (c._posTabla && !c._deTabla) c._posTabla = centroAbs(c); }); return; }   // agrandar no lo saca de la tabla
+  soltarDeLaTabla(lista);
+});
+/* =========================================================
+   TABLAS ESTABLES
+   1) Si estiras o achicas una tabla (o varias celdas juntas), ese tamaño se respeta:
+      antes, al escribir, la tabla se volvía a armar con su tamaño original y se encogía.
+      Ahora el estirado se guarda en las celdas (ancho, alto y letra) antes de reacomodar.
+   2) «Copiar» una columna completa (o una fila completa) la agrega DENTRO de la misma tabla,
+      justo al lado, con su texto. Antes quedaba como una tablita suelta que no se alineaba.
+   ========================================================= */
+function fijarEscalaCelda(c){
+  const sx = c.scaleX || 1, sy = c.scaleY || 1;
+  if (Math.abs(sx - 1) > 0.001 || Math.abs(sy - 1) > 0.001){
+    c.anchoBase = (c.anchoBase || c.width) * sx; c.altoBase = (c.altoBase || c.height) * sy;
+    c.set({ width:c.width * sx, height:c.height * sy, scaleX:1, scaleY:1 });
+    if (c.strokeUniform === false && c.strokeWidth) c.set('strokeWidth', c.strokeWidth * Math.min(sx, sy));
+  }
+  const t = porId(c.formaTexto);
+  if (t && (Math.abs((t.scaleX || 1) - 1) > 0.001 || Math.abs((t.scaleY || 1) - 1) > 0.001)){
+    // la letra crece o se achica como lo estiraste (sin deformarse)
+    t.set({ fontSize:Math.max(6, Math.round(t.fontSize * Math.min(t.scaleX || 1, t.scaleY || 1) * 10) / 10), scaleX:1, scaleY:1 });
+    t.initDimensions && t.initDimensions();
+  }
+}
+{ const antes = reorganizarTabla;
+  reorganizarTabla = function(id){
+    const cs = celdasDe(id);
+    if (cs.length && !cs.some(c => c.group)) cs.forEach(fijarEscalaCelda);
+    return antes.apply(this, arguments);
+  };
+}
+// al soltar después de estirar varias celdas juntas, la tabla queda acomodada con el tamaño nuevo
+canvas.on('selection:cleared', ev => {
+  const ids = new Set(((ev && ev.deselected) || []).map(o => (nodoBase(o) || {}).tabla).filter(Boolean));
+  if (!ids.size) return;
+  let cambio = false;
+  ids.forEach(id => { if (celdasDe(id).some(c => Math.abs((c.scaleX || 1) - 1) > 0.001 || Math.abs((c.scaleY || 1) - 1) > 0.001)){ reorganizarTabla(id); cambio = true; } });
+  if (cambio){ ordenarVinculos(); canvas.requestRenderAll(); }
+});
+// ¿lo seleccionado son columnas o filas completas de una sola tabla?
+function columnasOFilasCompletas(o){
+  const objs = o.type === 'activeSelection' ? o.getObjects() : [o];
+  const celdas = [...new Set(objs.map(x => nodoBase(x)).filter(c => c && c.tabla))];
+  if (!celdas.length || objs.some(x => { const b = nodoBase(x); return !b || !b.tabla; })) return null;
+  const id = celdas[0].tabla; if (celdas.some(c => c.tabla !== id)) return null;
+  const todas = celdasDe(id), filasT = new Set(todas.map(c => c.fila)).size, colsT = new Set(todas.map(c => c.col)).size;
+  const cols = [...new Set(celdas.map(c => c.col))].sort((a, b) => a - b), filas = [...new Set(celdas.map(c => c.fila))].sort((a, b) => a - b);
+  const completa = (clave, valores) => valores.every(v => todas.filter(c => c[clave] === v).every(c => celdas.includes(c)));
+  if (filas.length === filasT && filasT > 1 && cols.length < colsT && completa('col', cols)) return { id, tipo:'col', lista:cols };
+  if (cols.length === colsT && colsT > 1 && filas.length < filasT && completa('fila', filas)) return { id, tipo:'fila', lista:filas };
+  return null;
+}
+function copiarCeldaConTexto(base, cambios){
+  const bt = porId(base.formaTexto);
+  base.clone(n => {
+    n.set({ ...cambios, id:nuevoId(), formaTexto:null });
+    canvas.add(n);
+    canvas.add(crearTextoVinculado(n, bt ? bt.text : '', bt ? { fontSize:bt.fontSize, fontFamily:bt.fontFamily, fontWeight:bt.fontWeight, fontStyle:bt.fontStyle, fill:bt.fill, textAlign:bt.textAlign } : {}));
+  }, EXTRA);
+}
+// si al agregar columnas o filas la tabla ya no cabe en la hoja, se achica pareja para caber
+function encajarTablaEnPagina(id){
+  const cs = celdasDe(id); if (!cs.length || cs.some(c => c.group)) return;
+  const caja = () => { const r = cs.map(c => c.getBoundingRect(true, true)); const L = Math.min(...r.map(x => x.left)), T = Math.min(...r.map(x => x.top));
+    return { L, T, R:Math.max(...r.map(x => x.left + x.width)), B:Math.max(...r.map(x => x.top + x.height)) }; };
+  const m = Math.round(Math.min(W, H) * 0.03);
+  let k = caja();
+  const fx = (W - 2 * m) / (k.R - k.L), fy = (H - 2 * m) / (k.B - k.T);
+  if (fx < 1 || fy < 1){
+    const f = Math.min(1, fx), g = Math.min(1, fy);
+    cs.forEach(c => { c.anchoBase = (c.anchoBase || c.width) * f; c.altoBase = (c.altoBase || c.height) * g; c.set({ width:c.width * f, height:c.height * g });
+      const t = porId(c.formaTexto); if (t && f < 1) t.set('fontSize', Math.max(8, Math.round(t.fontSize * Math.max(f, 0.8)))); });
+    reorganizarTabla(id); k = caja();
+  }
+  const dx = k.L < m ? m - k.L : (k.R > W - m ? (W - m) - k.R : 0), dy = k.T < m ? m - k.T : (k.B > H - m ? (H - m) - k.B : 0);
+  if (dx || dy){ cs.forEach(c => { c.set({ left:c.left + dx, top:c.top + dy }); c.setCoords(); const t = porId(c.formaTexto); if (t) centrarTexto(t, c); }); }
+}
+{ const aCol = tablaCol, aFila = tablaFila;
+  tablaCol = function(){ const id = tablaActual(); aCol.apply(this, arguments); if (id){ canvas.discardActiveObject(); encajarTablaEnPagina(id); ordenarVinculos(); seleccionarTabla(id); canvas.requestRenderAll(); guardarEstado(); } };
+  tablaFila = function(){ const id = tablaActual(); aFila.apply(this, arguments); if (id){ canvas.discardActiveObject(); encajarTablaEnPagina(id); ordenarVinculos(); seleccionarTabla(id); canvas.requestRenderAll(); guardarEstado(); } };
+}
+{ const antes = duplicar;
+  duplicar = function(){
+    const o = activo(), sel = o && columnasOFilasCompletas(o);
+    if (!sel) return antes.apply(this, arguments);
+    const { id, tipo, lista } = sel, n = lista.length, ultimo = lista[n - 1];
+    canvas.discardActiveObject();
+    restaurando = true;
+    const cs = celdasDe(id);
+    cs.forEach(fijarEscalaCelda);
+    const originales = cs.filter(c => lista.includes(c[tipo]));
+    cs.filter(c => c[tipo] > ultimo).forEach(c => { c[tipo] += n; });                         // abre espacio justo al lado
+    originales.forEach(b => copiarCeldaConTexto(b, { [tipo]:ultimo + 1 + lista.indexOf(b[tipo]) }));
+    reorganizarTabla(id); encajarTablaEnPagina(id); ordenarVinculos();
+    restaurando = false;
+    seleccionarTabla(id); renderCapas(); guardarEstado();
+    toast(tipo === 'col' ? (n > 1 ? `✓ ${n} columnas copiadas dentro de la tabla` : '✓ Columna copiada dentro de la tabla') : (n > 1 ? `✓ ${n} filas copiadas dentro de la tabla` : '✓ Fila copiada dentro de la tabla'));
+  };
+}
+/* =========================================================
+   TABLAS: MOVER, CAMBIAR DE TAMAÑO Y ALINEAR COMO UNA SOLA PIEZA
+   - Con la tabla seleccionada aparecen las manijas: esquinas para hacerla más grande o chica,
+     lados para hacerla más ancha o más alta. Al soltar, el tamaño se guarda en las celdas
+     (ver 99-tablas-estables.js), así que no se pierde al escribir.
+   - «Alinear» con la tabla seleccionada la acomoda en la hoja como bloque
+     (antes alineaba las celdas entre sí y las encimaba todas).
+   ========================================================= */
+{ const antes = seleccionarTabla;
+  seleccionarTabla = function(id){
+    antes.apply(this, arguments);
+    const s = activo(); if (!s || s.esTabla !== id) return;
+    s.set({ lockScalingX:false, lockScalingY:false, lockRotation:true, hasControls:true, lockScalingFlip:true });
+    s.setControlsVisibility({ mtr:false });
+    s.setCoords(); canvas.requestRenderAll();
+  };
+}
+// mientras se arrastra una manija, que no se voltee ni se haga diminuta
+canvas.on('object:scaling', e => {
+  const s = e.target; if (!s || !s.esTabla) return;
+  const min = 0.25; if (s.scaleX < min) s.scaleX = min; if (s.scaleY < min) s.scaleY = min;
+});
+// al soltar la manija, la tabla se vuelve a armar con su nuevo tamaño y sigue seleccionada
+canvas.on('object:modified', e => {
+  const s = e.target; if (!s || !s.esTabla || (Math.abs(s.scaleX - 1) < 0.001 && Math.abs(s.scaleY - 1) < 0.001)) return;
+  const id = s.esTabla;
+  setTimeout(() => { canvas.discardActiveObject(); reorganizarTabla(id); ordenarVinculos(); seleccionarTabla(id); renderCapas(); guardarEstado(); }, 0);
+});
+// alinear o distribuir con la tabla (o algunos de sus cuadros) seleccionada: la tabla entera respecto a la hoja
+{ const antesAl = alinear;
+  alinear = function(d){
+    const o = activo(); if (!o) return;
+    if (!o.esTabla){                                   // un cuadro o varios: se alinean ellos (y si se mueven, salen de la tabla)
+      const l = o.type === 'activeSelection' ? o.getObjects() : [o];
+      const r = antesAl.apply(this, arguments);
+      if (o.esCeldas) seguirTextosCeldas(o);
+      if (typeof soltarDeLaTabla === 'function') soltarDeLaTabla(l);
+      return r;
+    }
+    const s = activo(), r = cajaAbs(s);
+    let dx = 0, dy = 0;
+    if (d === 'izq') dx = -r.left;
+    if (d === 'der') dx = W - (r.left + r.width);
+    if (d === 'centroH') dx = W / 2 - (r.left + r.width / 2);
+    if (d === 'arriba') dy = -r.top;
+    if (d === 'abajo') dy = H - (r.top + r.height);
+    if (d === 'centroV') dy = H / 2 - (r.top + r.height / 2);
+    s.set({ left:s.left + dx, top:s.top + dy }); s.setCoords();
+    canvas.requestRenderAll(); guardarEstado();
+  };
+  const antesDi = distribuir;
+  distribuir = function(){
+    const o = activo();
+    if (o && (o.esTabla || o.esCeldas)){ toast('Las celdas de una tabla ya están repartidas. Para mover la tabla, arrástrala o usa «Alinear».'); return; }
+    return antesDi.apply(this, arguments);
+  };
+}
+// celular: «Más grande», «Más chico» y «Centrar» también para la tabla completa
+if (typeof botonesDedo === 'function'){
+  const antesBD = botonesDedo;
+  botonesDedo = function(o){
+    const L = antesBD.apply(this, arguments);
+    if (o && o.esTabla){
+      const i = L.findIndex(b => b.k === 'posicion');
+      const tam = k => { const s = activo(); if (!s || !s.esTabla) return; const c = s.getCenterPoint(); s.scaleX *= k; s.scaleY *= k; s.setPositionByOrigin(c, 'center', 'center'); s.setCoords(); canvas.fire('object:modified', { target:s }); };
+      L.splice(i < 0 ? L.length : i, 0,
+        botonDedo('tablaMas', 'mas', 'Más grande', () => tam(1.1)),
+        botonDedo('tablaMenos', 'menos', 'Más chica', () => tam(1 / 1.1)),
+        botonDedo('tablaCentro', 'centrarPag', 'Centrar', () => { alinear('centroH'); alinear('centroV'); }));
+    }
+    return L;
+  };
+}
+/* =========================================================
+   PLANIFICADOR DE CONTENIDO PARA REDES
+   Planes privados en este navegador; prepara y exporta, no publica por su cuenta.
+   ========================================================= */
+const PR_KEY = 'apik_plan_redes_v1';
+const PR_PLATAFORMAS = ['Instagram','Facebook','TikTok','YouTube','LinkedIn','Pinterest','X','Otra'];
+const PR_ESTADOS = ['Idea','Borrador','En diseño','En revisión','Cambios solicitados','Aprobado','Programado','Publicado'];
+let prMes = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+let prFiltro = '';
+let prFiltroEstado = '';
+let prVista = 'calendario';
+let prEditando = '';
+let prFechaSeleccionada = '';
+let prPlanes = [];
+try { const d = JSON.parse(localStorage.getItem(PR_KEY) || '[]'); if (Array.isArray(d)) prPlanes = d.filter(x => x && x.id && x.fecha); } catch(e) {}
+const prId = () => (crypto.randomUUID ? crypto.randomUUID() : 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2));
+const prLocalFecha = d => { const x = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return x.toISOString().slice(0,10); };
+function prGuardar(){
+  try { localStorage.setItem(PR_KEY, JSON.stringify(prPlanes)); }
+  catch(e){ toast('No se pudo guardar. Libera espacio del navegador e inténtalo otra vez.'); return false; }
+  return true;
+}
+function prPreparar(){
+  if ($('mPlanRedes')) return;
+  const m = document.createElement('div'); m.className = 'modal'; m.id = 'mPlanRedes';
+  m.innerHTML = `<div class="caja prCaja" role="dialog" aria-modal="true" aria-labelledby="prTitulo">
+    <header class="prCabeza"><div><span class="prEyebrow">Espacio de trabajo</span><h2 id="prTitulo">Calendario de contenido</h2><p>Organiza ideas y publicaciones por campaña, fecha y red social.</p></div><button type="button" class="btnS" id="prCerrar" aria-label="Cerrar calendario">Cerrar</button></header>
+    <div class="prBarra"><div class="prVistas" aria-label="Vistas del contenido"><button type="button" class="prVista activa" id="prVistaCalendario" aria-pressed="true">Calendario</button><button type="button" class="prVista" id="prVistaBandeja" aria-pressed="false">Ideas y revisión <span id="prPendientes" class="prPildora">0</span></button></div><div class="prControlesVista"><div class="prMesControles"><button type="button" class="btnS" id="prAnterior" aria-label="Mes anterior">‹</button><h3 id="prMesTitulo"></h3><button type="button" class="btnS" id="prSiguiente" aria-label="Mes siguiente">›</button><button type="button" class="btnS" id="prHoy">Hoy</button></div><div class="prAcciones"><label class="srOnly" for="prFiltro">Filtrar por red</label><select id="prFiltro"><option value="">Todas las redes</option>${PR_PLATAFORMAS.map(x => `<option>${x}</option>`).join('')}</select><label class="srOnly" for="prFiltroEstado">Filtrar por estado</label><select id="prFiltroEstado"><option value="">Todos los estados</option>${PR_ESTADOS.map(x => `<option>${x}</option>`).join('')}</select><button type="button" class="btnS" id="prExportar">Exportar CSV</button><button type="button" class="btnS" id="prRespaldo">Descargar respaldo</button><button type="button" class="btnS" id="prRestaurar">Restaurar respaldo</button><input id="prArchivoRespaldo" type="file" accept="application/json,.json" hidden><button type="button" class="btnP" id="prNuevo">＋ Nueva publicación</button></div></div></div>
+    <div class="prCuerpo"><section id="prCalendario" class="prCalendario" aria-label="Calendario del mes"><div class="prSemana" aria-hidden="true"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span></div><div id="prDias" class="prDias"></div></section>
+      <section id="prLista" class="prLista" aria-labelledby="prListaTitulo"><div class="prListaHead"><h3 id="prListaTitulo">Publicaciones del mes</h3><span id="prConteo" role="status" aria-live="polite"></span></div><div id="prItems" class="prItems"></div></section></div>
+    <form id="prFormulario" class="prFormulario" hidden>
+      <div class="prFormHead"><h3 id="prFormTitulo">Nueva publicación</h3><button type="button" class="btnS" id="prCancelar">Volver al calendario</button></div>
+      <div class="prCampos">
+        <label>Campaña o cliente<input id="prCampana" maxlength="80" placeholder="Ej. Lanzamiento de temporada"></label>
+        <label>Red social<select id="prPlataforma">${PR_PLATAFORMAS.map(x => `<option>${x}</option>`).join('')}</select></label>
+        <label>Fecha<input id="prFecha" type="date" required></label>
+        <label>Hora<input id="prHora" type="time" value="12:00"></label>
+        <label>Formato<select id="prFormato"><option>Publicación</option><option>Historia</option><option>Reel o video corto</option><option>Carrusel</option><option>Video</option><option>Otro</option></select></label>
+        <label>Estado<select id="prEstado">${PR_ESTADOS.map(x => `<option>${x}</option>`).join('')}</select></label>
+        <label class="prAncho">Tema o idea<input id="prTema" maxlength="140" placeholder="¿De qué trata?" required></label>
+        <label class="prAncho">Texto de la publicación<textarea id="prTexto" rows="4" maxlength="2200" placeholder="Escribe el texto para acompañar tu diseño…"></textarea><small><span id="prCaracteres">0</span>/2200</small></label>
+        <label>Llamada a la acción<input id="prCTA" maxlength="120" placeholder="Ej. Conoce más en nuestra tienda"></label>
+        <label>Hashtags<input id="prTags" maxlength="300" placeholder="#TuMarca #Tema"></label>
+      </div>
+      <div class="prFormFoot"><span id="prPrivado">Se guarda solo en este navegador.</span><div><button type="button" class="btnS" id="prCopiar">Copiar texto</button><button type="submit" class="btnP">Guardar publicación</button></div></div>
+    </form>
   </div>`;
   document.body.appendChild(m);
-  const ideas = ['Cartel de la feria de ciencias', 'Invitación a una posada', 'Aviso de junta de padres', 'Promoción de mi negocio', 'Felicitación del día del maestro'];
-  ideas.forEach(t => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = t; b.onclick = () => { $('diPeticion').value = t + ' '; $('diPeticion').focus(); }; $('diIdeas').appendChild(b); });
-  FORMATOS_IA.forEach((f, i) => {
-    const l = document.createElement('label'); l.className = 'diFormato';
-    l.innerHTML = `<input type="radio" name="diFormato" value="${f.id}"${i === 0 ? ' checked' : ''}><span><b>${esc(f.nombre)}</b>${f.d ? `<small>${esc(f.d)}</small>` : ''}</span>`;
-    $('diFormatos').appendChild(l);
+  $('prCerrar').onclick = () => cerrarModal('mPlanRedes');
+  $('prCancelar').onclick = () => prMostrarCalendario();
+  $('prAnterior').onclick = () => { prMes = new Date(prMes.getFullYear(), prMes.getMonth()-1, 1); prFechaSeleccionada=''; prPintar(); };
+  $('prSiguiente').onclick = () => { prMes = new Date(prMes.getFullYear(), prMes.getMonth()+1, 1); prFechaSeleccionada=''; prPintar(); };
+  $('prHoy').onclick = () => { prMes = new Date(new Date().getFullYear(), new Date().getMonth(), 1); prFechaSeleccionada=''; prPintar(); };
+  $('prFiltro').onchange = () => { prFiltro = $('prFiltro').value; prPintar(); };
+  $('prFiltroEstado').onchange = () => { prFiltroEstado = $('prFiltroEstado').value; prPintar(); };
+  $('prVistaCalendario').onclick = () => prCambiarVista('calendario');
+  $('prVistaBandeja').onclick = () => prCambiarVista('bandeja');
+  $('prNuevo').onclick = () => prNueva();
+  $('prExportar').onclick = prExportarCSV;
+  $('prRespaldo').onclick = prExportarRespaldo;
+  $('prRestaurar').onclick = () => $('prArchivoRespaldo').click();
+  $('prArchivoRespaldo').onchange = prImportarRespaldo;
+  $('prTexto').oninput = () => $('prCaracteres').textContent = $('prTexto').value.length;
+  $('prCopiar').onclick = prCopiarTexto;
+  $('prFormulario').onsubmit = prGuardarFormulario;
+  m.addEventListener('click', e => { if (e.target === m) cerrarModal('mPlanRedes'); });
+}
+function abrirPlanRedes(){ prPreparar(); prMostrarCalendario(); prPintar(); abrirModal('mPlanRedes'); }
+function prMostrarCalendario(){ $('prFormulario').hidden = true; document.querySelector('#mPlanRedes .prCuerpo').hidden = false; document.querySelector('#mPlanRedes .prBarra').hidden = false; prAplicarVista(); $('prNuevo').focus(); }
+function prCambiarVista(vista){ prVista=vista; prAplicarVista(); prPintar(); }
+function prAplicarVista(){
+  const bandeja=prVista==='bandeja';
+  $('prVistaCalendario').classList.toggle('activa',!bandeja); $('prVistaCalendario').setAttribute('aria-pressed',String(!bandeja));
+  $('prVistaBandeja').classList.toggle('activa',bandeja); $('prVistaBandeja').setAttribute('aria-pressed',String(bandeja));
+  document.querySelector('#mPlanRedes .prMesControles').hidden=bandeja;
+  $('prFiltroEstado').hidden=!bandeja;
+  $('prCalendario').hidden=bandeja;
+  $('prLista').classList.toggle('prListaCompleta',bandeja);
+  $('prListaTitulo').textContent=bandeja?'Bandeja de ideas y revisión':'Publicaciones del mes';
+}
+function prNueva(fecha){
+  prEditando = ''; $('prFormulario').reset(); $('prHora').value = '12:00'; $('prEstado').value = 'Idea'; $('prFecha').value = fecha || prLocalFecha(new Date());
+  $('prFormTitulo').textContent = 'Nueva publicación'; $('prCaracteres').textContent = '0';
+  document.querySelector('#mPlanRedes .prCuerpo').hidden = true; document.querySelector('#mPlanRedes .prBarra').hidden = true; $('prFormulario').hidden = false; $('prCampana').focus();
+}
+function prEditar(id){
+  const p = prPlanes.find(x => x.id === id); if (!p) return;
+  prEditando = id; $('prCampana').value = p.campana || ''; $('prPlataforma').value = p.plataforma; $('prFecha').value = p.fecha; $('prHora').value = p.hora || '12:00';
+  $('prFormato').value = p.formato || 'Publicación'; $('prEstado').value = prEstadoNormal(p.estado); $('prTema').value = p.tema || ''; $('prTexto').value = p.texto || ''; $('prCTA').value = p.cta || ''; $('prTags').value = p.tags || '';
+  $('prFormTitulo').textContent = 'Editar publicación'; $('prCaracteres').textContent = $('prTexto').value.length;
+  document.querySelector('#mPlanRedes .prCuerpo').hidden = true; document.querySelector('#mPlanRedes .prBarra').hidden = true; $('prFormulario').hidden = false; $('prCampana').focus();
+}
+function prGuardarFormulario(e){
+  e.preventDefault();
+  const p = { id:prEditando || prId(), campana:$('prCampana').value.trim(), plataforma:$('prPlataforma').value, fecha:$('prFecha').value, hora:$('prHora').value || '12:00', formato:$('prFormato').value, estado:$('prEstado').value, tema:$('prTema').value.trim(), texto:$('prTexto').value.trim(), cta:$('prCTA').value.trim(), tags:$('prTags').value.trim(), actualizado:new Date().toISOString() };
+  if (!p.fecha || !p.tema) return;
+  const i = prPlanes.findIndex(x => x.id === p.id); if (i < 0) prPlanes.push(p); else prPlanes[i] = p;
+  if (!prGuardar()) return;
+  prMes = new Date(p.fecha + 'T12:00:00'); prMostrarCalendario(); prPintar(); toast('Publicación guardada en este navegador');
+}
+function prMesNombre(){ return prMes.toLocaleDateString('es-MX', {month:'long', year:'numeric'}); }
+function prPorMes(){ const pref = `${prMes.getFullYear()}-${String(prMes.getMonth()+1).padStart(2,'0')}`; return prPlanes.filter(p => p.fecha.startsWith(pref) && (!prFiltro || p.plataforma === prFiltro)).sort((a,b) => (a.fecha+a.hora).localeCompare(b.fecha+b.hora)); }
+function prPintar(){
+  if (!$('prDias')) return;
+  $('prMesTitulo').textContent = prMesNombre();
+  const primero = new Date(prMes.getFullYear(),prMes.getMonth(),1), offset = (primero.getDay()+6)%7, dias = new Date(prMes.getFullYear(),prMes.getMonth()+1,0).getDate();
+  const mesItems = prPorMes(), pendientes=prPlanes.filter(p=>['Idea','Borrador','En diseño','En revisión','Cambios solicitados'].includes(prEstadoNormal(p.estado))), activos=prPlanes.filter(p=>prEstadoNormal(p.estado)!=='Publicado'), listaMes=prFechaSeleccionada?mesItems.filter(p=>p.fecha===prFechaSeleccionada):mesItems, items=prVista==='bandeja' ? activos.filter(p=>(!prFiltro||p.plataforma===prFiltro)&&(!prFiltroEstado||prEstadoNormal(p.estado)===prFiltroEstado)).sort((a,b)=>(b.actualizado||'').localeCompare(a.actualizado||'')) : listaMes, hoy = prLocalFecha(new Date()), fragmento = document.createDocumentFragment();
+  $('prPendientes').textContent=pendientes.length;
+  for (let i=0; i<offset; i++){ const vacio=document.createElement('span'); vacio.className='prDia prVacio'; vacio.setAttribute('aria-hidden','true'); fragmento.appendChild(vacio); }
+  for (let d=1; d<=dias; d++){
+    const fecha=`${prMes.getFullYear()}-${String(prMes.getMonth()+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`, cuantos=mesItems.filter(p=>p.fecha===fecha).length;
+    const b=document.createElement('button'); b.type='button'; b.className='prDia'+(fecha===hoy?' prHoy':'')+(fecha===prFechaSeleccionada?' prSeleccionado':'')+(cuantos?' prConItems':''); b.setAttribute('aria-label',`${d} de ${prMesNombre()}${cuantos ? `, ${cuantos} publicaciones. Toca para verlas` : '. Toca para crear una publicación'}`); b.setAttribute('aria-pressed',String(fecha===prFechaSeleccionada)); b.innerHTML=`<span>${d}</span>${cuantos?`<small>${cuantos} ${cuantos===1?'publicación':'publicaciones'}</small>`:''}`; b.onclick=()=>{if(cuantos){prFechaSeleccionada=fecha;prPintar();$('prLista').scrollIntoView({block:'nearest',behavior:'smooth'});}else prNueva(fecha);}; fragmento.appendChild(b);
+  }
+  $('prDias').replaceChildren(fragmento);
+  $('prListaTitulo').textContent=prVista==='bandeja'?'Bandeja de ideas y revisión':(prFechaSeleccionada?'Publicaciones del '+new Date(prFechaSeleccionada+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'long'}):'Publicaciones del mes');
+  $('prConteo').textContent = prVista==='bandeja' ? `${items.length} ${items.length===1?'elemento':'elementos'} · ${pendientes.filter(p=>['Idea','Borrador','Cambios solicitados'].includes(prEstadoNormal(p.estado))).length} por revisar` : `${items.length} ${items.length===1?'publicación':'publicaciones'}${prFechaSeleccionada?' · '+mesItems.length+' en el mes':''}`;
+  const cont=$('prItems'); cont.replaceChildren();
+  if (!items.length){ cont.innerHTML=prVista==='bandeja'?'<p class="prVacioTexto">La bandeja está vacía. Guarda una idea o publicación para iniciar el flujo de revisión.</p>':(prFechaSeleccionada?'<p class="prVacioTexto">No hay publicaciones en este día. Elige otro día o crea una nueva.</p>':'<p class="prVacioTexto">Todavía no hay publicaciones este mes. Elige un día del calendario o crea una idea.</p>'); return; }
+  items.forEach(p=>{
+    const card=document.createElement('article'); card.className='prTarjeta';
+    const head=document.createElement('div'); head.className='prTarjetaHead';
+    const fecha=document.createElement('strong'); fecha.textContent=new Date(p.fecha+'T12:00:00').toLocaleDateString('es-MX',{weekday:'short',day:'numeric',month:'short'})+' · '+p.hora;
+    const estadoActual=prEstadoNormal(p.estado); const estado=document.createElement('span'); estado.className='prEstado'; estado.dataset.estado=estadoActual; estado.textContent=estadoActual;
+    head.append(fecha,estado);
+    const titulo=document.createElement('h4'); titulo.textContent=p.tema;
+    const meta=document.createElement('p'); meta.className='prMeta'; meta.textContent=[p.fecha,p.plataforma,p.formato,p.campana].filter(Boolean).join(' · ');
+    card.append(head,titulo,meta);
+    if (p.texto){ const texto=document.createElement('p'); texto.className='prExtracto'; texto.textContent=p.texto; card.appendChild(texto); }
+    const acciones=document.createElement('div'); acciones.className='prTarjetaAcciones';
+    const editar=document.createElement('button'); editar.type='button'; editar.className='btnS'; editar.textContent='Editar'; editar.onclick=()=>prEditar(p.id);
+    const copiar=document.createElement('button'); copiar.type='button'; copiar.className='btnS'; copiar.textContent='Copiar texto'; copiar.onclick=()=>prCopiarTexto(p);
+    const estadoBtn=(texto,estadoNuevo,clase='btnS')=>{const b=document.createElement('button');b.type='button';b.className=clase;b.textContent=texto;b.onclick=()=>prCambiarEstado(p.id,estadoNuevo);return b;};
+    if(['Idea','Borrador','Cambios solicitados'].includes(estadoActual)) acciones.append(estadoBtn('Enviar a revisión','En revisión'));
+    if(estadoActual==='En revisión') acciones.append(estadoBtn('Aprobar','Aprobado','btnP'),estadoBtn('Pedir cambios','Cambios solicitados'));
+    if(estadoActual==='Aprobado') acciones.append(estadoBtn('Programar','Programado','btnP'));
+    const disenar=document.createElement('button'); disenar.type='button'; disenar.className='btnP'; disenar.textContent='Diseñar'; disenar.onclick=()=>prDisenar(p.id);
+    const borrar=document.createElement('button'); borrar.type='button'; borrar.className='btnS'; borrar.textContent='Eliminar'; borrar.setAttribute('aria-label','Eliminar '+p.tema); borrar.onclick=()=>prEliminar(p.id);
+    acciones.append(editar,copiar,disenar,borrar); card.appendChild(acciones); cont.appendChild(card);
   });
-  ['diPeticion', 'diClave'].forEach(id => $(id).addEventListener('keydown', e => e.stopPropagation()));
-  $('diCerrar').onclick = () => cerrarModal('mDisenoIA');
-  m.addEventListener('click', e => { if (e.target === m) cerrarModal('mDisenoIA'); });
-  $('diGuardarClave').onclick = async () => { if (await guardarClaveIA($('diClave').value)){ $('diClave').value = ''; revisarIADiseno(); } };
-  $('diCrear').onclick = () => crearDisenosIA();
-})();
-async function revisarIADiseno(){
-  const hay = await iaDisponible();
-  $('diSinIA').hidden = !!hay;
-  $('diCrear').innerHTML = `${svgIcono('varita')} ${hay ? 'Crear diseños' : 'Crear sin IA'}`;
-  return hay;
 }
-function abrirDisenoIA(){
-  $('diResultados').hidden = true; $('diResultados').innerHTML = ''; $('diEstado').textContent = '';
-  abrirModal('mDisenoIA'); revisarIADiseno();
-  setTimeout(() => $('diPeticion').focus(), 40);
+function prEstadoNormal(estado){ return estado==='Listo'?'Aprobado':(['Idea','Borrador','En diseño','En revisión','Cambios solicitados','Aprobado','Programado','Publicado'].includes(estado)?estado:'Idea'); }
+function prCambiarEstado(id,estado){ const p=prPlanes.find(x=>x.id===id); if(!p)return; const anterior=p.estado; p.estado=estado; p.actualizado=new Date().toISOString(); if(!prGuardar()){p.estado=anterior;return;} prPintar(); toast('Estado actualizado: '+estado); }
+function prEliminar(id){
+  const p=prPlanes.find(x=>x.id===id); if (!p || !confirm(`¿Eliminar «${p.tema}» del calendario?`)) return;
+  const anterior=prPlanes; prPlanes=prPlanes.filter(x=>x.id!==id);
+  if (!prGuardar()){ prPlanes=anterior; return; }
+  prPintar(); toast('Publicación eliminada');
 }
-async function crearDisenosIA(){
-  const pet = $('diPeticion').value.trim(), btn = $('diCrear');
-  if (pet.length < 4){ $('diEstado').textContent = 'Escribe primero qué quieres hacer (con una frase basta).'; $('diPeticion').focus(); return; }
-  const elegido = (document.querySelector('[name="diFormato"]:checked') || {}).value || 'auto';
-  btn.disabled = true; $('diResultados').hidden = true;
-  let c;
-  try {
-    if (await iaDisponible()){
-      $('diEstado').textContent = 'La IA está escribiendo tu diseño…';
-      const extra = elegido !== 'auto' ? `\nEl formato debe ser "${elegido}".` : '';
-      c = leerJSONIA(await pedirIA(pet, PEDIR_DISENO_IA + extra, p => { $('diEstado').textContent = 'Preparando la IA de tu navegador… ' + Math.round((p || 0) * 100) + '%'; }));
-    } else c = contenidoSinIA(pet);
-  } catch (e) {
-    console.warn(e);
-    $('diEstado').textContent = 'La IA no respondió (' + ((e && e.message) || e) + '). Lo armé con tu texto tal cual.';
-    c = contenidoSinIA(pet);
-  }
-  const fmt = FORMATOS_IA.find(f => f.id === elegido && f.tam) || FORMATOS_IA.find(f => f.id === c.formato && f.tam) || FORMATOS_IA[2];
-  const [w, h] = fmt.tam;
-  disenoIA = { c, w, h };
-  // 4 vistas: primero el estilo que sugirió la IA
-  const orden = [c.estilo, ...Object.keys(ESTILOS_POST).filter(k => k !== c.estilo)];
-  const cont = $('diResultados'); cont.innerHTML = '';
-  for (const k of orden){
-    const url = vistaDe([w, h], () => armarDiseno(c, k, w, h, true));
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'diResultado';
-    b.innerHTML = `<img alt="Diseño estilo ${esc(ESTILOS_POST[k].nombre)}" src="${url}"><span>${esc(ESTILOS_POST[k].nombre)}${k === c.estilo ? ' · sugerido' : ''}</span>`;
-    b.onclick = () => usarDisenoIA(k);
-    cont.appendChild(b);
-  }
-  cont.hidden = false; btn.disabled = false;
-  btn.innerHTML = `${svgIcono('ciclo')} Crear otra vez`;
-  if (!/no respondió/.test($('diEstado').textContent)) $('diEstado').textContent = `Listo: ${fmt.nombre} de ${w} × ${h} px. Toca el que más te guste; después puedes cambiar todo.`;
-  cont.querySelector('button').focus();
+async function prDisenar(id){
+  const p=prPlanes.find(x=>x.id===id); if (!p) return;
+  if (['Idea','Borrador','Cambios solicitados'].includes(prEstadoNormal(p.estado))){ p.estado='En diseño'; p.actualizado=new Date().toISOString(); if (!prGuardar()) return; }
+  const tieneTexto=!!prTextoCompleto(p);
+  if (tieneTexto) await prCopiarTexto(p);
+  cerrarModal('mPlanRedes');
+  const pestana=$('tabPlantillas'); if (pestana) pestana.click();
+  const chip=[...document.querySelectorAll('#chipsCat button')].find(b=>b.textContent.includes('Negocio y redes'));
+  if (chip) chip.click();
+  toast(tieneTexto ? 'Elige una plantilla de redes. El texto ya está copiado para pegarlo en tu diseño.' : 'Elige una plantilla de redes y completa el texto de tu publicación.');
 }
-function usarDisenoIA(k){
-  if (!disenoIA) return;
-  if (typeof hayDisenoInicio === 'function' && hayDisenoInicio()){
-    const nom = ($('nombreDiseno').value || 'Mi diseño').trim();
-    if (!confirm(`Tu diseño «${nom}» se va a cambiar por el nuevo. Si lo quieres conservar, toca «Cancelar» y guárdalo primero.`)) return;
-  }
-  cerrarModal('mDisenoIA');
-  if (typeof disenoEnBlanco === 'function') disenoEnBlanco();
-  if (typeof cerrarInicio === 'function' && $('inicioApp') && !$('inicioApp').hidden) cerrarInicio();
-  armarDiseno(disenoIA.c, k, disenoIA.w, disenoIA.h);
-  if (typeof hechoPP === 'function') hechoPP('ia');
-  toast('✓ Tu diseño está listo. Toca cualquier texto para cambiarlo.');
+function prTextoCompleto(p){ return [p.texto,p.cta,p.tags].filter(Boolean).join('\n\n'); }
+async function prCopiarTexto(p){
+  p=p || {texto:$('prTexto').value,cta:$('prCTA').value,tags:$('prTags').value}; const texto=prTextoCompleto(p); if (!texto) return toast('Agrega el texto, la llamada a la acción o los hashtags primero');
+  try { await navigator.clipboard.writeText(texto); toast('Texto copiado'); }
+  catch(e){ const t=document.createElement('textarea'); t.value=texto; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); const ok=document.execCommand('copy'); t.remove(); toast(ok?'Texto copiado':'No se pudo copiar; selecciona y copia el texto'); }
 }
-// entradas: página de inicio (atajo y botón grande), Archivo y buscador de herramientas
+function prCSV(valor){ const t=String(valor ?? ''), seguro=/^[\t\r ]*[=+\-@]/.test(t) ? "'"+t : t; return '"'+seguro.replace(/"/g,'""')+'"'; }
+function prExportarCSV(){
+  const filas=[['Fecha','Hora','Campaña','Red social','Formato','Tema','Texto','Llamada a la acción','Hashtags','Estado'],...prPorMes().map(p=>[p.fecha,p.hora,p.campana,p.plataforma,p.formato,p.tema,p.texto,p.cta,p.tags,p.estado])];
+  const blob=new Blob(['\ufeff'+filas.map(f=>f.map(prCSV).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}), url=URL.createObjectURL(blob), a=document.createElement('a'); a.href=url; a.download=`calendario-redes-${prMes.getFullYear()}-${String(prMes.getMonth()+1).padStart(2,'0')}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000); toast('Calendario descargado como CSV');
+}
+function prExportarRespaldo(){
+  const datos={tipo:'apik-calendario-redes',version:1,exportado:new Date().toISOString(),publicaciones:prPlanes};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(datos,null,2)],{type:'application/json;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='respaldo-calendario-redes.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Respaldo completo descargado');
+}
+async function prImportarRespaldo(e){
+  const archivo=e.target.files&&e.target.files[0];e.target.value='';if(!archivo)return;
+  try{
+    const datos=JSON.parse(await archivo.text()),lista=Array.isArray(datos)?datos:datos&&datos.tipo==='apik-calendario-redes'&&Array.isArray(datos.publicaciones)?datos.publicaciones:null;
+    if(!lista||lista.some(p=>!p||typeof p!=='object'||typeof p.id!=='string'||typeof p.fecha!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(p.fecha)||typeof p.tema!=='string'))throw new Error('formato');
+    if(!confirm(`Se reemplazarán ${prPlanes.length} publicaciones por ${lista.length} del respaldo. Descarga un respaldo actual si quieres conservarlo. ¿Continuar?`))return;
+    const anterior=prPlanes;prPlanes=lista.map(p=>({...p,estado:prEstadoNormal(p.estado)}));if(!prGuardar()){prPlanes=anterior;return;}prFechaSeleccionada='';prVista='calendario';prMostrarCalendario();prPintar();toast('Respaldo restaurado');
+  }catch(err){toast('No pude leer ese respaldo. Elige un JSON exportado desde el calendario.');}
+}
 (function(){
-  const atajos = document.querySelector('#inicioApp .inAtajos');
-  if (atajos){ const b = document.createElement('button'); b.type = 'button'; b.textContent = '🪄 Diseño con IA'; b.onclick = () => abrirDisenoIA(); const r = atajos.querySelector('button'); atajos.insertBefore(b, r); }
-  const busca = document.querySelector('#inicioApp .inBusca');
-  if (busca){
-    const b = document.createElement('button'); b.type = 'button'; b.id = 'inDisenoIA'; b.className = 'inDisenoIA';
-    b.innerHTML = `${svgIcono('varita')}<span><b>¿No encuentras lo que buscas?</b> Descríbelo y la IA te arma el diseño</span>`;
-    b.onclick = () => { const q = ($('inTexto') || {}).value || ''; abrirDisenoIA(); if (q.trim()) $('diPeticion').value = q.trim(); };
-    busca.insertAdjacentElement('afterend', b);
-  }
-  const mp = $('maPrincipal');
-  if (mp){ const a = document.createElement('button'); a.className = 'tb'; a.type = 'button'; a.id = 'bDisenoIA'; a.innerHTML = `${svgIcono('varita')} Diseño con IA`; a.onclick = () => abrirDisenoIA(); mp.prepend(a); }
+  const cont=$('maPrincipal'); if (!cont || $('bPlanRedes')) return;
+  const b=document.createElement('button'); b.className='tb'; b.type='button'; b.id='bPlanRedes'; b.innerHTML=(typeof svgIcono==='function'?svgIcono('calendario'):'<span aria-hidden="true">🗓️</span>')+' Calendario de contenido'; b.title='Planifica publicaciones para tus redes'; b.onclick=abrirPlanRedes; cont.appendChild(b);
 })();
 /* =========================================================
-   ELEGIR MI IA: Chrome, Gemini, Ollama, LM Studio, OpenRouter, Groq, ChatGPT, Claude u otra
-   - «Automático» es lo de siempre: IA de Chrome y, si no hay, la clave de Gemini.
-   - Ollama y LM Studio corren en tu computadora (gratis, sin internet): ahí funcionan modelos
-     abiertos como Nemotron de Nvidia, Llama, Gemma, Qwen o Mistral.
-   - Las claves se guardan SOLO en este navegador y el texto se manda solo a la IA que elijas.
-   Todo lo que usa la IA para escribir (asistente de escritura, diseño con IA) pasa por aquí.
+   «DISEÑAR» DESDE EL CALENDARIO: EL DISEÑO SALE ARMADO
+   Antes solo se copiaba el texto y había que pegarlo en una plantilla.
+   Ahora se elige un estilo y se arma un diseño editable con:
+   - la medida de la red y el formato (historia 1080×1920, Instagram 1080×1350, X 1600×900…),
+   - el tema como título, el texto, la llamada a la acción y los hashtags, ya acomodados.
+   «Mi marca» usa los colores, letras y logo del Kit de marca.
+   También regresa el botón Sencillo/Completo a la barra de arriba en la computadora.
    ========================================================= */
-const IA_PROV = 'disenador_ia_proveedor';
-const PROVEEDORES_IA = {
-  auto:      { nombre:'Automático', etq:'Chrome o Gemini', d:'Usa la IA de Chrome si tu navegador la trae; si no, tu clave de Gemini.' },
-  ollama:    { nombre:'Ollama', etq:'Gratis · en tu computadora', local:true, url:'http://localhost:11434', modelos:'/api/tags',
-               d:'Instala Ollama (ollama.com), descarga un modelo (por ejemplo, busca «nemotron», «llama» o «gemma» en ollama.com/library) y permite este sitio iniciando Ollama con OLLAMA_ORIGINS=' + location.origin + '. Tu texto no sale de tu computadora.' },
-  lmstudio:  { nombre:'LM Studio', etq:'Gratis · en tu computadora', local:true, url:'http://localhost:1234', modelos:'/v1/models',
-               d:'Instala LM Studio (lmstudio.ai), descarga un modelo, entra a «Developer», enciende el servidor y activa «Enable CORS». Tu texto no sale de tu computadora.' },
-  gemini:    { nombre:'Google Gemini', etq:'Plan gratis', clave:true, link:'https://aistudio.google.com/apikey', d:'Crea tu clave gratis en Google AI Studio.' },
-  openrouter:{ nombre:'OpenRouter', etq:'Tiene modelos gratis', clave:true, url:'https://openrouter.ai/api', modelos:'/v1/models', link:'https://openrouter.ai/keys', soloGratis:true,
-               d:'Una sola clave para muchos modelos. Los que terminan en «:free» no cuestan (con límite diario).' },
-  groq:      { nombre:'Groq', etq:'Plan gratis', clave:true, url:'https://api.groq.com/openai', modelos:'/v1/models', link:'https://console.groq.com/keys', d:'Muy rápida; tiene un plan gratuito con límites.' },
-  openai:    { nombre:'ChatGPT (OpenAI)', etq:'De pago', clave:true, url:'https://api.openai.com', modelos:'/v1/models', link:'https://platform.openai.com/api-keys',
-               d:'Necesita una clave de la API de OpenAI con saldo; la suscripción a ChatGPT Plus no incluye la API. Pon un límite de gasto en tu cuenta.' },
-  anthropic: { nombre:'Claude (Anthropic)', etq:'De pago', clave:true, url:'https://api.anthropic.com', modelos:'/v1/models', link:'https://console.anthropic.com/settings/keys', modelo:'claude-haiku-5-5',
-               d:'Necesita una clave de la API de Anthropic con saldo; la suscripción a Claude Pro no incluye la API. Pon un límite de gasto en tu cuenta.' },
-  compatible:{ nombre:'Otra compatible', etq:'Compatible con OpenAI', clave:'opcional', urlLibre:true, modelos:'/v1/models', d:'Cualquier servicio o programa con la API de OpenAI (vLLM, llama.cpp, Jan, Mistral, DeepSeek…). Escribe su dirección.' }
+function medidaPost(p){
+  const f = p.formato || '', r = p.plataforma || '';
+  if (/Historia|Reel/.test(f) || r === 'TikTok') return [1080, 1920];
+  if (r === 'YouTube') return [1280, 720];
+  if (r === 'X') return [1600, 900];
+  if (r === 'Pinterest') return [1000, 1500];
+  if (r === 'LinkedIn') return [1200, 1200];
+  if (r === 'Instagram') return [1080, 1350];
+  return [1080, 1080];
+}
+const ESTILOS_POST = {
+  marca:   { nombre:'Mi marca', d:'Tus colores, letras y logo', tema(){ const [p, s, a, o, f] = kit.colores, osc = luzDe(f) < 0.45;
+             return { fondo:f, titulo:o, texto:osc ? mezclar(o, f, 0.25) : mezclar(o, f, 0.25), acento:p, acento2:s, cta:p, ctaTxt:luzDe(p) > 0.6 ? '#111827' : '#ffffff', fTit:kit.titulo || 'Fredoka', fTxt:kit.texto || 'Poppins', peso:'700', logo:true }; } },
+  neon:    { nombre:'Neón', d:'Oscuro y llamativo', tema:() => ({ fondo:'#05070d', titulo:'#ffffff', texto:'#cfe9ff', acento:'#19c8ff', acento2:'#ff3b30', cta:'#19c8ff', ctaTxt:'#05070d', fTit:'Montserrat', fTxt:'Poppins', peso:'900', brillo:true }) },
+  elegante:{ nombre:'Elegante', d:'Claro y limpio', tema:() => ({ fondo:'#f6f1ea', titulo:'#1f2330', texto:'#4b5563', acento:'#c2410c', acento2:'#e7d8c6', cta:'#1f2330', ctaTxt:'#ffffff', fTit:'Playfair Display', fTxt:'Inter', peso:'700' }) },
+  colorido:{ nombre:'Colorido', d:'Alegre, con degradado', tema:() => ({ degradado:['#7c3aed', '#f97316'], fondo:'#7c3aed', titulo:'#ffffff', texto:'#fff7ed', acento:'#fde047', acento2:'#ffffff', cta:'#fde047', ctaTxt:'#1f2330', fTit:'Fredoka', fTxt:'Poppins', peso:'700' }) }
 };
-const SISTEMA_IA = 'Eres un asistente de redacción y diseño en español de México para estudiantes, maestros y pequeños negocios. Respondes solo con lo que se te pide.';
-function leerProv(){ try { const v = JSON.parse(localStorage.getItem(IA_PROV) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
-function guardarProv(v){ try { localStorage.setItem(IA_PROV, JSON.stringify(v)); } catch (e) {} }
-const claveProv = t => t === 'gemini' ? leerLS(IA_CLAVE) : leerLS('disenador_ia_clave_' + t);
-const urlProv = (t, cfg) => String((cfg && cfg.url) || PROVEEDORES_IA[t].url || '').replace(/\/+$/, '').replace(/\/v1$/, '');
-const quitarPiensa = t => String(t || '').replace(/<think>[\s\S]*?<\/think>/gi, '').trim();   // modelos que «piensan en voz alta»
-{ const antesDisp = iaDisponible, antesPedir = pedirIA;
-  iaDisponible = async function(){
-    const cfg = leerProv(), t = cfg.tipo;
-    if (!t || t === 'auto' || !PROVEEDORES_IA[t]) return antesDisp();
-    if (t === 'gemini') return leerLS(IA_CLAVE) ? { tipo:'gemini' } : null;
-    const p = PROVEEDORES_IA[t];
-    if (p.clave === true && !claveProv(t)) return null;
-    if (!cfg.modelo && !p.modelo) return null;
-    if (p.urlLibre && !cfg.url) return null;
-    return { tipo:t };
-  };
-  pedirIA = async function(texto, instruccion, alProgreso){
-    const cfg = leerProv(), t = cfg.tipo;
-    if (!t || t === 'auto' || t === 'gemini' || !PROVEEDORES_IA[t]) return antesPedir(texto, instruccion, alProgreso);
-    if (!(await iaDisponible())) throw new Error('SIN_IA');
-    return llamarProveedor(t, cfg, instruccion + '\nResponde solo con el resultado, sin explicaciones ni comillas.\n\nTexto:\n' + texto);
-  };
+// achica la letra hasta que el texto quepa en el alto que le toca
+function caberTexto(t, altoMax, tamMax, tamMin){
+  const ancho = t.width, noCabe = () => t.height > altoMax || (t.dynamicMinWidth || 0) > ancho + 0.5;   // ni muy alto ni una palabra más ancha que la caja
+  let s = tamMax; t.set('fontSize', s); t.initDimensions();
+  while (noCabe() && s > tamMin){ s = Math.max(tamMin, Math.floor(s * 0.92)); t.set({ fontSize:s, width:ancho }); t.initDimensions(); }
+  t.set('width', ancho); t.initDimensions();
+  return t;
 }
-async function llamarProveedor(t, cfg, prompt){
-  const p = PROVEEDORES_IA[t], base = urlProv(t, cfg), clave = claveProv(t), modelo = cfg.modelo || p.modelo;
-  let r;
-  try {
-    if (t === 'anthropic'){
-      r = await fetch(base + '/v1/messages', { method:'POST', headers:{ 'content-type':'application/json', 'x-api-key':clave, 'anthropic-version':'2023-06-01', 'anthropic-dangerous-direct-browser-access':'true' },
-        body:JSON.stringify({ model:modelo, max_tokens:1500, system:SISTEMA_IA, messages:[{ role:'user', content:prompt }] }) });
-    } else {
-      const h = { 'Content-Type':'application/json' };
-      if (clave) h.Authorization = 'Bearer ' + clave;
-      if (t === 'openrouter'){ h['HTTP-Referer'] = location.origin; h['X-Title'] = 'Disenador Apik'; }
-      r = await fetch(base + '/v1/chat/completions', { method:'POST', headers:h,
-        body:JSON.stringify({ model:modelo, temperature:0.7, max_tokens:1500, stream:false, messages:[{ role:'system', content:SISTEMA_IA }, { role:'user', content:prompt }] }) });
+// Arma un diseño de una página con: eyebrow, titulo, subtitulo, texto, puntos[], datos[], cta, pie.
+// Lo usan «Diseñar» del calendario y «Diseño con IA». Todo queda editable.
+function armarDiseno(c, clave, w, h, enVista = false){          // enVista: dentro de vistaDe (lienzo invisible), sin tocar la interfaz
+  const e = ESTILOS_POST[clave].tema(), horizontal = w > h, base = Math.min(w, h) * (h / w > 1.6 ? 1.3 : 1);   // historias: todo más grande
+  const m = Math.round(Math.min(w, h) * 0.08), ancho = horizontal ? Math.round(w * 0.62) : w - 2 * m, x0 = m;
+  if (!enVista){ fijarTamano(w, h); restaurando = true; canvas.clear(); }
+  if (e.degradado) DEGRADADO(e.degradado[0], e.degradado[1]); else FONDO(e.fondo);
+  const forma = (o, nombre) => { o.set({ selectable:true, name:nombre, id:nuevoId() }); canvas.add(o); return o; };
+  // adornos según el estilo
+  if (clave === 'neon'){
+    forma(new fabric.Circle({ left:w - base * 0.18, top:-base * 0.2, radius:base * 0.32, fill:'transparent', stroke:e.acento, strokeWidth:base * 0.012, opacity:0.9,
+      shadow:new fabric.Shadow({ color:e.acento, blur:base * 0.05 }) }), 'Anillo');
+    forma(new fabric.Rect({ left:0, top:h - base * 0.025, width:w, height:base * 0.025, fill:e.acento2 }), 'Franja');
+  } else if (clave === 'elegante'){
+    forma(new fabric.Rect({ left:m * 0.5, top:m * 0.5, width:w - m, height:h - m, fill:'transparent', stroke:e.acento2, strokeWidth:base * 0.006 }), 'Marco');
+  } else if (clave === 'colorido'){
+    forma(new fabric.Circle({ left:w - base * 0.35, top:-base * 0.12, radius:base * 0.3, fill:'#ffffff', opacity:0.12 }), 'Círculo');
+    forma(new fabric.Circle({ left:-base * 0.15, top:h - base * 0.35, radius:base * 0.25, fill:e.acento, opacity:0.25 }), 'Círculo');
+  } else {
+    forma(new fabric.Rect({ left:0, top:0, width:w, height:base * 0.02, fill:e.acento }), 'Franja');
+    forma(new fabric.Circle({ left:w - base * 0.3, top:h - base * 0.3, radius:base * 0.36, fill:e.acento2, opacity:0.18 }), 'Círculo');
+  }
+  if (horizontal && clave !== 'elegante') forma(new fabric.Circle({ left:w * 0.7, top:h * 0.18, radius:h * 0.32, fill:e.acento, opacity:0.16 }), 'Círculo');
+  const txt = (texto, o) => { const t = new fabric.Textbox(texto, { left:x0, top:0, width:ancho, fontFamily:o.f, fontWeight:o.b || '400', fill:o.c, textAlign:'left',
+    lineHeight:o.lh || 1.2, charSpacing:o.cs || 0, name:o.n, id:nuevoId() }); return caberTexto(t, o.alto, o.max, o.min); };
+  const puntos = (c.puntos || []).filter(Boolean).slice(0, 6), datos = (c.datos || []).filter(Boolean).slice(0, 4);
+  const mucho = !!c.texto + (puntos.length ? 1 : 0) + !!c.subtitulo + (datos.length ? 1 : 0);
+  const reservaAbajo = c.pie ? base * 0.12 : m, arriba = m + (e.logo ? base * 0.1 : 0), libre = h - arriba - reservaAbajo;
+  // se arma la pila de textos; si no cabe en el alto libre, todo se achica un poco y se vuelve a intentar
+  let piezas = [];
+  for (let f = 1; f > 0.5; f *= 0.9){
+    piezas = [];
+    if (c.eyebrow) piezas.push([txt(String(c.eyebrow).toUpperCase(), { f:e.fTxt, b:'700', c:e.acento, n:'Encabezado', alto:base * 0.06 * f, max:Math.round(base * 0.03 * f), min:14, cs:120 }), base * 0.025 * f]);
+    piezas.push([txt(c.titulo || 'Tu título', { f:e.fTit, b:e.peso, c:e.titulo, n:'Título', alto:h * (mucho > 1 ? 0.24 : mucho ? 0.3 : 0.45) * f, max:Math.round(base * 0.11 * f), min:Math.round(base * 0.04 * f), lh:1.05 }), base * 0.025 * f]);
+    if (c.subtitulo) piezas.push([txt(c.subtitulo, { f:e.fTxt, b:'600', c:e.titulo, n:'Subtítulo', alto:h * 0.09 * f, max:Math.round(base * 0.05 * f), min:Math.round(base * 0.024 * f), lh:1.2 }), base * 0.025 * f]);
+    piezas.push([new fabric.Rect({ left:x0, top:0, width:base * 0.12, height:Math.max(6, base * 0.008), fill:e.acento, rx:4, ry:4, name:'Línea', id:nuevoId() }), base * 0.035 * f]);
+    if (c.texto) piezas.push([txt(c.texto, { f:e.fTxt, c:e.texto, n:'Texto', alto:h * (puntos.length ? 0.16 : horizontal ? 0.3 : 0.26) * f, max:Math.round(base * 0.042 * f), min:Math.round(base * 0.022 * f), lh:1.35 }), base * 0.035 * f]);
+    if (puntos.length) piezas.push([txt(puntos.map(x => '•  ' + x).join('\n'), { f:e.fTxt, b:'500', c:e.texto, n:'Puntos', alto:h * 0.24 * f, max:Math.round(base * 0.04 * f), min:Math.round(base * 0.022 * f), lh:1.45 }), base * 0.035 * f]);
+    if (datos.length) piezas.push([txt(datos.join('   ·   '), { f:e.fTxt, b:'700', c:e.acento, n:'Datos', alto:h * 0.09 * f, max:Math.round(base * 0.036 * f), min:Math.round(base * 0.02 * f), lh:1.3 }), base * 0.04 * f]);
+    if (c.cta){
+      const tam = Math.round(base * 0.034 * f), anchoP = Math.min(ancho, Math.max(base * 0.4 * f, c.cta.length * tam * 0.62 + tam * 2.4)), altoP = Math.round(tam * 2.5);
+      piezas.push([{ alto:altoP, colocar:yy => nodo('pildora', c.cta, x0 + anchoP / 2, yy + altoP / 2, { w:anchoP, h:altoP, fill:e.cta, color:e.ctaTxt, tam, fuente:e.fTxt, peso:'700', nombre:'Llamada a la acción' }) }, 0]);
     }
-  } catch (e) {
-    throw new Error(p.local ? `No pude conectar con ${p.nombre}. Revisa que esté abierto y que permita este sitio (ve «Elegir mi IA»). Si Chrome te pregunta por acceso a la red local, toca «Permitir».` : 'No hay conexión con ' + p.nombre + '.');
+    const total = piezas.reduce((s, [o, g], i) => s + (o.colocar ? o.alto : o.getScaledHeight()) + (i < piezas.length - 1 ? g : 0), 0);
+    if (total <= libre) break;
   }
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok){
-    const msg = (d.error && (d.error.message || d.error)) || d.message || ('Error ' + r.status);
-    throw new Error(r.status === 401 || r.status === 403 ? `${p.nombre} dice que la clave no es válida o no tiene permiso.` : r.status === 429 ? `Se alcanzó el límite de ${p.nombre} por ahora. Intenta en unos minutos.` : r.status === 402 ? `Tu cuenta de ${p.nombre} no tiene saldo.` : String(msg).slice(0, 200));
-  }
-  const txt = t === 'anthropic' ? (d.content || []).map(x => x.text || '').join('') : d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
-  if (!txt) throw new Error('La IA no devolvió texto. Prueba de nuevo o elige otro modelo.');
-  return quitarPiensa(txt).replace(/^["«“]|["»”]$/g, '');
+  const altoDe = o => o.colocar ? o.alto : o.getScaledHeight();
+  const altoTotal = piezas.reduce((s, [o, g], i) => s + altoDe(o) + (i < piezas.length - 1 ? g : 0), 0);
+  let y = Math.max(arriba, arriba + (libre - altoTotal) / 2);
+  piezas.forEach(([o, g]) => {
+    const alto = altoDe(o);
+    if (o.colocar) o.colocar(y);
+    else { o.set({ originX:'left', originY:'top', left:x0, top:y }); o.setCoords(); canvas.add(o); }
+    y += alto + g;
+  });
+  if (c.pie) canvas.add(txt(c.pie, { f:e.fTxt, b:'600', c:e.acento, n:'Pie', alto:base * 0.07, max:Math.round(base * 0.028), min:14 }).set({ top:h - m - base * 0.04 }));
+  if (e.logo && typeof logoEn === 'function') logoEn(w - m - base * 0.08, m + base * 0.05, base * 0.16);
+  if (typeof ordenarVinculos === 'function') ordenarVinculos();
+  canvas.getObjects().filter(o => o.textoDe).forEach(t => { try { ajustarFormaATexto(t); } catch (er) {} });
+  if (enVista) return;
+  restaurando = false;
+  $('nombreDiseno').value = String(c.titulo || 'Mi diseño').slice(0, 60);
+  canvas.discardActiveObject(); canvas.requestRenderAll(); renderCapas(); actualizarPanel(); guardarEstado();
 }
-async function listarModelosIA(t, cfg){
-  const p = PROVEEDORES_IA[t], base = urlProv(t, cfg), clave = claveProv(t), h = {};
-  if (t === 'anthropic'){ h['x-api-key'] = clave; h['anthropic-version'] = '2023-06-01'; h['anthropic-dangerous-direct-browser-access'] = 'true'; }
-  else if (clave) h.Authorization = 'Bearer ' + clave;
-  const r = await fetch(base + p.modelos, { headers:h });
-  if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'La clave no es válida.' : 'Error ' + r.status);
-  const d = await r.json();
-  let lista = t === 'ollama' ? (d.models || []).map(m => m.name || m.model) : (d.data || []).map(m => m.id);
-  if (p.soloGratis){ const gratis = lista.filter(x => /:free$/.test(x)); if (gratis.length) lista = gratis; }
-  return lista.filter(Boolean).sort((a, b) => a.localeCompare(b));
+function crearPostDesdePlan(p, clave){
+  const [w, h] = medidaPost(p);
+  armarDiseno({ eyebrow:p.campana, titulo:p.tema, texto:p.texto, cta:p.cta, pie:p.tags }, clave, w, h);
 }
-// ---------- Ventana «Elegir mi IA» ----------
 (function(){
-  const m = document.createElement('div'); m.className = 'modal'; m.id = 'mElegirIA';
-  m.innerHTML = `<div class="caja" role="dialog" aria-modal="true" aria-labelledby="eiTitulo">
-    <h3 id="eiTitulo">${svgIcono('cerebro')} Elegir mi IA</h3>
-    <p class="eiNota">Elige quién escribe cuando usas el asistente o el diseño con IA. Las claves se guardan solo en este navegador.</p>
-    <div class="eiLista" id="eiLista" role="radiogroup" aria-label="Proveedor de IA"></div>
-    <div class="eiDetalle" id="eiDetalle">
-      <p id="eiAyuda" class="eiAyuda"></p>
-      <div class="eiFila" id="eiFilaUrl"><label for="eiUrl">Dirección</label><input id="eiUrl" type="url" autocomplete="off" spellcheck="false"></div>
-      <div class="eiFila" id="eiFilaClave"><label for="eiClave">Clave</label><input id="eiClave" type="password" autocomplete="off" spellcheck="false"><a id="eiLink" target="_blank" rel="noopener">Conseguir clave</a></div>
-      <div class="eiFila" id="eiFilaModelo"><label for="eiModelo">Modelo</label><input id="eiModelo" list="eiModelos" autocomplete="off" spellcheck="false" placeholder="Toca «Buscar modelos» o escríbelo"><datalist id="eiModelos"></datalist><button type="button" class="btnS" id="eiBuscar">Buscar modelos</button></div>
-    </div>
-    <p id="eiEstado" class="eiEstado" role="status" aria-live="polite"></p>
-    <div class="acciones"><button type="button" class="btnS" id="eiQuitar">Quitar clave</button><button type="button" class="btnS" id="eiProbar">Probar</button><button type="button" class="btnS" id="eiCerrar">Cerrar</button><button type="button" class="btnP" id="eiGuardar">Guardar</button></div>
+  const m = document.createElement('div'); m.className = 'modal'; m.id = 'mEstiloPost';
+  m.innerHTML = `<div class="caja" role="dialog" aria-modal="true" aria-labelledby="epTitulo">
+    <h3 id="epTitulo">¿Con qué estilo armo tu publicación?</h3>
+    <p class="epNota" id="epNota"></p>
+    <div class="epLista" id="epLista"></div>
+    <div class="acciones"><button class="btnS" id="epPlantillas">Prefiero elegir una plantilla</button><button class="btnS" id="epCerrar">Cancelar</button></div>
   </div>`;
   document.body.appendChild(m);
-  Object.entries(PROVEEDORES_IA).forEach(([k, p]) => {
-    const l = document.createElement('label'); l.className = 'eiOpcion';
-    l.innerHTML = `<input type="radio" name="eiProv" value="${k}"><span><b>${esc(p.nombre)}</b><small>${esc(p.etq)}</small></span>`;
-    $('eiLista').appendChild(l);
-  });
-  m.querySelectorAll('input').forEach(i => i.addEventListener('keydown', e => e.stopPropagation()));
-  $('eiLista').addEventListener('change', () => pintarElegirIA(false));
-  $('eiCerrar').onclick = () => cerrarModal('mElegirIA');
-  m.addEventListener('click', e => { if (e.target === m) cerrarModal('mElegirIA'); });
-  $('eiBuscar').onclick = async () => {
-    const t = eiTipo(); guardarCamposIA(t, true);
-    $('eiEstado').textContent = 'Buscando modelos…';
-    try {
-      const l = await listarModelosIA(t, { url:$('eiUrl').value.trim() });
-      $('eiModelos').innerHTML = l.map(x => `<option value="${esc(x)}"></option>`).join('');
-      if (l.length && !$('eiModelo').value) $('eiModelo').value = l[0];
-      $('eiEstado').textContent = l.length ? `Encontré ${l.length} modelo${l.length === 1 ? '' : 's'}. Elige uno en «Modelo».` : (t === 'ollama' ? 'Ollama no tiene modelos. En una terminal escribe: ollama pull <nombre-del-modelo>' : 'No encontré modelos.');
-      $('eiModelo').focus();
-    } catch (e) { $('eiEstado').textContent = 'No pude ver los modelos: ' + (e.message || e) + (PROVEEDORES_IA[t].local ? ' ¿Está abierto y permite este sitio?' : ''); }
-  };
-  $('eiProbar').onclick = async () => {
-    const t = eiTipo(), kc = t === 'gemini' ? IA_CLAVE : 'disenador_ia_clave_' + t;
-    const antesCfg = leerLS(IA_PROV), antesClave = leerLS(kc);          // si la prueba falla, se regresa a como estaba
-    if (!guardarCamposIA(t)) return;
-    $('eiEstado').textContent = 'Probando…'; $('eiProbar').disabled = true;
-    try { const r = await pedirIA('Hola', 'Contesta solo con la palabra: Listo'); $('eiEstado').textContent = '✓ Funciona. Respondió: «' + String(r).slice(0, 60) + '». Ya quedó como tu IA.'; refrescarIAVisibles(); }
-    catch (e) {
-      guardarLS(IA_PROV, antesCfg); guardarLS(kc, antesClave);
-      $('eiEstado').textContent = (e.message === 'SIN_IA' ? 'Falta llenar algún dato (clave, modelo o dirección).' : '✗ ' + e.message) + ' No se guardó.';
-    }
-    finally { $('eiProbar').disabled = false; $('eiQuitar').hidden = !PROVEEDORES_IA[t].clave || !claveProv(t); document.querySelectorAll('.eiOpcion').forEach(l => l.classList.toggle('activa', l.querySelector('input').value === (leerProv().tipo || 'auto'))); }
-  };
-  $('eiGuardar').onclick = () => { const t = eiTipo(); if (!guardarCamposIA(t)) return; toast('✓ Ahora la IA es: ' + PROVEEDORES_IA[t].nombre); cerrarModal('mElegirIA'); refrescarIAVisibles(); };
-  $('eiQuitar').onclick = () => { const t = eiTipo(); if (t === 'gemini') guardarLS(IA_CLAVE, ''); else guardarLS('disenador_ia_clave_' + t, ''); $('eiClave').value = ''; $('eiEstado').textContent = 'Clave quitada de este navegador.'; refrescarIAVisibles(); };
+  $('epCerrar').onclick = () => cerrarModal('mEstiloPost');
+  m.addEventListener('click', ev => { if (ev.target === m) cerrarModal('mEstiloPost'); });
 })();
-const eiTipo = () => (document.querySelector('[name="eiProv"]:checked') || {}).value || 'auto';
-function guardarCamposIA(t, sinValidar){
-  const p = PROVEEDORES_IA[t], cfg = { tipo:t };
-  const clave = limpiarClaveIA($('eiClave').value);
-  if (p.clave && clave){
-    if (!claveIAValida(clave)){ $('eiEstado').textContent = 'Esa clave parece incompleta. Cópiala otra vez.'; return false; }
-    if (t === 'gemini') guardarLS(IA_CLAVE, clave); else guardarLS('disenador_ia_clave_' + t, clave);
-    $('eiClave').value = ''; $('eiClave').placeholder = '•••••••• (guardada)'; $('eiQuitar').hidden = false;
-  }
-  if (p.local || p.urlLibre){
-    const u = $('eiUrl').value.trim();
-    if (u && !/^https?:\/\/[^\s]+$/i.test(u)){ $('eiEstado').textContent = 'La dirección debe empezar con http:// o https://'; return false; }
-    if (u) cfg.url = u;
-  }
-  if (t !== 'auto' && t !== 'gemini'){ const mo = $('eiModelo').value.trim(); if (mo) cfg.modelo = mo; }
-  if (t === 'gemini'){ const mo = $('eiModelo').value.trim(); guardarLS(IA_MODELO, mo); }
-  if (!sinValidar && p.clave === true && !claveProv(t)){ $('eiEstado').textContent = 'Pega tu clave de ' + p.nombre + '.'; $('eiClave').focus(); return false; }
-  guardarProv(cfg); return true;
-}
-function pintarElegirIA(desdeGuardado){
-  const cfg = leerProv();
-  if (desdeGuardado){ const r = document.querySelector(`[name="eiProv"][value="${PROVEEDORES_IA[cfg.tipo] ? cfg.tipo : 'auto'}"]`); if (r) r.checked = true; }
-  const t = eiTipo(), p = PROVEEDORES_IA[t], mismo = cfg.tipo === t;
-  $('eiAyuda').textContent = p.d;
-  $('eiFilaUrl').hidden = !(p.local || p.urlLibre);
-  $('eiUrl').value = mismo && cfg.url ? cfg.url : (p.url || ''); $('eiUrl').placeholder = p.urlLibre ? 'https://tu-servidor/v1' : (p.url || '');
-  $('eiFilaClave').hidden = !p.clave; $('eiClave').value = '';
-  $('eiClave').placeholder = claveProv(t) ? '•••••••• (guardada)' : (p.clave === 'opcional' ? 'Clave (si tu servicio la pide)' : 'Pega aquí tu clave');
-  $('eiLink').hidden = !p.link; if (p.link) $('eiLink').href = p.link;
-  $('eiFilaModelo').hidden = t === 'auto';
-  $('eiBuscar').hidden = !p.modelos;
-  $('eiModelo').value = t === 'gemini' ? leerLS(IA_MODELO) : (mismo && cfg.modelo) || p.modelo || '';
-  $('eiModelo').placeholder = t === 'gemini' ? 'Opcional: gemini-flash-latest' : 'Toca «Buscar modelos» o escríbelo';
-  $('eiModelos').innerHTML = '';
-  $('eiQuitar').hidden = !p.clave || !claveProv(t);
-  $('eiProbar').hidden = t === 'auto';
-  $('eiEstado').textContent = '';
-  document.querySelectorAll('.eiOpcion').forEach(l => l.classList.toggle('activa', l.querySelector('input').value === (cfg.tipo || 'auto')));
-}
-function abrirElegirIA(){ pintarElegirIA(true); abrirModal('mElegirIA'); setTimeout(() => { const r = document.querySelector('[name="eiProv"]:checked'); r && r.focus(); }, 40); }
-function nombreIAActual(){ const t = leerProv().tipo; return t && t !== 'auto' && PROVEEDORES_IA[t] ? PROVEEDORES_IA[t].nombre + (leerProv().modelo ? ' · ' + leerProv().modelo : '') : ''; }
-function refrescarIAVisibles(){
-  if ($('mAsistente') && $('mAsistente').classList.contains('abierto') && typeof estadoIA === 'function') estadoIA();
-  if ($('mDisenoIA') && $('mDisenoIA').classList.contains('abierto') && typeof revisarIADiseno === 'function') revisarIADiseno();
-}
-// el asistente de escritura dice qué IA está usando y trae el botón para cambiarla
-{ const antes = estadoIA;
-  estadoIA = async function(){
-    await antes.apply(this, arguments);
-    const n = nombreIAActual();
-    if (n && await iaDisponible()) $('iaEstado').textContent = '🟢 Usando ' + n + '.';
+{ const original = prDisenar;
+  prDisenar = async function(id){
+    const p = prPlanes.find(x => x.id === id); if (!p) return;
+    const [w, h] = medidaPost(p);
+    $('epNota').textContent = `${p.plataforma} · ${p.formato || 'Publicación'} · ${w} × ${h} px. Todo queda editable.`;
+    const lista = $('epLista'); lista.innerHTML = '';
+    Object.entries(ESTILOS_POST).forEach(([k, est]) => {
+      const t = est.tema(), b = document.createElement('button'); b.type = 'button'; b.className = 'epEstilo';
+      const fondo = t.degradado ? `linear-gradient(135deg,${t.degradado[0]},${t.degradado[1]})` : t.fondo;
+      b.innerHTML = `<span class="epMuestra" style="background:${fondo}"><b style="color:${t.titulo};font-family:'${t.fTit}'">Aa</b><i style="background:${t.acento}"></i></span><span><b>${esc(est.nombre)}</b><small>${esc(est.d)}</small></span>`;
+      b.onclick = () => {
+        cerrarModal('mEstiloPost'); cerrarModal('mPlanRedes');
+        if (typeof hayDisenoInicio === 'function' && hayDisenoInicio()){
+          const nom = ($('nombreDiseno').value || 'Mi diseño').trim();
+          if (!confirm(`Se va a armar «${p.tema}» en una hoja nueva.\n\nTu diseño «${nom}» se va a cambiar. Si lo quieres conservar, toca «Cancelar» y guárdalo primero.`)) return;
+        }
+        if (typeof disenoEnBlanco === 'function') disenoEnBlanco();
+        if (typeof cerrarInicio === 'function' && $('inicioApp') && !$('inicioApp').hidden) cerrarInicio();
+        crearPostDesdePlan(p, k);
+        if (['Idea', 'Borrador', 'Cambios solicitados'].includes(prEstadoNormal(p.estado))){ p.estado = 'En diseño'; p.actualizado = new Date().toISOString(); prGuardar(); }
+        toast('✓ Listo: tu publicación ya está armada. Toca cualquier texto para cambiarlo.');
+      };
+      lista.appendChild(b);
+    });
+    $('epPlantillas').onclick = () => { cerrarModal('mEstiloPost'); original(id); };
+    abrirModal('mEstiloPost');
   };
-  const cfgIA = $('iaConfig');
-  if (cfgIA){ const b = document.createElement('button'); b.type = 'button'; b.className = 'pb eiAbrir'; b.innerHTML = `${svgIcono('cerebro')} Elegir otra IA (Ollama, ChatGPT, Claude…)`; b.onclick = () => abrirElegirIA(); cfgIA.before(b); }
 }
-// en «Diseño con IA»: botón para elegir otra IA y aviso de cuál se usa
-(function(){
-  const sin = $('diSinIA');
-  if (sin){ const b = document.createElement('button'); b.type = 'button'; b.className = 'btnS eiAbrir'; b.innerHTML = `${svgIcono('cerebro')} Usar otra IA: Ollama, LM Studio, ChatGPT, Claude…`; b.onclick = () => abrirElegirIA(); sin.appendChild(b); }
-  const acc = document.querySelector('#mDisenoIA .acciones');
-  if (acc){ const b = document.createElement('button'); b.type = 'button'; b.className = 'btnS'; b.id = 'diElegirIA'; b.innerHTML = `${svgIcono('cerebro')} Mi IA`; b.title = 'Elegir qué IA usar'; b.onclick = () => abrirElegirIA(); acc.prepend(b); }
-  if (typeof revisarIADiseno === 'function'){
-    const antes = revisarIADiseno;
-    revisarIADiseno = async function(){ const r = await antes.apply(this, arguments); const n = nombreIAActual(); $('diElegirIA').title = n ? 'Usando ' + n : 'Elegir qué IA usar'; return r; };
-  }
-  const mp = $('maPrincipal');
-  if (mp){ const a = document.createElement('button'); a.className = 'tb'; a.type = 'button'; a.id = 'bElegirIA'; a.innerHTML = `${svgIcono('cerebro')} Elegir mi IA`; a.onclick = () => abrirElegirIA(); mp.appendChild(a); }
-})();
-window.__appLista = true;
-
+// Sencillo/Completo otra vez a la vista en la barra de arriba (en el celular se cambia desde Vista)
+(function(){ const b = $('bModo'), n = $('nombreDiseno'); if (b && n && b.parentElement && b.parentElement.id === 'maVista') n.after(b); })();
 </script>
