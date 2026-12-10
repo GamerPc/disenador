@@ -200,25 +200,72 @@ CATEGORIAS_FORMA.forEach(c => c.formas.forEach(([tipo, nombre, , d, op]) => { if
   };
 }
 
+const FORMAS_RECIENTES_KEY = 'disenador.formasRecientes.v1';
+function obtenerFormasRecientes(){
+  try {
+    const guardadas = JSON.parse(localStorage.getItem(FORMAS_RECIENTES_KEY) || '[]');
+    const permitidas = new Set(CATEGORIAS_FORMA.flatMap(c => c.formas.map(f => f[0])));
+    return Array.isArray(guardadas) ? guardadas.filter(t => permitidas.has(t)).slice(0, 5) : [];
+  } catch (_) { return []; }
+}
+function renderFormasRecientes(cont){
+  const fila = cont.querySelector('#fcRecientes'), lista = cont.querySelector('#fcListaRecientes');
+  if (!fila || !lista) return;
+  const recientes = obtenerFormasRecientes();
+  fila.hidden = !recientes.length;
+  lista.replaceChildren();
+  recientes.forEach(tipo => {
+    const forma = Array.from(cont.querySelectorAll('.forma[data-t]')).find(b => b.dataset.t === tipo);
+    if (!forma) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'fcReciente'; b.dataset.t = tipo;
+    const nombreForma = forma.querySelector('.fcNom')?.textContent || forma.title;
+    b.setAttribute('aria-label', `Agregar ${nombreForma}`);
+    const icono = document.createElement('span'); icono.className = 'fcRecIcon'; icono.append(forma.querySelector('svg').cloneNode(true));
+    const nombre = document.createElement('span'); nombre.textContent = nombreForma;
+    b.append(icono, nombre); lista.append(b);
+  });
+}
+function registrarFormaReciente(tipo){
+  const recientes = [tipo, ...obtenerFormasRecientes().filter(t => t !== tipo)].slice(0, 5);
+  try { localStorage.setItem(FORMAS_RECIENTES_KEY, JSON.stringify(recientes)); } catch (_) {}
+  const cont = $('formasCat'); if (cont) renderFormasRecientes(cont);
+}
+function usarFormaPanel(tipo){ registrarFormaReciente(tipo); agregarForma(tipo); }
 function armarPanelFormas(){
   const panel = $('tFormas'), viejo = panel && panel.querySelector('.grid');
   if (!viejo || $('formasCat')) return;
   const cont = document.createElement('div'); cont.id = 'formasCat';
+  const cantidadNubes = CATEGORIAS_FORMA.find(c => c.id === 'globos').formas.length;
+  const accesosNube = ['nube','nubeLluvia','globo'];
+  const tarjetaNubes = accesosNube.map(tipo => {
+    const f = CATEGORIAS_FORMA.flatMap(c => c.formas).find(x => x[0] === tipo);
+    const svg = f[4] && f[4].icono ? f[4].icono : `<path d="${f[3]}"${f[4] && f[4].evenodd ? ' fill-rule="evenodd"' : ''}/>`;
+    const nombre = tipo === 'nube' ? 'Nube' : tipo === 'nubeLluvia' ? 'Lluvia' : 'Globo';
+    return `<button type="button" class="fcAcceso" data-t="${tipo}" aria-label="Agregar ${f[1]}"><span class="fcAccesoIcon"><svg viewBox="0 0 100 100" aria-hidden="true">${svg}</svg></span><span>${nombre}</span></button>`;
+  }).join('');
   cont.innerHTML = `
+    <div class="fcIntro"><strong>¿Qué quieres agregar?</strong><span>Toca una figura para ponerla en tu diseño.</span></div>
     <div class="fcBuscar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
       <input type="search" id="buscarForma" placeholder="Busca: nube, globo, flecha…" aria-label="Buscar forma" autocomplete="off">
       <button type="button" id="fcLimpiar" aria-label="Borrar búsqueda" hidden>×</button></div>
+    <section class="fcNubes" aria-label="Accesos rápidos a nubes y globos">
+      <div class="fcNubesTitulo"><span class="fcNubeMarca" aria-hidden="true">☁</span><span><strong>Nubes y globos</strong><small>Figuras populares para empezar</small></span></div>
+      <div class="fcAccesos">${tarjetaNubes}</div>
+      <button type="button" class="fcVerNubes" data-c="globos">Ver las ${cantidadNubes} figuras <span aria-hidden="true">→</span></button>
+    </section>
+    <section class="fcRecientes" id="fcRecientes" aria-label="Formas usadas recientemente" hidden><h4>Usaste hace poco</h4><div class="fcListaRecientes" id="fcListaRecientes"></div></section>
     <div class="fcChips" role="tablist" aria-label="Categorías de formas">
-      <button type="button" class="fcChip activo" data-c="" role="tab" aria-selected="true">Todas</button>
-      ${CATEGORIAS_FORMA.map(c => `<button type="button" class="fcChip" data-c="${c.id}" role="tab" aria-selected="false">${c.n}</button>`).join('')}
+      <button type="button" class="fcChip" data-c="" role="tab" aria-selected="false">Todas</button>
+      ${CATEGORIAS_FORMA.map(c => `<button type="button" class="fcChip${c.id === 'basicas' ? ' activo' : ''}" data-c="${c.id}" role="tab" aria-selected="${c.id === 'basicas'}">${c.n}</button>`).join('')}
     </div>
     ${CATEGORIAS_FORMA.map(c => `<section class="fcSec" data-c="${c.id}"><h4>${c.n}</h4><div class="grid">${c.formas.map(([tipo, nombre, palabras, d, op]) =>
       `<button type="button" class="forma" data-t="${tipo}" data-n="${normForma(nombre + ' ' + palabras + ' ' + c.n)}" title="${nombre}" aria-label="${nombre}"><svg viewBox="0 0 100 100" aria-hidden="true">${op && op.icono ? op.icono : `<path d="${d}"${op && op.evenodd ? ' fill-rule="evenodd"' : ''}/>`}</svg><span class="fcNom">${nombre}</span></button>`).join('')}</div></section>`).join('')}
     <div class="fcVacio" id="fcVacio" hidden><p>No encontré esa forma.</p><button type="button" class="btnS" id="fcEnIconos">Buscarla en íconos</button></div>`;
   viejo.replaceWith(cont);
+  renderFormasRecientes(cont);
   cont.addEventListener('click', e => {
-    const b = e.target.closest('.forma[data-t]'); if (b) return agregarForma(b.dataset.t);
-    const ch = e.target.closest('.fcChip'); if (ch) { cont.querySelectorAll('.fcChip').forEach(x => { x.classList.toggle('activo', x === ch); x.setAttribute('aria-selected', x === ch); }); filtrarFormas(); }
+    const b = e.target.closest('.forma[data-t], .fcAcceso[data-t], .fcReciente[data-t]'); if (b) return usarFormaPanel(b.dataset.t);
+    const ch = e.target.closest('.fcChip, .fcVerNubes'); if (ch) { cont.querySelectorAll('.fcChip').forEach(x => { x.classList.toggle('activo', x.dataset.c === ch.dataset.c); x.setAttribute('aria-selected', x.dataset.c === ch.dataset.c); }); filtrarFormas(); if (ch.matches('.fcVerNubes')) requestAnimationFrame(() => cont.querySelector('.fcSec[data-c="globos"]')?.scrollIntoView({ behavior:'smooth', block:'start' })); }
   });
   const inp = $('buscarForma');
   inp.addEventListener('input', filtrarFormas);
@@ -229,6 +276,7 @@ function armarPanelFormas(){
     bi.value = inp.value; bi.dispatchEvent(new Event('input', { bubbles:true }));
     bi.scrollIntoView({ behavior:'smooth', block:'start' }); bi.focus();
   };
+  filtrarFormas();
 }
 function filtrarFormas(){
   const cont = $('formasCat'); if (!cont) return;
