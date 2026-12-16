@@ -1595,5 +1595,19 @@ html.claro #evDiapos .edCab{background:#fff}
 .evTelRele code{font-size:11.5px;word-break:break-all}
 .evTelRele textarea{width:100%;box-sizing:border-box;background:var(--fondo);color:var(--texto);border:1px solid var(--borde);border-radius:8px;padding:8px;font:12px ui-monospace,Consolas,monospace;resize:vertical}
 .evTelRele a{color:var(--neon);font-weight:600}
+/* v101: fondo detrás de la persona */
+.evFondoSec{border-top:1px solid var(--borde);margin-top:12px;padding-top:4px}
+.evFondoModos{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.evFondoModos button{flex:1 1 auto;min-height:36px;padding:6px 10px;border-radius:999px;border:1px solid var(--borde);background:var(--panel2);color:var(--texto);font:inherit;font-size:13px;cursor:pointer}
+.evFondoModos button.activo{background:linear-gradient(135deg,#7c3aed,#19c8ff);border-color:transparent;color:#fff;font-weight:700}
+.evFondoColores{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.evFondoColores button{width:30px;height:30px;border-radius:50%;border:2px solid var(--borde);cursor:pointer}
+.evFondoColores input[type=color]{width:36px;height:30px;border:0;background:none;padding:0}
+.evFondoImgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0}
+.evFondoImgs button{padding:0;border:2px solid var(--borde);border-radius:8px;overflow:hidden;aspect-ratio:16/10;background:#111;cursor:pointer}
+.evFondoImgs button.activo{border-color:var(--neon)}
+.evFondoImgs img{width:100%;height:100%;object-fit:cover;display:block}
+.evFondoSubir{grid-column:1/-1;text-align:center;cursor:pointer}
+.evFondoTodos{margin-top:6px;width:100%}
 
 </style>

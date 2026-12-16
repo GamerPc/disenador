@@ -159,6 +159,14 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v101: difuminar o quitar el fondo detrás de la persona (video y burbuja)
+- `83d-fondo-de-la-persona.js`, en ✎ Editar de un clip de video:
+  - **🧍 Fondo detrás de ti:** Original, **Difuminar** (con «Cuánto»), **Color** (6 colores o uno propio) o **Imagen** (una de «Mis archivos» o «⬆ Subir imagen»).
+  - **🧍 Fondo de tu burbuja:** las mismas opciones, más **«Solo yo»**: quita el fondo y el círculo, y quedas recortada sobre la diapositiva o la pantalla.
+  - «Usar este fondo en todos mis clips».
+- Usa MediaPipe Selfie Segmentation (Google, Apache-2.0) en el navegador: el video no se sube a ningún lado. La primera vez descarga unos 6 MB desde jsDelivr.
+- El recorte se calcula unas 15 veces por segundo y se reusa entre cuadros. Se ve en la vista previa y sale igual en el video exportado.
+
 ## v100: cámara del teléfono desde datos móviles u otra red (relé propio)
 - Los relés TURN gratuitos sin cuenta ya no funcionan: se revisó desde la red de la autora con todos los puertos, y el Open Relay estático y el clásico no dieron ningún candidato de relé. Se quitaron.
 - Nuevo apartado en el panel del teléfono: **«🌐 ¿Tu teléfono usa datos o está en otra red?»**:
