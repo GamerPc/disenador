@@ -1687,4 +1687,43 @@ html.claro .evCapaEtq{background:#f3f5f9}
 .evEncuadre input[type=range][disabled]{opacity:.4}
 .evCaraAviso:empty{display:none}
 
+/* ===== v0.5.0: más transiciones (vista previa de los mosaicos) ===== */
+[data-tr="deslizarAbajo"]{--trB:trDesAbj}
+[data-tr="empujarDer"]{--trA:trEmpD;--trB:trDesDer}
+[data-tr="empujarArriba"]{--trA:trEmpU;--trB:trDesArr}
+[data-tr="empujarAbajo"]{--trA:trEmpAbj;--trB:trDesAbj}
+[data-tr="barridoDer"]{--trB:trBarrD}
+[data-tr="barridoArriba"]{--trB:trBarrU}
+[data-tr="barridoAbajo"]{--trB:trBarrAbj}
+[data-tr="diagonal"]{--trB:trDiag}
+[data-tr="persianas"]{--trB:trPers}
+[data-tr="persianasV"]{--trB:trPersV}
+[data-tr="reloj"]{--trB:trReloj}
+[data-tr="rombo"]{--trB:trRombo}
+[data-tr="corazon"],[data-tr="estrella"],[data-tr="tinta"]{--trB:trCirc}
+[data-tr="puertas"]{--trA:trPuertas;--trB:trDetras}
+[data-tr="abrirVertical"]{--trA:trAbrirV;--trB:trDetras}
+[data-tr="pixelar"]{--trA:trBlurA;--trB:trBlurB}
+[data-tr="rebote"]{--trB:trRebote}
+[data-tr="zoomAdentro"]{--trA:trZoomA2;--trB:trZoomB2}
+@keyframes trDesAbj{0%,25%{opacity:1;transform:translateY(-100%)}75%,100%{opacity:1;transform:none}}
+@keyframes trEmpD{0%,25%{transform:none}75%,100%{transform:translateX(100%)}}
+@keyframes trEmpU{0%,25%{transform:none}75%,100%{transform:translateY(-100%)}}
+@keyframes trEmpAbj{0%,25%{transform:none}75%,100%{transform:translateY(100%)}}
+@keyframes trBarrD{0%,25%{opacity:1;clip-path:inset(0 0 0 100%)}75%,100%{opacity:1;clip-path:inset(0)}}
+@keyframes trBarrU{0%,25%{opacity:1;clip-path:inset(100% 0 0 0)}75%,100%{opacity:1;clip-path:inset(0)}}
+@keyframes trBarrAbj{0%,25%{opacity:1;clip-path:inset(0 0 100% 0)}75%,100%{opacity:1;clip-path:inset(0)}}
+@keyframes trDiag{0%,25%{opacity:1;clip-path:polygon(0 0,0 0,0 0)}75%,100%{opacity:1;clip-path:polygon(0 0,220% 0,0 220%)}}
+@keyframes trPers{0%,25%{opacity:1;clip-path:inset(0 0 100% 0)}75%,100%{opacity:1;clip-path:inset(0)}}
+@keyframes trPersV{0%,25%{opacity:1;clip-path:inset(0 100% 0 0)}75%,100%{opacity:1;clip-path:inset(0)}}
+@keyframes trReloj{0%,25%{opacity:1;clip-path:polygon(50% 50%,50% 0,50% 0)}50%{clip-path:polygon(50% 50%,50% 0,100% 0,100% 100%,50% 100%)}75%,100%{opacity:1;clip-path:polygon(50% 50%,50% 0,100% 0,100% 100%,0 100%,0 0,50% 0)}}
+@keyframes trRombo{0%,25%{opacity:1;clip-path:polygon(50% 50%,50% 50%,50% 50%,50% 50%)}75%,100%{opacity:1;clip-path:polygon(50% -60%,160% 50%,50% 160%,-60% 50%)}}
+@keyframes trPuertas{0%,25%{clip-path:inset(0 0 0 0)}75%,100%{clip-path:inset(0 50% 0 50%)}}
+@keyframes trAbrirV{0%,25%{clip-path:inset(0 0 0 0)}75%,100%{clip-path:inset(50% 0 50% 0)}}
+@keyframes trDetras{0%,100%{opacity:1}}
+@keyframes trRebote{0%,25%{opacity:1;transform:translateY(-100%)}55%{transform:none}63%{transform:translateY(-18%)}71%,100%{opacity:1;transform:none}}
+@keyframes trZoomA2{0%,25%{transform:none;opacity:1}75%,100%{transform:scale(.7);opacity:0}}
+@keyframes trZoomB2{0%,25%{transform:scale(1.5);opacity:0}75%,100%{transform:none;opacity:1}}
+[data-tr="puertas"] .trA,[data-tr="abrirVertical"] .trA{z-index:2}
+
 </style>

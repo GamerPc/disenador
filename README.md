@@ -159,6 +159,13 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v0.5.0: transiciones entre capas y 20 transiciones nuevas
+
+- Entre dos capas pegadas en la misma línea (por ejemplo, después de «✂ Dividir») sale el rombo ◇ en la línea de tiempo: tocarlo abre Transiciones para esas capas. La transición se hace dentro del espacio que ocupan las capas.
+- 20 transiciones nuevas (33 en total), para la pista de Video y para capas: Deslizar ↓, Empujar → ↑ ↓, Barrido ← ↑ ↓, Barrido diagonal, Persianas, Persianas verticales, Reloj, Rombo, Corazón, Estrella, Mancha de tinta, Puertas, Abrir arriba y abajo, Pixelar, Rebote y Zoom hacia adentro.
+- «Usar en todos los cortes» y «Quitar todas» también cuentan los cortes entre capas.
+- «Aparecer y desaparecer suave» ya no parpadea en el corte entre dos capas pegadas.
+
 ## v0.4.1: «Dividir» y la papelera funcionan con capas
 
 - El botón «✂ Dividir» y la papelera de arriba quedaban conectados a la versión original (solo la pista de Video): con una capa elegida no hacían nada. Ahora dividen y quitan capas.

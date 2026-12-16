@@ -1972,13 +1972,52 @@ html.claro .evCapaEtq{background:#f3f5f9}
 .evEncuadre input[type=range][disabled]{opacity:.4}
 .evCaraAviso:empty{display:none}
 
+/* ===== v0.5.0: más transiciones (vista previa de los mosaicos) ===== */
+[data-tr="deslizarAbajo"]{--trB:trDesAbj}
+[data-tr="empujarDer"]{--trA:trEmpD;--trB:trDesDer}
+[data-tr="empujarArriba"]{--trA:trEmpU;--trB:trDesArr}
+[data-tr="empujarAbajo"]{--trA:trEmpAbj;--trB:trDesAbj}
+[data-tr="barridoDer"]{--trB:trBarrD}
+[data-tr="barridoArriba"]{--trB:trBarrU}
+[data-tr="barridoAbajo"]{--trB:trBarrAbj}
+[data-tr="diagonal"]{--trB:trDiag}
+[data-tr="persianas"]{--trB:trPers}
+[data-tr="persianasV"]{--trB:trPersV}
+[data-tr="reloj"]{--trB:trReloj}
+[data-tr="rombo"]{--trB:trRombo}
+[data-tr="corazon"],[data-tr="estrella"],[data-tr="tinta"]{--trB:trCirc}
+[data-tr="puertas"]{--trA:trPuertas;--trB:trDetras}
+[data-tr="abrirVertical"]{--trA:trAbrirV;--trB:trDetras}
+[data-tr="pixelar"]{--trA:trBlurA;--trB:trBlurB}
+[data-tr="rebote"]{--trB:trRebote}
+[data-tr="zoomAdentro"]{--trA:trZoomA2;--trB:trZoomB2}
+@keyframes trDesAbj{0%,25%{opacity:1;transform:translateY(-100%)}75%,100%{opacity:1;transform:none}}
+@keyframes trEmpD{0%,25%{transform:none}75%,100%{transform:translateX(100%)}}
+@keyframes trEmpU{0%,25%{transform:none}75%,100%{transform:translateY(-100%)}}
+@keyframes trEmpAbj{0%,25%{transform:none}75%,100%{transform:translateY(100%)}}
+@keyframes trBarrD{0%,25%{opacity:1;clip-path:inset(0 0 0 100%)}75%,100%{opacity:1;clip-path:inset(0)}}
+@keyframes trBarrU{0%,25%{opacity:1;clip-path:inset(100% 0 0 0)}75%,100%{opacity:1;clip-path:inset(0)}}
+@keyframes trBarrAbj{0%,25%{opacity:1;clip-path:inset(0 0 100% 0)}75%,100%{opacity:1;clip-path:inset(0)}}
+@keyframes trDiag{0%,25%{opacity:1;clip-path:polygon(0 0,0 0,0 0)}75%,100%{opacity:1;clip-path:polygon(0 0,220% 0,0 220%)}}
+@keyframes trPers{0%,25%{opacity:1;clip-path:inset(0 0 100% 0)}75%,100%{opacity:1;clip-path:inset(0)}}
+@keyframes trPersV{0%,25%{opacity:1;clip-path:inset(0 100% 0 0)}75%,100%{opacity:1;clip-path:inset(0)}}
+@keyframes trReloj{0%,25%{opacity:1;clip-path:polygon(50% 50%,50% 0,50% 0)}50%{clip-path:polygon(50% 50%,50% 0,100% 0,100% 100%,50% 100%)}75%,100%{opacity:1;clip-path:polygon(50% 50%,50% 0,100% 0,100% 100%,0 100%,0 0,50% 0)}}
+@keyframes trRombo{0%,25%{opacity:1;clip-path:polygon(50% 50%,50% 50%,50% 50%,50% 50%)}75%,100%{opacity:1;clip-path:polygon(50% -60%,160% 50%,50% 160%,-60% 50%)}}
+@keyframes trPuertas{0%,25%{clip-path:inset(0 0 0 0)}75%,100%{clip-path:inset(0 50% 0 50%)}}
+@keyframes trAbrirV{0%,25%{clip-path:inset(0 0 0 0)}75%,100%{clip-path:inset(50% 0 50% 0)}}
+@keyframes trDetras{0%,100%{opacity:1}}
+@keyframes trRebote{0%,25%{opacity:1;transform:translateY(-100%)}55%{transform:none}63%{transform:translateY(-18%)}71%,100%{opacity:1;transform:none}}
+@keyframes trZoomA2{0%,25%{transform:none;opacity:1}75%,100%{transform:scale(.7);opacity:0}}
+@keyframes trZoomB2{0%,25%{transform:scale(1.5);opacity:0}75%,100%{transform:none;opacity:1}}
+[data-tr="puertas"] .trA,[data-tr="abrirVertical"] .trA{z-index:2}
+
 </style>
 </head>
 <body>
 
 <!-- ====== BARRA SUPERIOR ====== -->
 <div id="barra">
-  <div class="logo"><img class="logoImg" src="data:image/png;base64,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" alt=""><span class="logoTxt">Diseñador<small class="logoMarca">APIK-DESING</small></span><small class="ver">v0.4.1</small></div>
+  <div class="logo"><img class="logoImg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABQCAMAAAC5zwKfAAAAwFBMVEUHLGYDIRUAf/8TfsAFGR0EHyQAAP8k0tgACREAAAAAEhQD6/cG9v0Gtf0EqvoI2PQHx/sQaHAHJi4Ux9EFGCgLOFAMRk8AAAAOV3IUusgRh48Upq8AAQIQdq4KNTkMR24NVloPZpURiMgSk5kBAQIOWooAAQMAAgQSldMU09sReoUUs7oUmagJKUYShbEOm+QA//8QdnwTps8FFxYQbKMAAAAAOTcAJiYMPWQAVVUAf38CDSAAADIEEg4DFRQGIyT60TZkAAAAQHRSTlMFGwL/vNgB//4A/v7+/v7+/v7+/v7+/mz+/v7+Tv7+//3+/v4s/6/M/v7//v7+//0B//4p/5cLC/8EAv8FFNrEvWmOFQAAB8JJREFUeNqdmQd34jgQgLk+yEW23AtgSgyYkoT03b27//+vbsayjFxS9vTevsUYf56u0WQy/XjlURRBu/Ai/+SByQf3HvJtCSCCwr1PcVVuEQoG5TZ/+F/AzRPA3F17hmFel+Ed3YDB0+Zngc/RFuZpUrM0oLz20hC20ctPABHH4oOhANzzksMh8fZG+4LEZdvo+avADTDXkw/yQ+qGwmcMgDF/HrrrWmr8t68EbL4EnJRQSNz+WAjoLzZ3M17f5i6Uz58D863I6PfGwSUa6y+Cinv5xiTc5p8BI3A54bKQjdAYNNDGJsY9RB8CH0q2ph96hUZTunblZPRiwzyI8uF94C8gEnpvxUCDMTHHJViXioof6d37AB7eAz7AfI8/SeZXnCjSA4WLYey9rOqaAaCgnxtFhzjReQFHJY5XQxXkT315x5BptphLQ7o6caLLhzyjaoSQrjSNzpIh3fyApfiGjIixRrwCS4Fpi29rxIu9Pk0xk9pjZG7SZk3EsBwCI5YYHN/ViJeN0hpkNkfr4gtTAhORz6M+MIcj8kg+fD0EnnlVsq0MMrnpS8Ml8x2g1py0TljeBT5vY+RVUNsHQm5wSTO8LHVxpdm+wZnNDfw/BGnLA16tt7/80IGlcDg/ygAmZ3NOxMydq7AGEd7rVq2lapwtKHqKUpcQFeY8EVA/7iecePwYdEKZwijRkWkbriFe7UU+aYF3EHPHCWsegzNHafklGOQyMM/YS1MSsGrvQ2oS/64Foocdfm4UDh1aLkA3lenW0azEoXWXC9qb8CXS0wR82S4dxxLqKeItoCkttK+kGXom9ME1D/jd0RwAGRQoYrZtgN8i33acuJEjUDzpQnHkhtpJDC7oy0RGjg5kQHE7j36VEkLsOBe/EXDmWAhvSgveMbj0OFHrsKdI7kso/bKG6R0BN7CzLCWgf7Gcc2s0l8slCWsp9BiQRDS52JCEb0+BZdm+0tiyrFMjYK0+wSTRYx8ByYru0xsC/4alZc2UK2PtM+wQeEzPFylh2OS5AlbQDSnKRZIwJ40DxVjSZ6akdc71RiWqhOP2cQ26bmBfv57n08ndFrXcKY1hZt1ePzuVdA2AaxzbuHTHgeQWd3s3mZY3lvXYarmyzleNd9Akz9xxxGdA0jkrp5MchbIWLeQ3a9l+DtQ2zy7KgO8Dybamx/JJ5O8sW2gS3gx6BagMzQHvAt06tif5ybZW39unHwdAKo8XNgLMesA5fhejhIGtBQrc6BdNrFvOCdgQeOgBsSyaVTSBhaWZDa9WfeDZiYF9AYhJjsk0QZnshSaObYuuwrEzU6XiQ5Xr7MsQuOwA0eeLjnwni+rGGPDQB6KbEwTOLDvQAEFXZ4yBADptzfsS0sY/BGLgvGpXS6c1sJYSNdDr7xAVBeIQGGiJCK9a4vSBe7/nlftxIHppqblI1rJe0jbAcQkf+0A4t+V21lFfqfAeMJVO6XmZ5FL5F1uroFmhWkV4/x5wTRWxH4eKSDIGtm1balHxVpvBO0CMwyNMom6mtMRHjBi7WYrYQZpcwCBTUlkcBukL3x+tM3rrQ6ARwCCXXSpft9bKH5o+trWlK81b4LwLDHCnDVFCjGSMjcESV/Np8ul9Z19ClzZS7JjKx6FXZKWNr+sGL9xmVXxcQnJySZvUwtb2lJHoHlTwUWC9p6S0SeVoxF3fiMGIXdWjQike9hPIDHNqRYbJRxFzGpOtbsB9rzFit+5SrWG00b88LSy7Fziz4ValyZg09auAvsZPL3Wz5N/at50yjW/Y3fifAnUJIaYuvm6W/pxS/6FLdKpD73Z5GlGZkcojEuJRgFqbO9lwIuHW1yNGRrM9C4Yiwjwx3mlh4+iu6bG36JariMtrytmz1z4v5ubgGCAF9P6ZvqmmnURUVgw6OWevFr62BbLK4G4TNqoBbfYZ022b9umvVGUbR39fWXY3jWv/SPOJi5kIpmwoTz50uqG6cIBv3xTwGYPbbvIvRqF2iNGR9lLUfVjoGGldptrIBrb+C+/RATLMv+lHM4yU2i/+LaaIf1r8ZneR5J8l5zGB1UnV9Ao8W+EBLKbDXjn9cQU+/01+oZ5poZrZ02OLlNXmfDYudX3BzUg7quKReY7nfu/fBtUeb1FpqhGza3d8mkmkKmD8LPdNte3VxLQ+OaP2+eAAjt7F8F7pVeZ0tlpgfTSSMefvlc4mneAOrYd14A80Iz58c2t3ysICu1Gp8iUYNiMGDQvo/J2W05fBzGFD+x8J1CkU/lLyznqbIE8WNLKRvAw2byNjlk2TIzvWLY146iA7sC7RJPfKwVHGNuODICnjsHItd4OzM8ReRoHp9XndUdUGyI6rYLBNdzpONVUDdk+H0nV3jNgdpm3K11sUcukPGvfB5A9tUQ+B7svNx+M+Qbm8W3xQsJupWErieWH0+UDyhjyzWnzAo5EkTULM47/59OXTGWxJKUJFRowB6UOY1kM2ryi/MoO9Q9+8rij47HN8YoOOIqzkNNq7R+/efWVKjF9F28VZptxu5oaB8GkJERZV5snplef+gdZ7+/qkPdoGy0vd0eCyEloeV6MwnhX/RP9jdO8Hy52ltXDN8H5diJ8f3ZMpp5t8W4pweT5eEo9Wkh2rYv77Nt9MR4z3hb9WXP/8wdCAAj38hT9//AeaYVQBgkwsDAAAAABJRU5ErkJggg==" alt=""><span class="logoTxt">Diseñador<small class="logoMarca">APIK-DESING</small></span><small class="ver">v0.5.0</small></div>
   <input class="nombre" id="nombreDiseno" value="Mi diseño" title="Nombre del diseño">
   <span id="estadoGuardado" title="Estado del guardado en Drive">No guardado en Drive</span>
   <button class="tb" onclick="nuevoDiseno()">Nuevo</button>
@@ -16982,34 +17021,92 @@ const capaSel = () => EV.sel && EV.sel.tipo === 'capa' ? capasEV().find(k => k.i
 const capaActivaEV = (k, t) => t >= k.inicio && t < k.inicio + k.dur;
 
 /* ---------- dibujo (lo llama dibujarCuadroEV antes de los textos) ---------- */
+// capas pegadas en la misma línea (una termina justo donde empieza la otra)
+const pegadaAntesEV = k => capasEV().find(o => o !== k && o.linea === k.linea && Math.abs(o.inicio + o.dur - k.inicio) < 0.05) || null;
+const pegadaDespuesEV = k => capasEV().find(o => o !== k && o.linea === k.linea && Math.abs(k.inicio + k.dur - o.inicio) < 0.05) || null;
+const transCapaActivaEV = k => !!(k && k.trans && k.trans.tipo && k.trans.tipo !== 'ninguna' && pegadaAntesEV(k));
+const durTransCapaEV = (p, k) => Math.max(0.1, Math.min((k.trans && k.trans.dur) || 0.6, p.dur, k.dur));
+
+// dibuja una capa; «fuente» (opcional) reemplaza al video en vivo por una foto fija (para transiciones)
+function dibujarUnaCapaEV(x, k, t, W0, H0, fuente){
+  const m = EV.medios[k.blob];
+  if (!m){ cargarMedioEV(k.blob).then(() => { if (!EV.play) cuadroEV(); }).catch(() => {}); return null; }
+  if (!m.el || !m.w || !m.h) return null;
+  // el tamaño del recuadro sale del recorte elegido; el archivo se acomoda «llenando» el recuadro (como la burbuja de la cámara)
+  const dw = k.ancho * W0, dh = dw * proporcionRecorteEV(k.recorte, m), cx = k.x * W0, cy = k.y * H0, x0 = cx - dw / 2, y0 = cy - dh / 2;
+  const local = Math.max(0, Math.min(k.dur, t - k.inicio));
+  let a = k.opac ?? 1;
+  // aparecer y desaparecer suave, pero no en los cortes entre capas pegadas (ahí se vería un parpadeo)
+  if (k.fundido){ if (!pegadaAntesEV(k)) a *= Math.max(0, Math.min(1, local / 0.4)); if (!pegadaDespuesEV(k)) a *= Math.max(0, Math.min(1, (k.dur - local) / 0.4)); }
+  x.save(); x.globalAlpha = a;
+  const camino = () => caminoFormaEV(x, k.forma || 'normal', cx, cy, dw, dh);
+  if (k.sombra){ x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = Math.min(W0, H0) * 0.03; x.shadowOffsetY = Math.min(W0, H0) * 0.008; camino(); x.fillStyle = '#000'; x.fill(); x.restore(); }
+  x.save(); camino(); x.clip();
+  const e = typeof encuadreCapaEV === 'function' ? encuadreCapaEV(k, m, dw, dh, local) : (() => { const z = Math.max(dw / m.w, dh / m.h) * (k.zoom || 1); return { iw:m.w * z, ih:m.h * z, ox:0, oy:0 }; })();
+  try { x.drawImage((fuente && fuente.el) || m.el, cx - e.iw / 2 + e.ox, cy - e.ih / 2 + e.oy, e.iw, e.ih); } catch (er) {}
+  x.restore();
+  if (k.borde){ camino(); x.lineJoin = 'round'; x.lineWidth = Math.max(3, Math.min(dw, dh) * (k.grosor || 0.025)); x.strokeStyle = k.colorBorde || '#ffffff'; x.stroke(); }
+  x.restore();
+  return { x0, y0, dw, dh };
+}
+function marcarCajaCapaEV(x, k, b, W0, H0){
+  EV.cajasCapa.push({ id:k.id, x0:b.x0, y0:b.y0, x1:b.x0 + b.dw, y1:b.y0 + b.dh });
+  if (!EV.exportando && EV.sel && EV.sel.tipo === 'capa' && EV.sel.id === k.id){
+    const g = Math.max(10, Math.min(W0, H0) * 0.018), { x0, y0, dw, dh } = b;
+    x.save(); x.setLineDash([g * 0.8, g * 0.5]); x.lineWidth = Math.max(2, g * 0.18); x.strokeStyle = '#22d3ee'; x.strokeRect(x0, y0, dw, dh);
+    x.setLineDash([]); x.fillStyle = '#fff'; x.fillRect(x0 + dw - g, y0 + dh - g, g * 2, g * 2); x.strokeRect(x0 + dw - g, y0 + dh - g, g * 2, g * 2); x.restore();
+  }
+}
+const lienzosCapaTr = [];
+function lienzoCapaTr(i, w, h){
+  let c = lienzosCapaTr[i]; if (!c) c = lienzosCapaTr[i] = document.createElement('canvas');
+  if (c.width !== w || c.height !== h){ c.width = w; c.height = h; }
+  const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.filter = 'none'; x.clearRect(0, 0, w, h);
+  return c;
+}
+// el rectángulo que ocupa una capa (con un margen para borde y sombra)
+function rectCapaEV(k, W0, H0){
+  const m = EV.medios[k.blob]; if (!m || !m.w) return null;
+  const dw = k.ancho * W0, dh = dw * proporcionRecorteEV(k.recorte, m), mg = Math.min(W0, H0) * 0.04;
+  return [k.x * W0 - dw / 2 - mg, k.y * H0 - dh / 2 - mg, k.x * W0 + dw / 2 + mg, k.y * H0 + dh / 2 + mg];
+}
+// transición entre dos capas pegadas: se dibujan aparte y se mezclan como las de la pista de Video,
+// pero solo dentro del espacio que ocupan (así un círculo en la esquina hace su transición ahí mismo)
+function dibujarTransCapaEV(x, p, k, prog, t, W0, H0, principal){
+  const antes = t < k.inicio;
+  const ra = rectCapaEV(p, W0, H0), rb = rectCapaEV(k, W0, H0); if (!ra || !rb) return;
+  const bx = Math.max(0, Math.floor(Math.min(ra[0], rb[0]))), by = Math.max(0, Math.floor(Math.min(ra[1], rb[1])));
+  const bw = Math.max(2, Math.min(W0, Math.ceil(Math.max(ra[2], rb[2]))) - bx), bh = Math.max(2, Math.min(H0, Math.ceil(Math.max(ra[3], rb[3]))) - by);
+  const finP = (p.ini || 0) + p.dur, iniK = k.ini || 0;
+  const A = lienzoCapaTr(0, bw, bh), B = lienzoCapaTr(1, bw, bh);
+  const xa = A.getContext('2d'), xb = B.getContext('2d');
+  xa.translate(-bx, -by); xb.translate(-bx, -by);
+  // el lado que no está «en vivo» usa una foto fija del video (la última de la primera, la primera de la segunda)
+  const fa = (EV.medios[p.blob] || {}).tipo === 'video' ? fuenteEV(p.blob, finP, antes) : null;
+  const fb = (EV.medios[k.blob] || {}).tipo === 'video' ? fuenteEV(k.blob, iniK, !antes) : null;
+  const ba = dibujarUnaCapaEV(xa, p, Math.min(t, k.inicio - 0.001), W0, H0, fa);
+  const bb = dibujarUnaCapaEV(xb, k, Math.max(t, k.inicio), W0, H0, fb);
+  x.save(); x.translate(bx, by); x.beginPath(); x.rect(0, 0, bw, bh); x.clip();
+  EV.trCapaEnCurso = true;
+  try { componerTransEV(x, k.trans.tipo, Math.max(0, Math.min(1, prog)), A, B, bw, bh); } finally { EV.trCapaEnCurso = false; }
+  x.restore();
+  if (principal){ if (antes && ba) marcarCajaCapaEV(x, p, ba, W0, H0); if (!antes && bb) marcarCajaCapaEV(x, k, bb, W0, H0); }
+}
 function dibujarCapasEV(x, t, W0, H0, principal){
   if (principal) EV.cajasCapa = [];
-  const lista = capasEV().filter(k => capaActivaEV(k, t)).sort((a, b) => a.linea - b.linea);
-  for (const k of lista){
-    const m = EV.medios[k.blob];
-    if (!m){ cargarMedioEV(k.blob).then(() => { if (!EV.play) cuadroEV(); }).catch(() => {}); continue; }
-    if (!m.el || !m.w || !m.h) continue;
-    // el tamaño del recuadro sale del recorte elegido; el archivo se acomoda «llenando» el recuadro (como la burbuja de la cámara)
-    const dw = k.ancho * W0, dh = dw * proporcionRecorteEV(k.recorte, m), cx = k.x * W0, cy = k.y * H0, x0 = cx - dw / 2, y0 = cy - dh / 2, local = t - k.inicio;
-    let a = k.opac ?? 1;
-    if (k.fundido) a *= Math.max(0, Math.min(1, local / 0.4, (k.dur - local) / 0.4));
-    x.save(); x.globalAlpha = a;
-    const camino = () => caminoFormaEV(x, k.forma || 'normal', cx, cy, dw, dh);
-    if (k.sombra){ x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = Math.min(W0, H0) * 0.03; x.shadowOffsetY = Math.min(W0, H0) * 0.008; camino(); x.fillStyle = '#000'; x.fill(); x.restore(); }
-    x.save(); camino(); x.clip();
-    const e = typeof encuadreCapaEV === 'function' ? encuadreCapaEV(k, m, dw, dh, local) : (() => { const z = Math.max(dw / m.w, dh / m.h) * (k.zoom || 1); return { iw:m.w * z, ih:m.h * z, ox:0, oy:0 }; })();
-    try { x.drawImage(m.el, cx - e.iw / 2 + e.ox, cy - e.ih / 2 + e.oy, e.iw, e.ih); } catch (er) {}
-    x.restore();
-    if (k.borde){ camino(); x.lineJoin = 'round'; x.lineWidth = Math.max(3, Math.min(dw, dh) * (k.grosor || 0.025)); x.strokeStyle = k.colorBorde || '#ffffff'; x.stroke(); }
-    x.restore();
-    if (principal){
-      EV.cajasCapa.push({ id:k.id, x0, y0, x1:x0 + dw, y1:y0 + dh });
-      if (!EV.exportando && EV.sel && EV.sel.tipo === 'capa' && EV.sel.id === k.id){
-        const g = Math.max(10, Math.min(W0, H0) * 0.018);
-        x.save(); x.setLineDash([g * 0.8, g * 0.5]); x.lineWidth = Math.max(2, g * 0.18); x.strokeStyle = '#22d3ee'; x.strokeRect(x0, y0, dw, dh);
-        x.setLineDash([]); x.fillStyle = '#fff'; x.fillRect(x0 + dw - g, y0 + dh - g, g * 2, g * 2); x.strokeRect(x0 + dw - g, y0 + dh - g, g * 2, g * 2); x.restore();
-      }
-    }
+  // transiciones en curso: pares pegados (p → k) con t dentro de [corte − d/2, corte + d/2]
+  const trans = [];
+  for (const k of capasEV()){
+    if (!transCapaActivaEV(k)) continue;
+    const p = pegadaAntesEV(k), d = durTransCapaEV(p, k);
+    if (t >= k.inicio - d / 2 && t < k.inicio + d / 2) trans.push({ p, k, prog:(t - (k.inicio - d / 2)) / d });
+  }
+  const ocultas = new Set(trans.flatMap(v => [v.p.id, v.k.id]));
+  const items = [...capasEV().filter(k => capaActivaEV(k, t) && !ocultas.has(k.id)).map(k => ({ linea:k.linea, k })), ...trans.map(v => ({ linea:v.k.linea, tr:v }))]
+    .sort((a, b) => a.linea - b.linea);
+  for (const it of items){
+    if (it.k){ const b = dibujarUnaCapaEV(x, it.k, t, W0, H0); if (b && principal) marcarCajaCapaEV(x, it.k, b, W0, H0); }
+    else dibujarTransCapaEV(x, it.tr.p, it.tr.k, it.tr.prog, t, W0, H0, principal);
   }
 }
 
@@ -17808,6 +17905,157 @@ const capasMarcadasEV = () => EV.sel && EV.sel.tipo === 'capa' && EV.selCapas &&
     if (!nuevas.length) return toast('Pon la línea roja dentro de las capas para dividirlas');
     EV.selCapas = new Set(nuevas); EV.sel = { tipo:'capa', id:nuevas[0] };
     guardarProyectoEV(); pintarTodoEV(); toast('✂ ' + nuevas.length + ' capa' + (nuevas.length === 1 ? '' : 's') + ' dividida' + (nuevas.length === 1 ? '' : 's'));
+  };
+}
+/* =====================================================================
+   MÁS TRANSICIONES, Y TRANSICIONES ENTRE CAPAS
+   - 19 transiciones nuevas (empujar en 4 direcciones, barridos, diagonal,
+     persianas, reloj, rombo, corazón, estrella, tinta, puertas, pixelar,
+     rebote, zoom hacia adentro…). Sirven en la pista de Video y en capas.
+   - Entre dos capas pegadas en la misma línea (por ejemplo, después de
+     «✂ Dividir») sale el rombo ◇ en la línea de tiempo para ponerles una
+     transición. Se hace dentro del espacio que ocupan las capas.
+   ===================================================================== */
+Object.assign(TRANS_EV, {
+  deslizarAbajo:'Deslizar ↓', empujarDer:'Empujar →', empujarArriba:'Empujar ↑', empujarAbajo:'Empujar ↓',
+  barridoDer:'Barrido ←', barridoArriba:'Barrido ↑', barridoAbajo:'Barrido ↓', diagonal:'Barrido diagonal',
+  persianas:'Persianas', persianasV:'Persianas verticales', reloj:'Reloj', rombo:'Rombo', corazon:'Corazón',
+  estrella:'Estrella', tinta:'Mancha de tinta', puertas:'Puertas', abrirVertical:'Abrir arriba y abajo',
+  pixelar:'Pixelar', rebote:'Rebote', zoomAdentro:'Zoom hacia adentro'
+});
+const rebotarEV = p => { const n = 7.5625, d = 2.75; if (p < 1 / d) return n * p * p; if (p < 2 / d) return n * (p -= 1.5 / d) * p + 0.75; if (p < 2.5 / d) return n * (p -= 2.25 / d) * p + 0.9375; return n * (p -= 2.625 / d) * p + 0.984375; };
+let lienzoPixEV = null;
+{ const antes = componerTransEV;
+  componerTransEV = function(x, tipo, p, A, B, W, H){
+    const e = suaveEV(p);
+    const dib = (c, dx = 0, dy = 0) => x.drawImage(c, dx, dy);
+    const escalado = (c, k, alfa, giro = 0) => { x.save(); x.globalAlpha = alfa; x.translate(W / 2, H / 2); if (giro) x.rotate(giro); x.scale(k, k); x.drawImage(c, -W / 2, -H / 2); x.restore(); };
+    const revelar = camino => { dib(A); x.save(); x.beginPath(); camino(); x.clip(); dib(B); x.restore(); };
+    // en capas, «pasar por negro/blanco» no pinta todo el rectángulo: se desvanece una y aparece la otra
+    if (EV.trCapaEnCurso && (tipo === 'negro' || tipo === 'blanco')){ x.save(); if (p < 0.5){ x.globalAlpha = 1 - suaveEV(p * 2); dib(A); } else { x.globalAlpha = suaveEV(p * 2 - 1); dib(B); } x.restore(); return; }
+    x.save();
+    switch (tipo){
+      case 'deslizarAbajo': dib(A); dib(B, 0, -(1 - e) * H); break;
+      case 'empujarDer': dib(A, e * W, 0); dib(B, -(1 - e) * W, 0); break;
+      case 'empujarArriba': dib(A, 0, -e * H); dib(B, 0, (1 - e) * H); break;
+      case 'empujarAbajo': dib(A, 0, e * H); dib(B, 0, -(1 - e) * H); break;
+      case 'barridoDer': revelar(() => x.rect(W * (1 - e), 0, W * e + 1, H)); break;
+      case 'barridoArriba': revelar(() => x.rect(0, H * (1 - e), W, H * e + 1)); break;
+      case 'barridoAbajo': revelar(() => x.rect(0, 0, W, H * e)); break;
+      case 'diagonal': { const s = e * (W + H); revelar(() => { x.moveTo(0, 0); x.lineTo(s, 0); x.lineTo(0, s); x.closePath(); }); break; }
+      case 'persianas': { const n = 8, h = H / n; revelar(() => { for (let i = 0; i < n; i++) x.rect(0, i * h, W, h * e + 0.5); }); break; }
+      case 'persianasV': { const n = 10, w = W / n; revelar(() => { for (let i = 0; i < n; i++) x.rect(i * w, 0, w * e + 0.5, H); }); break; }
+      case 'reloj': { const R = Math.hypot(W, H); revelar(() => { x.moveTo(W / 2, H / 2); x.arc(W / 2, H / 2, R, -Math.PI / 2, -Math.PI / 2 + Math.max(0.001, e) * Math.PI * 2); x.closePath(); }); break; }
+      case 'rombo': { const s = e * (W + H) * 0.55; revelar(() => { x.moveTo(W / 2, H / 2 - s); x.lineTo(W / 2 + s, H / 2); x.lineTo(W / 2, H / 2 + s); x.lineTo(W / 2 - s, H / 2); x.closePath(); }); break; }
+      case 'corazon': case 'estrella': case 'tinta': {
+        const s = Math.max(1, e * Math.max(W, H) * (tipo === 'estrella' ? 2.8 : 2.3));
+        dib(A); x.save(); caminoFormaEV(x, tipo === 'tinta' ? 'mancha' : tipo, W / 2, H / 2, s, s); x.clip(); dib(B); x.restore(); break;
+      }
+      case 'puertas': dib(B); x.save(); x.beginPath(); x.rect(0, 0, W / 2, H); x.clip(); dib(A, -e * W / 2, 0); x.restore(); x.save(); x.beginPath(); x.rect(W / 2, 0, W / 2, H); x.clip(); dib(A, e * W / 2, 0); x.restore(); break;
+      case 'abrirVertical': dib(B); x.save(); x.beginPath(); x.rect(0, 0, W, H / 2); x.clip(); dib(A, 0, -e * H / 2); x.restore(); x.save(); x.beginPath(); x.rect(0, H / 2, W, H / 2); x.clip(); dib(A, 0, e * H / 2); x.restore(); break;
+      case 'pixelar': {
+        const fuerza = Math.sin(p * Math.PI), tam = Math.max(1, 1 + fuerza * Math.min(W, H) / 14), w = Math.max(1, Math.round(W / tam)), h = Math.max(1, Math.round(H / tam));
+        if (!lienzoPixEV) lienzoPixEV = document.createElement('canvas');
+        lienzoPixEV.width = w; lienzoPixEV.height = h;
+        const px = lienzoPixEV.getContext('2d'); px.clearRect(0, 0, w, h); px.drawImage(p < 0.5 ? A : B, 0, 0, w, h);
+        x.imageSmoothingEnabled = false; x.drawImage(lienzoPixEV, 0, 0, W, H); x.imageSmoothingEnabled = true; break;
+      }
+      case 'rebote': dib(A); dib(B, 0, -(1 - rebotarEV(p)) * H); break;
+      case 'zoomAdentro': escalado(A, 1 - 0.3 * e, 1 - e); escalado(B, 1.5 - 0.5 * e, e); break;
+      default: x.restore(); return antes.apply(this, arguments);
+    }
+    x.restore();
+  };
+}
+
+/* ---------- capas: fotos fijas para el lado que no está «en vivo» ---------- */
+{ const antes = snapsNecesariosEV;
+  snapsNecesariosEV = function(){
+    const out = antes.apply(this, arguments);
+    for (const k of capasEV()){
+      if (!transCapaActivaEV(k)) continue;
+      const p = pegadaAntesEV(k);
+      [[p, (p.ini || 0) + p.dur], [k, k.ini || 0]].forEach(([c, tt]) => {
+        const m = EV.medios[c.blob], cl = claveSnap(c.blob, tt);
+        if (m && m.tipo === 'video' && !EV.snaps[cl] && !(EV.snapsFallidos && EV.snapsFallidos.has(cl)) && !out.some(o => claveSnap(o[0], o[1]) === cl)) out.push([c.blob, tt]);
+      });
+    }
+    return out;
+  };
+}
+
+/* ---------- ¿a quién se le pone la transición? (pista de Video o capas) ---------- */
+function destinoTransCapaEV(){
+  if (EV.sel && EV.sel.tipo === 'clip') return null;
+  const cand = [];
+  if (EV.trCapa) cand.push(capasEV().find(k => k.id === EV.trCapa));
+  const s = capaSel(); if (s){ cand.push(s, pegadaDespuesEV(s)); }
+  for (const k of cand) if (k && pegadaAntesEV(k)) return k;
+  if (EV.p.clips.length < 2) return capasEV().slice().sort((a, b) => a.linea - b.linea || a.inicio - b.inicio).find(k => pegadaAntesEV(k)) || null;
+  return null;
+}
+{ const antes = destinoTransEV;
+  destinoTransEV = function(){ return destinoTransCapaEV() || antes.apply(this, arguments); };
+}
+{ const antes = pintarTransEV;
+  pintarTransEV = function(){
+    const g = $('evTransGrid'); if (!g) return;
+    const k = destinoTransCapaEV();
+    if (!k){
+      antes.apply(this, arguments);
+      if (EV.p.clips.length < 2) $('evTrInfo').textContent = 'Para una transición se necesitan dos partes pegadas: dos clips en la pista de Video, o dos capas una tras otra en la misma línea (puedes partir una con ✂ Dividir).';
+      return;
+    }
+    const p = pegadaAntesEV(k), actual = (k.trans && k.trans.tipo) || 'ninguna';
+    $('evTrInfo').innerHTML = `En la <b>Capa ${k.linea + 1}</b>: entre <b>${esc(p.nombre)}</b> y <b>${esc(k.nombre)}</b>. Toca una para verla.`;
+    g.innerHTML = Object.entries(TRANS_EV).map(([t, n]) => `<button class="trTile${t === actual ? ' on' : ''}" data-tr="${t}"><span class="trCaja"><i class="trA">A</i><i class="trB">B</i></span><small>${n}</small></button>`).join('');
+    $('evTrDur').value = (k.trans && k.trans.dur) || 0.6; $('evTrDurTxt').textContent = (+$('evTrDur').value).toFixed(1) + ' s';
+    g.querySelectorAll('.trTile').forEach(b => b.onclick = () => {
+      const t = b.dataset.tr; EV.trElegida = t; EV.trCapa = k.id;
+      k.trans = t === 'ninguna' ? null : { tipo:t, dur:+$('evTrDur').value };
+      guardarProyectoEV(); pintarLineaEV(); pintarTransEV(); verTransEV(k);
+    });
+  };
+}
+{ const antes = verTransEV;
+  verTransEV = function(c){
+    if (!c || !capasEV().includes(c)) return antes.apply(this, arguments);
+    const d = c.trans ? c.trans.dur : 0.6;
+    if (EV.play) reproducirEV(false);
+    verEnEV(Math.max(0, c.inicio - d / 2 - 0.6)); EV.pararEn = Math.min(totalEV(), c.inicio + d / 2 + 0.6);
+    prepararSnapsEV().then(() => { const fin = EV.pararEn; reproducirEV(true); EV.pararEn = fin; });
+  };
+}
+// «en todos los cortes» y «quitar todas» también cuentan los cortes entre capas
+(function(){
+  const todos = $('evTrTodos'), quitar = $('evTrQuitar'); if (!todos || !quitar) return;
+  todos.onclick = () => {
+    const pares = capasEV().filter(k => pegadaAntesEV(k));
+    if (EV.p.clips.length < 2 && !pares.length) return toast('No hay cortes todavía: pon dos clips o dos capas pegadas');
+    const t = !EV.trElegida || EV.trElegida === 'ninguna' ? 'disolver' : EV.trElegida, d = +$('evTrDur').value;
+    EV.p.clips.forEach((c, i) => { if (i) c.trans = { tipo:t, dur:d }; });
+    pares.forEach(k => { k.trans = { tipo:t, dur:d }; });
+    guardarProyectoEV(); pintarLineaEV(); pintarTransEV(); toast('🔀 «' + TRANS_EV[t] + '» en todos los cortes');
+  };
+  quitar.onclick = () => { EV.p.clips.forEach(c => { c.trans = null; }); capasEV().forEach(k => { k.trans = null; }); guardarProyectoEV(); pintarLineaEV(); pintarTransEV(); };
+})();
+
+/* ---------- el rombo ◇ entre dos capas pegadas en la línea de tiempo ---------- */
+{ const antes = pintarCapasLineaEV;
+  pintarCapasLineaEV = function(){
+    antes.apply(this, arguments);
+    document.querySelectorAll('#evCapas .evPistaCapa').forEach(row => {
+      const l = +row.dataset.linea;
+      capasEV().filter(k => k.linea === l && pegadaAntesEV(k)).forEach(k => {
+        const on = transCapaActivaEV(k), b = document.createElement('button');
+        b.className = 'transEv' + (on ? ' on' : ''); b.style.left = (90 + k.inicio * EV.pps - 11) + 'px';
+        b.textContent = on ? '◆' : '◇'; b.title = on ? 'Transición: ' + TRANS_EV[k.trans.tipo] : 'Poner una transición';
+        b.setAttribute('aria-label', b.title);
+        b.onpointerdown = e => e.stopPropagation();
+        b.onclick = () => { EV.trCapa = k.id; EV.sel = { tipo:'capa', id:k.id }; EV.selCapas = new Set([k.id]); verEnEV(k.inicio); pintarLineaEV(); tabEV('transiciones'); };
+        row.appendChild(b);
+      });
+    });
   };
 }
 /* =========================================================

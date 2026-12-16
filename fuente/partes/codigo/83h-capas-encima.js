@@ -17,34 +17,92 @@ const capaSel = () => EV.sel && EV.sel.tipo === 'capa' ? capasEV().find(k => k.i
 const capaActivaEV = (k, t) => t >= k.inicio && t < k.inicio + k.dur;
 
 /* ---------- dibujo (lo llama dibujarCuadroEV antes de los textos) ---------- */
+// capas pegadas en la misma línea (una termina justo donde empieza la otra)
+const pegadaAntesEV = k => capasEV().find(o => o !== k && o.linea === k.linea && Math.abs(o.inicio + o.dur - k.inicio) < 0.05) || null;
+const pegadaDespuesEV = k => capasEV().find(o => o !== k && o.linea === k.linea && Math.abs(k.inicio + k.dur - o.inicio) < 0.05) || null;
+const transCapaActivaEV = k => !!(k && k.trans && k.trans.tipo && k.trans.tipo !== 'ninguna' && pegadaAntesEV(k));
+const durTransCapaEV = (p, k) => Math.max(0.1, Math.min((k.trans && k.trans.dur) || 0.6, p.dur, k.dur));
+
+// dibuja una capa; «fuente» (opcional) reemplaza al video en vivo por una foto fija (para transiciones)
+function dibujarUnaCapaEV(x, k, t, W0, H0, fuente){
+  const m = EV.medios[k.blob];
+  if (!m){ cargarMedioEV(k.blob).then(() => { if (!EV.play) cuadroEV(); }).catch(() => {}); return null; }
+  if (!m.el || !m.w || !m.h) return null;
+  // el tamaño del recuadro sale del recorte elegido; el archivo se acomoda «llenando» el recuadro (como la burbuja de la cámara)
+  const dw = k.ancho * W0, dh = dw * proporcionRecorteEV(k.recorte, m), cx = k.x * W0, cy = k.y * H0, x0 = cx - dw / 2, y0 = cy - dh / 2;
+  const local = Math.max(0, Math.min(k.dur, t - k.inicio));
+  let a = k.opac ?? 1;
+  // aparecer y desaparecer suave, pero no en los cortes entre capas pegadas (ahí se vería un parpadeo)
+  if (k.fundido){ if (!pegadaAntesEV(k)) a *= Math.max(0, Math.min(1, local / 0.4)); if (!pegadaDespuesEV(k)) a *= Math.max(0, Math.min(1, (k.dur - local) / 0.4)); }
+  x.save(); x.globalAlpha = a;
+  const camino = () => caminoFormaEV(x, k.forma || 'normal', cx, cy, dw, dh);
+  if (k.sombra){ x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = Math.min(W0, H0) * 0.03; x.shadowOffsetY = Math.min(W0, H0) * 0.008; camino(); x.fillStyle = '#000'; x.fill(); x.restore(); }
+  x.save(); camino(); x.clip();
+  const e = typeof encuadreCapaEV === 'function' ? encuadreCapaEV(k, m, dw, dh, local) : (() => { const z = Math.max(dw / m.w, dh / m.h) * (k.zoom || 1); return { iw:m.w * z, ih:m.h * z, ox:0, oy:0 }; })();
+  try { x.drawImage((fuente && fuente.el) || m.el, cx - e.iw / 2 + e.ox, cy - e.ih / 2 + e.oy, e.iw, e.ih); } catch (er) {}
+  x.restore();
+  if (k.borde){ camino(); x.lineJoin = 'round'; x.lineWidth = Math.max(3, Math.min(dw, dh) * (k.grosor || 0.025)); x.strokeStyle = k.colorBorde || '#ffffff'; x.stroke(); }
+  x.restore();
+  return { x0, y0, dw, dh };
+}
+function marcarCajaCapaEV(x, k, b, W0, H0){
+  EV.cajasCapa.push({ id:k.id, x0:b.x0, y0:b.y0, x1:b.x0 + b.dw, y1:b.y0 + b.dh });
+  if (!EV.exportando && EV.sel && EV.sel.tipo === 'capa' && EV.sel.id === k.id){
+    const g = Math.max(10, Math.min(W0, H0) * 0.018), { x0, y0, dw, dh } = b;
+    x.save(); x.setLineDash([g * 0.8, g * 0.5]); x.lineWidth = Math.max(2, g * 0.18); x.strokeStyle = '#22d3ee'; x.strokeRect(x0, y0, dw, dh);
+    x.setLineDash([]); x.fillStyle = '#fff'; x.fillRect(x0 + dw - g, y0 + dh - g, g * 2, g * 2); x.strokeRect(x0 + dw - g, y0 + dh - g, g * 2, g * 2); x.restore();
+  }
+}
+const lienzosCapaTr = [];
+function lienzoCapaTr(i, w, h){
+  let c = lienzosCapaTr[i]; if (!c) c = lienzosCapaTr[i] = document.createElement('canvas');
+  if (c.width !== w || c.height !== h){ c.width = w; c.height = h; }
+  const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.filter = 'none'; x.clearRect(0, 0, w, h);
+  return c;
+}
+// el rectángulo que ocupa una capa (con un margen para borde y sombra)
+function rectCapaEV(k, W0, H0){
+  const m = EV.medios[k.blob]; if (!m || !m.w) return null;
+  const dw = k.ancho * W0, dh = dw * proporcionRecorteEV(k.recorte, m), mg = Math.min(W0, H0) * 0.04;
+  return [k.x * W0 - dw / 2 - mg, k.y * H0 - dh / 2 - mg, k.x * W0 + dw / 2 + mg, k.y * H0 + dh / 2 + mg];
+}
+// transición entre dos capas pegadas: se dibujan aparte y se mezclan como las de la pista de Video,
+// pero solo dentro del espacio que ocupan (así un círculo en la esquina hace su transición ahí mismo)
+function dibujarTransCapaEV(x, p, k, prog, t, W0, H0, principal){
+  const antes = t < k.inicio;
+  const ra = rectCapaEV(p, W0, H0), rb = rectCapaEV(k, W0, H0); if (!ra || !rb) return;
+  const bx = Math.max(0, Math.floor(Math.min(ra[0], rb[0]))), by = Math.max(0, Math.floor(Math.min(ra[1], rb[1])));
+  const bw = Math.max(2, Math.min(W0, Math.ceil(Math.max(ra[2], rb[2]))) - bx), bh = Math.max(2, Math.min(H0, Math.ceil(Math.max(ra[3], rb[3]))) - by);
+  const finP = (p.ini || 0) + p.dur, iniK = k.ini || 0;
+  const A = lienzoCapaTr(0, bw, bh), B = lienzoCapaTr(1, bw, bh);
+  const xa = A.getContext('2d'), xb = B.getContext('2d');
+  xa.translate(-bx, -by); xb.translate(-bx, -by);
+  // el lado que no está «en vivo» usa una foto fija del video (la última de la primera, la primera de la segunda)
+  const fa = (EV.medios[p.blob] || {}).tipo === 'video' ? fuenteEV(p.blob, finP, antes) : null;
+  const fb = (EV.medios[k.blob] || {}).tipo === 'video' ? fuenteEV(k.blob, iniK, !antes) : null;
+  const ba = dibujarUnaCapaEV(xa, p, Math.min(t, k.inicio - 0.001), W0, H0, fa);
+  const bb = dibujarUnaCapaEV(xb, k, Math.max(t, k.inicio), W0, H0, fb);
+  x.save(); x.translate(bx, by); x.beginPath(); x.rect(0, 0, bw, bh); x.clip();
+  EV.trCapaEnCurso = true;
+  try { componerTransEV(x, k.trans.tipo, Math.max(0, Math.min(1, prog)), A, B, bw, bh); } finally { EV.trCapaEnCurso = false; }
+  x.restore();
+  if (principal){ if (antes && ba) marcarCajaCapaEV(x, p, ba, W0, H0); if (!antes && bb) marcarCajaCapaEV(x, k, bb, W0, H0); }
+}
 function dibujarCapasEV(x, t, W0, H0, principal){
   if (principal) EV.cajasCapa = [];
-  const lista = capasEV().filter(k => capaActivaEV(k, t)).sort((a, b) => a.linea - b.linea);
-  for (const k of lista){
-    const m = EV.medios[k.blob];
-    if (!m){ cargarMedioEV(k.blob).then(() => { if (!EV.play) cuadroEV(); }).catch(() => {}); continue; }
-    if (!m.el || !m.w || !m.h) continue;
-    // el tamaño del recuadro sale del recorte elegido; el archivo se acomoda «llenando» el recuadro (como la burbuja de la cámara)
-    const dw = k.ancho * W0, dh = dw * proporcionRecorteEV(k.recorte, m), cx = k.x * W0, cy = k.y * H0, x0 = cx - dw / 2, y0 = cy - dh / 2, local = t - k.inicio;
-    let a = k.opac ?? 1;
-    if (k.fundido) a *= Math.max(0, Math.min(1, local / 0.4, (k.dur - local) / 0.4));
-    x.save(); x.globalAlpha = a;
-    const camino = () => caminoFormaEV(x, k.forma || 'normal', cx, cy, dw, dh);
-    if (k.sombra){ x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = Math.min(W0, H0) * 0.03; x.shadowOffsetY = Math.min(W0, H0) * 0.008; camino(); x.fillStyle = '#000'; x.fill(); x.restore(); }
-    x.save(); camino(); x.clip();
-    const e = typeof encuadreCapaEV === 'function' ? encuadreCapaEV(k, m, dw, dh, local) : (() => { const z = Math.max(dw / m.w, dh / m.h) * (k.zoom || 1); return { iw:m.w * z, ih:m.h * z, ox:0, oy:0 }; })();
-    try { x.drawImage(m.el, cx - e.iw / 2 + e.ox, cy - e.ih / 2 + e.oy, e.iw, e.ih); } catch (er) {}
-    x.restore();
-    if (k.borde){ camino(); x.lineJoin = 'round'; x.lineWidth = Math.max(3, Math.min(dw, dh) * (k.grosor || 0.025)); x.strokeStyle = k.colorBorde || '#ffffff'; x.stroke(); }
-    x.restore();
-    if (principal){
-      EV.cajasCapa.push({ id:k.id, x0, y0, x1:x0 + dw, y1:y0 + dh });
-      if (!EV.exportando && EV.sel && EV.sel.tipo === 'capa' && EV.sel.id === k.id){
-        const g = Math.max(10, Math.min(W0, H0) * 0.018);
-        x.save(); x.setLineDash([g * 0.8, g * 0.5]); x.lineWidth = Math.max(2, g * 0.18); x.strokeStyle = '#22d3ee'; x.strokeRect(x0, y0, dw, dh);
-        x.setLineDash([]); x.fillStyle = '#fff'; x.fillRect(x0 + dw - g, y0 + dh - g, g * 2, g * 2); x.strokeRect(x0 + dw - g, y0 + dh - g, g * 2, g * 2); x.restore();
-      }
-    }
+  // transiciones en curso: pares pegados (p → k) con t dentro de [corte − d/2, corte + d/2]
+  const trans = [];
+  for (const k of capasEV()){
+    if (!transCapaActivaEV(k)) continue;
+    const p = pegadaAntesEV(k), d = durTransCapaEV(p, k);
+    if (t >= k.inicio - d / 2 && t < k.inicio + d / 2) trans.push({ p, k, prog:(t - (k.inicio - d / 2)) / d });
+  }
+  const ocultas = new Set(trans.flatMap(v => [v.p.id, v.k.id]));
+  const items = [...capasEV().filter(k => capaActivaEV(k, t) && !ocultas.has(k.id)).map(k => ({ linea:k.linea, k })), ...trans.map(v => ({ linea:v.k.linea, tr:v }))]
+    .sort((a, b) => a.linea - b.linea);
+  for (const it of items){
+    if (it.k){ const b = dibujarUnaCapaEV(x, it.k, t, W0, H0); if (b && principal) marcarCajaCapaEV(x, it.k, b, W0, H0); }
+    else dibujarTransCapaEV(x, it.tr.p, it.tr.k, it.tr.prog, t, W0, H0, principal);
   }
 }
 
