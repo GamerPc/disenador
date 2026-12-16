@@ -140,12 +140,20 @@ function elegirArchivoCapaEV(linea){ destinoCapaEV = { linea, t:EV.t }; $('evArc
 function pintarCapasLineaEV(){
   const box = $('evCapas'); if (!box) return;
   const total = totalEV(), ancho = Math.max(600, (total + 8) * EV.pps), n = lineasEV();
+  // proyectos viejos con capas encimadas en la misma línea: se acomodan una vez
+  const encimadas = [...new Set(capasEV().map(k => k.linea))].some(l => enLineaEV(l).some((k, i, arr) => i && k.inicio < arr[i - 1].inicio + arr[i - 1].dur - 1e-3));
+  if (encimadas){ desencimarEV(); guardarProyectoEV(false); }
+  // la selección de capas: una (EV.sel) o varias (EV.selCapas)
+  if (!EV.sel || EV.sel.tipo !== 'capa') EV.selCapas = new Set();
+  else if (!EV.selCapas || !EV.selCapas.has(EV.sel.id)) EV.selCapas = new Set([EV.sel.id]);
+  EV.selCapas = new Set([...EV.selCapas].filter(id => capasEV().some(k => k.id === id)));
+  const marcadasEV = EV.selCapas;
   let h = `<div class="evPista evPistaMasLinea" style="width:${90 + ancho}px"><div class="evCapaEtq ancha"><button class="evMasLinea" id="evMasLinea" title="Agrega una línea encima del video para poner fotos, videos, PDF o diapositivas encimadas">＋ Agregar línea</button></div></div>`;
   for (let l = n - 1; l >= 0; l--){
     const items = capasEV().filter(k => k.linea === l);
     h += `<div class="evPista evPistaCapa" data-linea="${l}" style="width:${90 + ancho}px">
       <div class="evCapaEtq"><span>Capa ${l + 1}</span><button class="evCapaMas" data-mas="${l}" title="Poner una foto, video, PDF o PowerPoint en la capa ${l + 1}" aria-label="Agregar a la capa ${l + 1}">＋</button>${!items.length ? `<button class="evCapaMas" data-quitar="${l}" title="Quitar esta línea vacía" aria-label="Quitar la capa ${l + 1}">✕</button>` : ''}</div>
-      ${items.map(k => { const m = EV.medios[k.blob] || {}, sel = EV.sel && EV.sel.tipo === 'capa' && EV.sel.id === k.id;
+      ${items.map(k => { const m = EV.medios[k.blob] || {}, sel = marcadasEV.has(k.id);
         return `<div class="capaEv${sel ? ' sel' : ''}${total && k.inicio + k.dur > total + 0.05 ? ' pasa' : ''}" data-id="${k.id}" style="left:${90 + k.inicio * EV.pps}px;width:${Math.max(8, k.dur * EV.pps - 2)}px;background-image:url('${m.thumb || ''}')" title="${esc(k.nombre)} · ${fmtT(k.dur)}"><span class="asaEv izq" data-asa="izq"></span><b>⧉ ${esc(k.nombre)}</b><small>${fmtT(k.dur)}${k.tipo === 'video' && k.mute ? ' · 🔇' : ''}</small><span class="asaEv der" data-asa="der"></span></div>`; }).join('')}
       ${!items.length ? `<span class="evCapaVacia" style="left:${100 + EV.t * EV.pps}px">Arrastra aquí una foto, video o PDF · o toca ＋</span>` : ''}
     </div>`;
@@ -176,29 +184,94 @@ function pintarCapasLineaEV(){
       else if (e.dataTransfer.files.length) agregarArchivosCapaEV([...e.dataTransfer.files], l, t);
     };
   });
-  // capas: tocar = elegir; arrastrar = mover en el tiempo o a otra línea; orillas = recortar
+  // capas: tocar = elegir (Ctrl/⌘ + clic suma o quita, Mayús + clic elige un rango); arrastrar = mover
+  // (varias juntas si están elegidas); orillas = recortar. En una misma línea nunca se enciman.
   box.querySelectorAll('.capaEv').forEach(el => el.onpointerdown = e => {
     e.preventDefault(); e.stopPropagation(); if (EV.play) reproducirEV(false);
     const k = capasEV().find(x => x.id === el.dataset.id); if (!k) return;
     const asa = e.target.dataset.asa, x0 = e.clientX, i0 = k.inicio, d0 = k.dur, s0 = k.ini || 0, max = k.tipo === 'video' ? ((EV.medios[k.blob] || {}).dur || 9999) : 9999;
-    EV.sel = { tipo:'capa', id:k.id }; document.querySelectorAll('.clipEv, .textoEv, .musicaEv, .capaEv').forEach(x => x.classList.toggle('sel', x === el));
+    const sumar = e.ctrlKey || e.metaKey, rango = e.shiftKey;
+    if (sumar || rango){
+      const set = new Set(EV.selCapas);
+      if (rango && EV.sel && EV.sel.tipo === 'capa'){
+        const a = capasEV().find(x => x.id === EV.sel.id);
+        if (a && a.linea === k.linea){ const [p, q] = [Math.min(a.inicio, k.inicio), Math.max(a.inicio, k.inicio)]; capasEV().filter(x => x.linea === k.linea && x.inicio >= p - 1e-6 && x.inicio <= q + 1e-6).forEach(x => set.add(x.id)); }
+        else set.add(k.id);
+      } else if (set.has(k.id)) set.delete(k.id); else set.add(k.id);
+      const prin = set.has(k.id) ? k.id : [...set][0];
+      EV.selCapas = set; EV.sel = prin ? { tipo:'capa', id:prin } : null;
+      pintarLineaEV(); pintarInspectorEV(); tabEV('editar'); cuadroEV(); return;
+    }
+    const enGrupo = EV.selCapas && EV.selCapas.size > 1 && EV.selCapas.has(k.id) && !asa;
+    if (!enGrupo){ EV.selCapas = new Set([k.id]); }
+    EV.sel = { tipo:'capa', id:k.id };
+    document.querySelectorAll('.clipEv, .textoEv, .musicaEv').forEach(x => x.classList.remove('sel'));
+    document.querySelectorAll('.capaEv').forEach(x => x.classList.toggle('sel', EV.selCapas.has(x.dataset.id)));
+    const grupo = enGrupo ? capasEV().filter(x => EV.selCapas.has(x.id)) : [k];
+    const ids = new Set(grupo.map(x => x.id)), base = new Map(grupo.map(x => [x.id, x.inicio]));
     let movido = false;
     const mover = ev => {
       const dx = (ev.clientX - x0) / EV.pps; if (Math.abs(ev.clientX - x0) > 3) movido = true; if (!movido) return;
-      if (asa === 'der') k.dur = Math.max(0.3, Math.min(max - (k.ini || 0), d0 + dx));
-      else if (asa === 'izq'){ const d = Math.max(-i0, Math.min(d0 - 0.3, dx)), dd = k.tipo === 'video' ? Math.max(-s0, d) : d; k.inicio = i0 + dd; k.dur = d0 - dd; if (k.tipo === 'video') k.ini = s0 + dd; }
+      if (asa === 'der'){ const sig = siguienteEnLineaEV(k), tope = sig ? sig.inicio - k.inicio : 9999; k.dur = Math.max(0.3, Math.min(max - (k.ini || 0), tope, d0 + dx)); }
+      else if (asa === 'izq'){
+        const ant = anteriorEnLineaEV(k, i0), piso = ant ? ant.inicio + ant.dur : 0;
+        const d = Math.max(piso - i0, Math.min(d0 - 0.3, dx)), dd = k.tipo === 'video' ? Math.max(-s0, d) : d;
+        k.inicio = i0 + dd; k.dur = d0 - dd; if (k.tipo === 'video') k.ini = s0 + dd;
+      }
+      else if (enGrupo){ const d = limitarGrupoEV(grupo, ids, base, dx); grupo.forEach(x => x.inicio = base.get(x.id) + d); }
       else {
-        k.inicio = Math.max(0, i0 + dx);
         const fila = document.elementFromPoint(ev.clientX, ev.clientY), row = fila && fila.closest('.evPistaCapa');
         if (row) k.linea = +row.dataset.linea;
+        k.inicio = huecoLibreEV(k.linea, k.dur, Math.max(0, i0 + dx), ids);   // el hueco libre más cercano (puede brincar a otra)
       }
       pintarLineaEV(); verEnEV(asa === 'der' ? k.inicio + k.dur - 0.01 : k.inicio + 0.01);
     };
     const fin = () => { window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', fin);
-      if (!movido){ if (!capaActivaEV(k, EV.t)) verEnEV(k.inicio + 0.05); tabEV('editar'); }
+      if (!movido){ if (enGrupo){ EV.selCapas = new Set([k.id]); } if (!capaActivaEV(k, EV.t)) verEnEV(k.inicio + 0.05); tabEV('editar'); }
       guardarProyectoEV(); pintarTodoEV(); };
     window.addEventListener('pointermove', mover); window.addEventListener('pointerup', fin);
   });
+  // tocar el nombre de la línea elige todas sus capas
+  box.querySelectorAll('.evPistaCapa').forEach(row => { const sp = row.querySelector('.evCapaEtq span'); if (!sp) return;
+    sp.title = 'Elegir todas las capas de esta línea'; sp.style.cursor = 'pointer';
+    sp.onpointerdown = e => e.stopPropagation();
+    sp.onclick = () => { const l = +row.dataset.linea, todas = capasEV().filter(x => x.linea === l); if (!todas.length) return;
+      EV.selCapas = new Set(todas.map(x => x.id)); EV.sel = { tipo:'capa', id:todas[0].id }; pintarLineaEV(); pintarInspectorEV(); tabEV('editar'); cuadroEV(); };
+  });
+}
+
+/* ---------- en una misma línea no se enciman ---------- */
+const enLineaEV = (l, excluir) => capasEV().filter(o => o.linea === l && !(excluir && excluir.has(o.id))).sort((a, b) => a.inicio - b.inicio);
+function siguienteEnLineaEV(k){ return enLineaEV(k.linea).filter(o => o !== k && o.inicio >= k.inicio + 1e-6).sort((a, b) => a.inicio - b.inicio)[0] || null; }
+function anteriorEnLineaEV(k, desde){ return enLineaEV(k.linea).filter(o => o !== k && o.inicio + o.dur <= (desde ?? k.inicio) + 1e-6).sort((a, b) => b.inicio + b.dur - (a.inicio + a.dur))[0] || null; }
+// el lugar libre más cercano a «deseado» donde cabe algo de «dur» segundos
+function huecoLibreEV(linea, dur, deseado, excluir){
+  let pos = 0; const huecos = [];
+  for (const o of enLineaEV(linea, excluir)){ if (o.inicio - pos >= dur - 1e-6) huecos.push([pos, o.inicio - dur]); pos = Math.max(pos, o.inicio + o.dur); }
+  huecos.push([pos, Infinity]);
+  let mejor = pos, dist = Infinity;
+  for (const [a, b] of huecos){ const x = Math.min(Math.max(deseado, a), b), d = Math.abs(x - deseado); if (d < dist){ dist = d; mejor = x; } }
+  return Math.max(0, mejor);
+}
+// cuánto se puede mover un grupo sin chocar con las demás de su línea
+function limitarGrupoEV(grupo, ids, base, dx){
+  let lo = -Infinity, hi = Infinity;
+  for (const g of grupo){
+    const i0 = base.get(g.id), e0 = i0 + g.dur; lo = Math.max(lo, -i0);
+    for (const o of enLineaEV(g.linea, ids)){
+      if (o.inicio >= e0 - 1e-6) hi = Math.min(hi, o.inicio - e0);
+      else if (o.inicio + o.dur <= i0 + 1e-6) lo = Math.max(lo, o.inicio + o.dur - i0);
+    }
+  }
+  return Math.max(lo, Math.min(hi, dx));
+}
+// red de seguridad: si algo quedó encimado en una línea, lo de después se recorre a la derecha
+function desencimarEV(){
+  const lineas = new Set(capasEV().map(k => k.linea));
+  for (const l of lineas){ let fin = 0; for (const k of enLineaEV(l)){ if (k.inicio < fin - 1e-3) k.inicio = fin; fin = k.inicio + k.dur; } }
+}
+{ const antes = guardarProyectoEV;
+  guardarProyectoEV = function(){ try { if (EV.p && EV.p.capas && EV.p.capas.length) desencimarEV(); } catch (e) {} return antes.apply(this, arguments); };
 }
 { const antes = pintarLineaEV;
   pintarLineaEV = function(){

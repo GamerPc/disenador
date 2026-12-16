@@ -159,6 +159,12 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v0.4.0: varias capas a la vez, y sin encimarse en la misma línea
+
+- Elegir varias capas: Ctrl/⌘ + clic suma o quita, Mayús + clic elige un rango, y tocar «Capa N» elige toda la línea. Se arrastran juntas.
+- Panel «N capas elegidas»: duración de cada una, «⏩ Juntarlas» (una tras otra sin huecos), «⏱ A la línea roja», tamaño, posición, transparencia, forma, borde, sombra, aparecer suave, cambiar de línea y quitarlas todas (también con la papelera o Suprimir).
+- En una misma línea las capas ya no se enciman: al moverlas brincan al hueco libre más cercano, al alargarlas topan con la de al lado, y si algo queda encimado (proyectos viejos) lo de después se recorre. Encimar es solo entre líneas distintas.
+
 ## v0.3.0: acomodar lo de adentro de la forma y enfocar la cara
 
 - En Editar de una capa, el recuadro «Lo que se ve adentro»: Acercar, Izq. ↔ der., Arriba ↕ abajo y «↺ Centrar». Lo de adentro siempre cubre la forma (no se ven orillas vacías).
