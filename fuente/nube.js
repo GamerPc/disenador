@@ -185,6 +185,7 @@
     if (/resource-exhausted|quota/i.test(m)) return 'La nube gratuita llegó a su límite de hoy. Tu diseño no se perdió: sigue aquí. Descárgalo con ⬇ Exportar o vuelve a intentarlo mañana.';
     if (/client is offline|unavailable|Failed to fetch|network/i.test(m)) return 'No hay conexión con la nube. Revisa tu internet y vuelve a intentarlo; tu diseño sigue aquí.';
     if (/deadline-exceeded/i.test(m)) return 'La nube tardó demasiado en responder. Revisa tu internet y vuelve a intentarlo.';
+    if (/Permission denied on the service|requests-from-referer|referer.*blocked|API_KEY_HTTP_REFERRER_BLOCKED/i.test(m)) return 'La clave de Firebase no permite esta dirección (' + location.host + '). En Google Cloud → APIs y servicios → Credenciales → la clave del navegador → Restricciones de sitios web, agrega https://' + location.host + '/* y guarda.';
     if (/Missing or insufficient permissions|permission-denied/i.test(m)) { const paso = (m.match(/paso: [^)]+/) || [''])[0]; return 'La nube no dio permiso para esto. Si administras la app, revisa que las reglas de Firestore estén publicadas' + (paso ? ' (' + paso + ')' : '') + '.'; }
     return null;
   };
@@ -251,6 +252,8 @@
     } catch (e) {
       const m = { 'auth/unauthorized-domain':'Falta autorizar esta página en Firebase (Authentication → Configuración → Dominios autorizados).',
         'auth/popup-closed-by-user':'Cerraste la ventana antes de terminar.', 'auth/network-request-failed':'Sin conexión a internet.' }[e && e.code];
+      const txt = String((e && e.message) || e || '');
+      if (/Permission denied on the service|referer|PERMISSION_DENIED/i.test(txt) && !m) return toast('No se pudo entrar: la clave de Firebase no permite esta dirección (' + location.host + '). En Google Cloud → APIs y servicios → Credenciales → «Browser key», en «Restricciones de sitios web» agrega https://' + location.host + '/* y guarda.');
       toast('No se pudo entrar: ' + (m || (e && e.message) || e));
     }
   }
