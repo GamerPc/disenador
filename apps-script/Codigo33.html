@@ -47,8 +47,7 @@ botonesPestanas.forEach(b => b.onclick = () => {   // solo las pestañas de pane
 });
 
 (async function iniciar(){
-  let borrador = null;
-  try { borrador = localStorage.getItem('disenador_borrador'); } catch(e){}
+  const borrador = await leerBorrador();   // del almacén chico o, si es grande, de IndexedDB
   // solo se esperan las letras que usa tu último diseño (las demás se bajan cuando se usan): así abre más rápido
   const usadas = new Set(['Inter']);
   if (borrador) for (const m of borrador.matchAll(/fontFamily\\*":\\*"([^"\\]+)/g)) usadas.add(m[1].replace(/^'|'$/g, ''));

@@ -1610,4 +1610,20 @@ html.claro #evDiapos .edCab{background:#fff}
 .evFondoSubir{grid-column:1/-1;text-align:center;cursor:pointer}
 .evFondoTodos{margin-top:6px;width:100%}
 
+/* ===== v107: ¿Seguir con mi video o empezar uno nuevo? ===== */
+#mElegirVideo{z-index:130}
+#mElegirVideo .evElegir{width:min(520px,94vw);max-height:88vh;overflow:auto}
+#mElegirVideo h3{margin:0 0 12px}
+#mElegirVideo h4{margin:16px 0 6px;font-size:12px;color:var(--suave,#9aa3b2);text-transform:uppercase;letter-spacing:.04em}
+.evElOp{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;padding:12px 14px;margin:0 0 8px;border-radius:12px;border:1px solid var(--borde,#2b3242);background:var(--panel,#161b26);color:inherit;cursor:pointer;font:inherit;min-height:44px}
+.evElOp:hover,.evElOp:focus-visible{border-color:#22d3ee;outline:none;box-shadow:0 0 0 2px rgba(34,211,238,.35)}
+.evElOp b{font-size:15px}
+.evElOp small{font-size:12px;opacity:.75}
+.evElSeguir{border-color:#22d3ee;background:linear-gradient(135deg,rgba(34,211,238,.14),rgba(34,211,238,.04))}
+.evElLista{display:flex;flex-direction:column}
+.evElVid{display:flex;gap:6px;align-items:stretch}
+.evElVid .evElOp{flex:1}
+.evElBorrar{flex:0 0 44px;margin:0 0 8px;border-radius:12px;border:1px solid var(--borde,#2b3242);background:transparent;color:inherit;cursor:pointer}
+.evElBorrar:hover{border-color:#ef4444}
+
 </style>

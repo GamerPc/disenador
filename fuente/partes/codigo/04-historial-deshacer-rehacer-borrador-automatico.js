@@ -31,8 +31,33 @@ function guardarEstado(){
   renderPaginas();
   clearTimeout(guardarEstado._b);
   guardarEstado._b = setTimeout(() => {
-    try { localStorage.setItem('disenador_borrador', j); localStorage.setItem('disenador_nombre', $('nombreDiseno').value); } catch(e){}
+    try { localStorage.setItem('disenador_nombre', $('nombreDiseno').value); } catch(e){}
+    guardarBorrador(j);
   }, 800);
+}
+/* el borrador va al almacén chico (localStorage, unos 5 MB); si no cabe (diseños con fotos) va al grande (IndexedDB)
+   y en el chico queda solo la marca «@idb». Así al recargar nunca se pierde lo que hiciste. */
+const MARCA_BORRADOR_IDB = '@idb';
+function bdBorrador(){
+  return bdBorrador._p || (bdBorrador._p = new Promise((ok, mal) => {
+    const r = indexedDB.open('disenador_borrador', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('b');
+    r.onsuccess = () => ok(r.result); r.onerror = () => { bdBorrador._p = null; mal(r.error); };
+  }));
+}
+async function borradorIDB(modo, valor){
+  const d = await bdBorrador();
+  return new Promise((ok, mal) => { const tx = d.transaction('b', modo), st = tx.objectStore('b'), r = modo === 'readonly' ? st.get('borrador') : st.put(valor, 'borrador'); tx.oncomplete = () => ok(r.result); tx.onerror = () => mal(tx.error); });
+}
+function guardarBorrador(j){
+  try { localStorage.setItem('disenador_borrador', j); return; } catch(e){}
+  borradorIDB('readwrite', j).then(() => { try { localStorage.setItem('disenador_borrador', MARCA_BORRADOR_IDB); } catch(e){} })
+    .catch(() => { if (!guardarBorrador._avisado){ guardarBorrador._avisado = true; toast('⚠ El navegador ya no tiene espacio para tu borrador. Guarda tu diseño (Archivo → Guardar) para no perderlo.'); } });
+}
+async function leerBorrador(){
+  let b = null; try { b = localStorage.getItem('disenador_borrador'); } catch(e){}
+  if (b === MARCA_BORRADOR_IDB){ try { b = await borradorIDB('readonly'); } catch(e){ b = null; } }
+  return b || null;
 }
 function botonesHist(){ $('bDeshacer').disabled = hi <= 0; $('bRehacer').disabled = hi >= historial.length-1; }
 

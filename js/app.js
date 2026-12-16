@@ -362,8 +362,33 @@ function guardarEstado(){
   renderPaginas();
   clearTimeout(guardarEstado._b);
   guardarEstado._b = setTimeout(() => {
-    try { localStorage.setItem('disenador_borrador', j); localStorage.setItem('disenador_nombre', $('nombreDiseno').value); } catch(e){}
+    try { localStorage.setItem('disenador_nombre', $('nombreDiseno').value); } catch(e){}
+    guardarBorrador(j);
   }, 800);
+}
+/* el borrador va al almacén chico (localStorage, unos 5 MB); si no cabe (diseños con fotos) va al grande (IndexedDB)
+   y en el chico queda solo la marca «@idb». Así al recargar nunca se pierde lo que hiciste. */
+const MARCA_BORRADOR_IDB = '@idb';
+function bdBorrador(){
+  return bdBorrador._p || (bdBorrador._p = new Promise((ok, mal) => {
+    const r = indexedDB.open('disenador_borrador', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('b');
+    r.onsuccess = () => ok(r.result); r.onerror = () => { bdBorrador._p = null; mal(r.error); };
+  }));
+}
+async function borradorIDB(modo, valor){
+  const d = await bdBorrador();
+  return new Promise((ok, mal) => { const tx = d.transaction('b', modo), st = tx.objectStore('b'), r = modo === 'readonly' ? st.get('borrador') : st.put(valor, 'borrador'); tx.oncomplete = () => ok(r.result); tx.onerror = () => mal(tx.error); });
+}
+function guardarBorrador(j){
+  try { localStorage.setItem('disenador_borrador', j); return; } catch(e){}
+  borradorIDB('readwrite', j).then(() => { try { localStorage.setItem('disenador_borrador', MARCA_BORRADOR_IDB); } catch(e){} })
+    .catch(() => { if (!guardarBorrador._avisado){ guardarBorrador._avisado = true; toast('⚠ El navegador ya no tiene espacio para tu borrador. Guarda tu diseño (Archivo → Guardar) para no perderlo.'); } });
+}
+async function leerBorrador(){
+  let b = null; try { b = localStorage.getItem('disenador_borrador'); } catch(e){}
+  if (b === MARCA_BORRADOR_IDB){ try { b = await borradorIDB('readonly'); } catch(e){ b = null; } }
+  return b || null;
 }
 function botonesHist(){ $('bDeshacer').disabled = hi <= 0; $('bRehacer').disabled = hi >= historial.length-1; }
 
@@ -10546,7 +10571,7 @@ agruparToggle = function(){
    En la versión web el estudio (grabar, editar, plantillas de video, cámara del teléfono)
    vive en js/video.js y se descarga hasta que alguien lo abre: así el Diseñador abre más rápido.
    ========================================================= */
-const URL_VIDEO_EV = 'js/video.js?v=11ab7fd0';
+const URL_VIDEO_EV = 'js/video.js?v=f7a3dc4a';
 let cargaVideoEV = null;
 function cargarEstudioVideo(){
   if (typeof abrirEstudioVideo === 'function') return Promise.resolve();
@@ -15335,8 +15360,7 @@ botonesPestanas.forEach(b => b.onclick = () => {   // solo las pestañas de pane
 });
 
 (async function iniciar(){
-  let borrador = null;
-  try { borrador = localStorage.getItem('disenador_borrador'); } catch(e){}
+  const borrador = await leerBorrador();   // del almacén chico o, si es grande, de IndexedDB
   // solo se esperan las letras que usa tu último diseño (las demás se bajan cuando se usan): así abre más rápido
   const usadas = new Set(['Inter']);
   if (borrador) for (const m of borrador.matchAll(/fontFamily\\*":\\*"([^"\\]+)/g)) usadas.add(m[1].replace(/^'|'$/g, ''));
@@ -16353,5 +16377,81 @@ function refrescarIAVisibles(){
   }
   const mp = $('maPrincipal');
   if (mp){ const a = document.createElement('button'); a.className = 'tb'; a.type = 'button'; a.id = 'bElegirIA'; a.innerHTML = `${svgIcono('cerebro')} Elegir mi IA`; a.onclick = () => abrirElegirIA(); mp.appendChild(a); }
+})();
+/* =========================================================
+   SEGUIR DONDE ESTABAS
+   - Al recargar la página (F5) vuelves a lo que estabas haciendo: el editor con
+     tu diseño o el estudio de video con tu video (y en el mismo segundo del video),
+     en lugar de la página de inicio. Al abrir la app de nuevo sí sale el inicio.
+   - El botón «Video» pregunta si sigues con el video que tenías, empiezas uno
+     nuevo (el anterior se guarda en «Mis videos») o haces uno con tu diseño.
+   ========================================================= */
+(function(){
+  const CLAVE = 'disenador_donde', CLAVE_T = 'disenador_ev_t';
+  const leer = k => { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } };
+  const poner = (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} };
+  const alCargar = leer(CLAVE), t0 = performance.now(), sinEnlace = location.search.length <= 1;
+  let saltado = false;
+  const inicioVisible = () => { const d = $('inicioApp'); return !!(d && !d.hidden); };
+
+  // la página de inicio solo sale sola si no estabas trabajando en algo (o si abriste la app de nuevo)
+  { const antes = abrirInicio;
+    abrirInicio = function(){
+      if (!saltado && sinEnlace && (alCargar === 'editor' || alCargar === 'video') && performance.now() - t0 < 6000){ saltado = true; return; }
+      const r = antes.apply(this, arguments);
+      if (inicioVisible()) poner(CLAVE, 'inicio');
+      return r;
+    };
+  }
+  { const antes = cerrarInicio;
+    cerrarInicio = function(){
+      const r = antes.apply(this, arguments);
+      if (!inicioVisible() && leer(CLAVE) !== 'video') poner(CLAVE, 'editor');
+      return r;
+    };
+  }
+
+  // el estudio de video avisa solo cuando se abre o se cierra (venga de donde venga)
+  let vigilando = false;
+  function vigilarEstudio(){
+    const d = $('estudioVideo'); if (!d || vigilando) return; vigilando = true;
+    new MutationObserver(() => {
+      if (d.classList.contains('abierto')) poner(CLAVE, 'video');
+      else poner(CLAVE, inicioVisible() ? 'inicio' : 'editor');
+    }).observe(d, { attributes:true, attributeFilter:['class'] });
+    if (d.classList.contains('abierto')) poner(CLAVE, 'video');
+  }
+  addEventListener('pagehide', () => {
+    try { if (typeof EV !== 'undefined' && $('estudioVideo') && $('estudioVideo').classList.contains('abierto')) poner(CLAVE_T, String(EV.t || 0)); } catch (e) {}
+  });
+
+  // el botón «Video»: pregunta antes de abrir
+  { const antes = irAlEstudioEV;
+    irAlEstudioEV = async function(plantillas, directo){
+      if (plantillas || directo || typeof elegirVideoEV === 'undefined' && !(await cargar())){ const r = await antes.call(this, plantillas); vigilarEstudio(); return r; }
+      vigilarEstudio();
+      if ($('estudioVideo').classList.contains('abierto')) return;
+      if (!(await hayQueElegirVideoEV())){ await antes.call(this); vigilarEstudio(); return; }
+      await aplicarEleccionVideoEV(await elegirVideoEV());
+    };
+    async function cargar(){
+      try {
+        if (typeof abrirEstudioVideo !== 'function') toast('🎬 Abriendo el estudio de video…');
+        await cargarEstudioVideo(); return typeof elegirVideoEV === 'function';
+      } catch (e) { return false; }
+    }
+  }
+
+  // al recargar estando en el estudio, se vuelve a abrir tu video en el mismo punto
+  if (sinEnlace && alCargar === 'video'){
+    setTimeout(async () => {
+      if (document.querySelector('.modal.abierto')) return;
+      try {
+        await irAlEstudioEV(false, true);
+        const t = +leer(CLAVE_T);
+        if (t > 0 && typeof EV !== 'undefined') setTimeout(() => { EV.t = Math.min(t, totalEV()); verEnEV(EV.t); pintarCabezalEV(); }, 400);
+      } catch (e) {}
+    }, 1200);
+  }
 })();
 window.__appLista = true;

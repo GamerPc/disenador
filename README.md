@@ -159,6 +159,12 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v107: al recargar sigues donde estabas, y «Mis videos»
+
+- F5 ya no te manda a la página de inicio: vuelves al editor con tu diseño, o al estudio de video con tu video en el mismo segundo. Al abrir la app de nuevo (otra pestaña o ventana) sí sale el inicio.
+- El borrador del diseño ya no se pierde cuando tiene muchas fotos: si no cabe en el almacén chico del navegador (localStorage, unos 5 MB) se guarda en IndexedDB.
+- El botón «Video» pregunta: seguir con el video que tenías, empezar uno nuevo, o hacer un video con las páginas de tu diseño. El video anterior se guarda en «📁 Mis videos» (botón junto al nombre del video) para volver a abrirlo.
+
 ## v106: los videos exportados ya se escuchan en todos los reproductores
 
 - Chrome en Windows dice que puede grabar MP4 con audio AAC, pero entrega un archivo vacío; el MP4 que sí graba lleva el audio en Opus, y el reproductor de Windows, varios celulares y editores lo abren sin sonido.
