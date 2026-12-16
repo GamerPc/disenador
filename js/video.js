@@ -173,7 +173,7 @@ function snapsNecesariosEV(){
     if (!transActiva(cl[i])) continue;
     [[cl[i - 1], cl[i - 1].fin], [cl[i], cl[i].ini]].forEach(([c, t0]) => [c.blob, c.cam && c.cam.blob].filter(Boolean).forEach(b => {
       const tt = c.cam && b === c.cam.blob ? Math.max(0, t0 - (c.cam.desfase || 0)) : t0;
-      const m = EV.medios[b]; if (m && m.tipo === 'video' && !EV.snaps[claveSnap(b, tt)] && !out.some(o => o[0] === b && claveSnap(b, o[1]) === claveSnap(b, tt))) out.push([b, tt]);
+      const m = EV.medios[b]; if (m && m.tipo === 'video' && !EV.snaps[claveSnap(b, tt)] && !(EV.snapsFallidos && EV.snapsFallidos.has(claveSnap(b, tt))) && !out.some(o => o[0] === b && claveSnap(b, o[1]) === claveSnap(b, tt))) out.push([b, tt]);
     }));
   }
   return out;
@@ -184,13 +184,14 @@ function prepararSnapsEV(){
   const lista = snapsNecesariosEV(); if (!lista.length) return Promise.resolve();
   prepSnapsEV = (async () => {
     for (const [b, tt] of lista){
-      const m = EV.medios[b]; if (!m || !m.el) continue;
+      const m = EV.medios[b]; if (!m || !m.el){ (EV.snapsFallidos || (EV.snapsFallidos = new Set())).add(claveSnap(b, tt)); continue; }
+      (EV.snapsFallidos || (EV.snapsFallidos = new Set())).add(claveSnap(b, tt));   // se quita si sale bien; así nunca se reintenta sin fin
       try {
         m.el.pause(); await buscarEV(m.el, Math.max(0, Math.min(tt - 0.04, (m.dur || tt) - 0.06)));
         const w = m.el.videoWidth, h = m.el.videoHeight; if (!w) continue;
         const k = Math.min(1, 1280 / Math.max(w, h)), c = document.createElement('canvas');
         c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(m.el, 0, 0, c.width, c.height);
-        EV.snaps[claveSnap(b, tt)] = c;
+        EV.snaps[claveSnap(b, tt)] = c; EV.snapsFallidos.delete(claveSnap(b, tt));
       } catch (e) {}
     }
   })().finally(() => { prepSnapsEV = null; if (!EV.play && !EV.exportando) verEnEV(EV.t); });
@@ -1191,11 +1192,26 @@ async function exportarEV(){
   const mime = mimeGrab(), rec = new MediaRecorder(stream, mime ? { mimeType:mime, videoBitsPerSecond:(typeof CALIDADES_EV !== 'undefined' ? CALIDADES_EV[calidadEV()].bps : 6e6), audioBitsPerSecond:160000 } : {});
   const partes = []; rec.ondataavailable = e => e.data.size && partes.push(e.data);
   EV.cancelado = false; EV.exportando = true; $('evExportando').hidden = false;
-  const prog = setInterval(() => { $('evProg').style.width = Math.min(100, EV.t / total * 100) + '%'; $('evProgTxt').textContent = fmtT(EV.t) + ' de ' + fmtT(total); if (EV.cancelado && EV.play) reproducirEV(false); }, 200);
+  let tAnt = -1, desde = performance.now();
+  const prog = setInterval(() => {
+    $('evProg').style.width = Math.min(100, EV.t / total * 100) + '%';
+    if (EV.t !== tAnt){ tAnt = EV.t; desde = performance.now(); }
+    const quieto = !EV.pausaExport && !document.hidden && performance.now() - desde > 8000;
+    $('evProgTxt').textContent = fmtT(EV.t) + ' de ' + fmtT(total) + (EV.pausaExport ? ' — ⏸ en pausa: regresa a esta ventana para que siga' : quieto ? ' — parece detenido; si no avanza, toca Cancelar y vuelve a exportar' : '');
+    if (EV.cancelado && EV.play) reproducirEV(false);
+  }, 200);
+  // Chrome deja de dibujar cuando la ventana se oculta o se tapa: se pausa y se retoma al volver (el video no se salta partes)
+  const alOcultar = () => {
+    if (!EV.exportando || EV.cancelado) return;
+    if (document.hidden && EV.play){ EV.pausaExport = true; try { rec.pause(); } catch (e) {} reproducirEV(false); }
+    else if (!document.hidden && EV.pausaExport){ verEnEV(EV.t); setTimeout(() => { if (!EV.pausaExport || EV.cancelado) return; EV.pausaExport = false; try { rec.resume(); } catch (e) {} reproducirEV(true); }, 500); }
+  };
+  document.addEventListener('visibilitychange', alOcultar);
   // se cargan los primeros cuadros antes de empezar
   verEnEV(0); await new Promise(r => setTimeout(r, 400));
   rec.start(500);
-  await new Promise(ok => { EV.alTerminar = ok; reproducirEV(true); const vigila = setInterval(() => { if (EV.cancelado || !EV.play){ clearInterval(vigila); setTimeout(ok, 300); } }, 200); });
+  await new Promise(ok => { EV.alTerminar = ok; reproducirEV(true); const vigila = setInterval(() => { if (EV.cancelado || (!EV.play && !EV.pausaExport && !prepSnapsEV)){ clearInterval(vigila); setTimeout(ok, 300); } }, 200); });
+  document.removeEventListener('visibilitychange', alOcultar); EV.pausaExport = false;
   await new Promise(ok => { rec.onstop = ok; try { rec.stop(); } catch (e) { ok(); } });
   stream.getVideoTracks().forEach(t => t.stop());
   clearInterval(prog); EV.exportando = false; $('evExportando').hidden = true;

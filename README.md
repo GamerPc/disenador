@@ -159,6 +159,11 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v103: la exportación de video ya no se traba
+- **Ventana oculta o tapada:** cuando cambias de pestaña, minimizas Chrome o lo tapa otra ventana, Chrome deja de dibujar cuadros y la exportación se quedaba en «0:00 de …». Ahora se **pausa sola** con el aviso «⏸ en pausa: regresa a esta ventana para que siga» y **sigue sola** al volver, sin saltarse partes.
+- **Transiciones:** si no se podía preparar el cuadro de una transición, se reintentaba sin fin y la reproducción nunca empezaba (o la exportación terminaba vacía). Ahora se intenta una vez y la transición usa el cuadro en vivo.
+- Si el avance se queda quieto más de 8 segundos con la ventana visible, lo avisa y sugiere cancelar y volver a exportar.
+
 ## v102: el fondo difuminado ya no le quita nitidez a la persona, y videos en 1080p
 - **Fondo detrás de la persona sin perder calidad:**
   - El cuadro se arma a la resolución original del video (hasta 1920; antes el máximo era 1280).
