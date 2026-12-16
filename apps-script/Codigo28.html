@@ -2,575 +2,609 @@
 /*@parte Codigo28*/ (window.__partes = window.__partes || {})['Codigo28'] = true;
 
 /* =========================================================
-   FORMAS POR CATEGORÍA + BUSCADOR (v90)
-   - El panel «Formas» se ordena en categorías (Básicas, Estrellas,
-     Flechas, Nubes y globos, Símbolos, Decoración) con botones arriba.
-   - Buscador: «nube», «globo», «flecha», «corazón», «palomita»…
-     acepta sinónimos y palabras sin acento.
-   - Se agregan formas nuevas: nube, globos de diálogo, pensamiento,
-     rombo, óvalo, pentágono, octágono, flechas en 4 direcciones, etc.
+   DESCARGAR EN UN PASO: «¿Para qué lo quieres?»
+   En lugar de hablar de PNG, JPG, PDF o escalas, se pregunta para qué es y se elige todo solo.
+   «Más opciones» abre la ventana completa de siempre (para quien ya sabe lo que quiere).
    ========================================================= */
-const normForma = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-function caminoPoligono(pts){ return 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L') + ' Z'; }
-function caminoEstrella(n, R, r, giro = 0){
-  const pts = [];
-  for (let i = 0; i < n * 2; i++){ const rad = i % 2 ? r : R, a = Math.PI / n * i - Math.PI / 2 + giro; pts.push([50 + rad * Math.cos(a), 50 + rad * Math.sin(a)]); }
-  return caminoPoligono(pts);
+function escalaPara(ladoMax){ return Math.max(0.25, Math.min(3, ladoMax / Math.max(W, H))); }
+async function blobDePagina(it, fmt, escala, transp){ return (await fetch(await renderPagina(it.p, fmt, escala, transp))).blob(); }
+function paginasElegidasDF(){
+  const todas = document.querySelector('#mDescargaFacil [name="dfPag"]:checked');
+  $('ePaginas').value = todas && todas.value === 'todas' ? 'todas' : 'actual';
+  return paginasAExportar();
 }
-function caminoRegular(n, giro = 0){
-  const pts = [];
-  for (let i = 0; i < n; i++){ const a = 2 * Math.PI / n * i - Math.PI / 2 + giro; pts.push([50 + 50 * Math.cos(a), 50 + 50 * Math.sin(a)]); }
-  return caminoPoligono(pts);
-}
-const circuloCamino = (cx, cy, r) => `M${cx - r} ${cy} A${r} ${r} 0 1 0 ${cx + r} ${cy} A${r} ${r} 0 1 0 ${cx - r} ${cy} Z`;
-const FLECHA_PTS = [[0,30],[58,30],[58,5],[100,50],[58,95],[58,70],[0,70]];
-const flechaHacia = f => caminoPoligono(FLECHA_PTS.map(f));
-const caminoFlor = (() => {
-  let d = '';
-  for (let i = 0; i < 5; i++){ const a = 2 * Math.PI / 5 * i - Math.PI / 2; d += circuloCamino(50 + 29 * Math.cos(a), 50 + 29 * Math.sin(a), 21) + ' '; }
-  return d + circuloCamino(50, 50, 20);
-})();
-
-/* ---- ayudantes para las formas nuevas (v95) ---- */
-// nube de "bolitas": arcos hacia afuera entre puntos dados en orden (sentido del reloj)
-function caminoNube(pts, fondoRecto){
-  let d = `M${pts[0][0]} ${pts[0][1]}`;
-  const n = fondoRecto ? pts.length - 1 : pts.length;
-  for (let i = 0; i < n; i++){
-    const a = pts[i], b = pts[(i + 1) % pts.length], r = Math.hypot(b[0] - a[0], b[1] - a[1]) / 2;
-    d += ` A${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
-  }
-  return d + ' Z';
-}
-const puntosOvalo = (cx, cy, rx, ry, n, giro = 0) => Array.from({ length:n }, (_, i) => { const a = 2 * Math.PI * i / n - Math.PI / 2 + giro; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; });
-const ovaloCamino = (cx, cy, rx, ry) => `M${cx - rx} ${cy} A${rx} ${ry} 0 1 0 ${cx + rx} ${cy} A${rx} ${ry} 0 1 0 ${cx - rx} ${cy} Z`;
-const huecoCirculo = (cx, cy, r) => `M${cx - r} ${cy} A${r} ${r} 0 1 1 ${cx + r} ${cy} A${r} ${r} 0 1 1 ${cx - r} ${cy} Z`;   // al revés: hace hueco
-function estrellaEn(cx, cy, n, R, r){ const pts = []; for (let i = 0; i < n * 2; i++){ const rad = i % 2 ? r : R, a = Math.PI / n * i - Math.PI / 2; pts.push([cx + rad * Math.cos(a), cy + rad * Math.sin(a)]); } return caminoPoligono(pts); }
-function destelloEn(cx, cy, R){ const k = R / 50, P = (x, y) => `${(cx + x * k).toFixed(1)} ${(cy + y * k).toFixed(1)}`;
-  return `M${P(0,-50)} C${P(4,-12)} ${P(12,-4)} ${P(50,0)} C${P(12,4)} ${P(4,12)} ${P(0,50)} C${P(-4,12)} ${P(-12,4)} ${P(-50,0)} C${P(-12,-4)} ${P(-4,-12)} ${P(0,-50)} Z`; }
-const gotaEn = (x, y) => `M${x} ${y} C${x + 4} ${y + 8} ${x + 6} ${y + 12} ${x + 6} ${y + 15} A6 6 0 0 1 ${x - 6} ${y + 15} C${x - 6} ${y + 12} ${x - 4} ${y + 8} ${x} ${y} Z`;
-const girarPts = (pts, grados, k = 1) => { const a = grados * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a); return pts.map(([x, y]) => [50 + ((x - 50) * c - (y - 50) * sn) * k, 50 + ((x - 50) * sn + (y - 50) * c) * k]); };
-const NUBE_LLUVIA = caminoNube([[10,58],[14,34],[40,18],[70,22],[90,42],[88,58]], true);
-const FLECHA_DOBLE_PTS = [[0,50],[26,16],[26,35],[74,35],[74,16],[100,50],[74,84],[74,65],[26,65],[26,84]];
-const ondaBanda = (() => { const top = [], bot = []; for (let i = 0; i <= 40; i++){ const x = i * 2.5, y = Math.sin(i / 40 * Math.PI * 4) * 12; top.push([x, 42 + y]); bot.unshift([x, 58 + y]); } return caminoPoligono(top.concat(bot)); })();
-const zigzagBanda = (() => { const top = [], bot = []; for (let i = 0; i <= 8; i++){ const x = i * 12.5, y = i % 2 ? 30 : 52; top.push([x, y]); bot.unshift([x, y + 18]); } return caminoPoligono(top.concat(bot)); })();
-/* Cada forma: [tipo, nombre, palabras para buscar, camino SVG 0–100 | null si ya existe, opciones] */
-const CATEGORIAS_FORMA = [
-  { id:'basicas', n:'Básicas', formas:[
-    ['rect','Cuadrado','cuadro rectangulo caja', 'M5 5 H95 V95 H5 Z'],
-    ['redondo','Cuadro redondeado','rectangulo esquinas redondas boton tarjeta', 'M25 5 H75 A20 20 0 0 1 95 25 V75 A20 20 0 0 1 75 95 H25 A20 20 0 0 1 5 75 V25 A20 20 0 0 1 25 5 Z'],
-    ['circulo','Círculo','circulo redondo bola punto', circuloCamino(50, 50, 45)],
-    ['ovalo','Óvalo','ovalo elipse huevo', 'M0 50 A50 32 0 1 0 100 50 A50 32 0 1 0 0 50 Z', { nuevo:true, forma:'elipse', ancho:380 }],
-    ['triangulo','Triángulo','triangulo piramide', 'M50 6 L95 92 L5 92 Z'],
-    ['trianguloRect','Triángulo recto','triangulo rectangulo escuadra esquina', 'M5 5 L5 95 L95 95 Z', { nuevo:true }],
-    ['rombo','Rombo','rombo diamante decision', 'M50 0 L100 50 L50 100 L0 50 Z', { nuevo:true, forma:'rombo' }],
-    ['pentagono','Pentágono','pentagono cinco lados', caminoRegular(5), { nuevo:true }],
-    ['hexagono','Hexágono','hexagono seis lados panal', caminoRegular(6)],
-    ['octagono','Octágono','octagono ocho lados alto stop', caminoRegular(8, Math.PI / 8), { nuevo:true }],
-    ['trapecio','Trapecio','trapecio', 'M22 18 L78 18 L100 82 L0 82 Z', { nuevo:true }],
-    ['paralelogramo','Paralelogramo','paralelogramo inclinado datos', 'M26 18 L100 18 L74 82 L0 82 Z', { nuevo:true, forma:'paralelo' }],
-    ['pildora','Píldora','pildora capsula boton redondo', 'M28 22 H72 A28 28 0 0 1 72 78 H28 A28 28 0 0 1 28 22 Z', { nuevo:true, ancho:380 }],
-    ['anillo','Anillo','anillo aro circulo vacio dona contorno', null, { icono:'<circle cx="50" cy="50" r="36" fill="none" stroke="currentColor" stroke-width="14"/>' }],
-    ['marco','Marco cuadrado','marco cuadro vacio contorno borde', 'M2 2 H98 V98 H2 Z M16 16 V84 H84 V16 Z', { nuevo:true, evenodd:true }],
-    ['semicirculo','Semicírculo','semicirculo medio circulo mitad', 'M5 75 A45 45 0 0 1 95 75 Z'],
-    ['cuarto','Cuarto de círculo','cuarto circulo esquina pastel', 'M5 5 A90 90 0 0 1 95 95 L5 95 Z', { nuevo:true }],
-    ['arco','Arco','arco puerta medio anillo', 'M0 90 A50 50 0 0 1 100 90 L76 90 A26 26 0 0 0 24 90 Z', { nuevo:true }],
-    ['cruz','Cruz / más','cruz mas suma signo agregar', 'M36 4 H64 V36 H96 V64 H64 V96 H36 V64 H4 V36 H36 Z', { nuevo:true }],
-
-    ['trianguloInv','Triángulo invertido','triangulo invertido abajo embudo', 'M5 8 L95 8 L50 94 Z', { nuevo:true }],
-    ['heptagono','Heptágono','heptagono siete lados', caminoRegular(7), { nuevo:true }],
-    ['decagono','Decágono','decagono diez lados', caminoRegular(10), { nuevo:true }],
-    ['esquinasCortadas','Esquinas cortadas','esquinas cortadas octagono rectangulo placa', 'M20 5 H80 L95 20 V80 L80 95 H20 L5 80 V20 Z', { nuevo:true }],
-    ['notaDoblada','Hoja doblada','hoja nota esquina doblada papel documento', 'M5 5 H95 V70 L70 95 H5 Z', { nuevo:true }],
-    ['cilindro','Cilindro','cilindro base de datos tubo lata', 'M5 18 A45 13 0 0 1 95 18 V82 A45 13 0 0 1 5 82 Z', { nuevo:true, ancho:260 }],
-    ['boleto','Boleto','boleto ticket cupon entrada vale', 'M5 15 H95 V40 A10 10 0 0 0 95 60 V85 H5 V60 A10 10 0 0 0 5 40 Z', { nuevo:true, ancho:380 }],
-    ['linea','Línea','linea raya separador', null, { icono:'<rect x="5" y="45" width="90" height="10" rx="5"/>' }]
-  ]},
-  { id:'estrellas', n:'Estrellas', formas:[
-    ['estrella','Estrella','estrella cinco puntas favorito', caminoEstrella(5, 50, 21)],
-    ['estrella4','Estrella de 4 puntas','estrella cuatro puntas brillo', caminoEstrella(4, 50, 16), { nuevo:true }],
-    ['estrella6','Estrella de 6 puntas','estrella seis puntas', caminoEstrella(6, 50, 28), { nuevo:true }],
-    ['estrella8','Estrella de 8 puntas','estrella ocho puntas rosa vientos', caminoEstrella(8, 50, 30), { nuevo:true }],
-    ['destello','Destello','destello brillo chispa magia sparkle', 'M50 0 C54 38 62 46 100 50 C62 54 54 62 50 100 C46 62 38 54 0 50 C38 46 46 38 50 0 Z', { nuevo:true }],
-    ['explosion','Explosión','explosion estallido oferta promo boom', caminoEstrella(12, 50, 36), { nuevo:true }],
-    ['sol','Sol','sol rayos verano dia', caminoEstrella(16, 50, 40), { nuevo:true }],
-    ['insignia','Sello','sello insignia medalla etiqueta garantia', null, { icono:'<polygon points="50,5 60,16 76,13 79,28 94,34 87,48 96,62 82,70 83,86 67,86 58,98 50,90 42,98 33,86 17,86 18,70 4,62 13,48 6,34 21,28 24,13 40,16"/>' }],
-
-    ['estrella7','Estrella de 7 puntas','estrella siete puntas', caminoEstrella(7, 50, 24), { nuevo:true }],
-    ['estrella10','Estrella de 10 puntas','estrella diez puntas', caminoEstrella(10, 50, 32), { nuevo:true }],
-    ['estrellaDelgada','Estrella delgada','estrella delgada fina picos', caminoEstrella(5, 50, 12), { nuevo:true }],
-    ['estrellaFugaz','Estrella fugaz','estrella fugaz deseo cometa', estrellaEn(68, 32, 5, 30, 13) + ' M60 26 L6 84 L16 94 L74 42 Z', { nuevo:true }],
-    ['chispas','Chispas','chispas destellos brillos magia sparkle', destelloEn(36, 58, 36) + ' ' + destelloEn(78, 24, 20) + ' ' + destelloEn(82, 80, 14), { nuevo:true }],
-    ['selloOndulado','Sello ondulado','sello ondulado insignia etiqueta premio', caminoNube(puntosOvalo(50, 50, 44, 44, 18)), { nuevo:true }]
-  ]},
-  { id:'flechas', n:'Flechas', formas:[
-    ['flecha','Flecha derecha','flecha derecha siguiente', flechaHacia(p => p)],
-    ['flechaIzq','Flecha izquierda','flecha izquierda atras regresar', flechaHacia(([x, y]) => [100 - x, y]), { nuevo:true }],
-    ['flechaArriba','Flecha arriba','flecha arriba subir', flechaHacia(([x, y]) => [y, 100 - x]), { nuevo:true, ancho:240 }],
-    ['flechaAbajo','Flecha abajo','flecha abajo bajar', flechaHacia(([x, y]) => [100 - y, x]), { nuevo:true, ancho:240 }],
-    ['flechaDoble','Flecha doble','flecha doble ida vuelta intercambio', 'M0 50 L26 16 L26 35 L74 35 L74 16 L100 50 L74 84 L74 65 L26 65 L26 84 Z', { nuevo:true, ancho:380 }],
-    ['flechaCurva','Flecha curva','flecha curva vuelta girar', 'M8 92 C8 46 34 26 68 26 L68 6 L100 38 L68 70 L68 50 C46 50 32 64 32 92 Z', { nuevo:true }],
-    ['chevron','Chevrón','chevron paso proceso etapa', 'M0 10 L66 10 L100 50 L66 90 L0 90 L34 50 Z', { nuevo:true }],
-    ['etiquetaFlecha','Flecha etiqueta','pentagono flecha etiqueta paso', 'M0 15 L74 15 L100 50 L74 85 L0 85 Z', { nuevo:true, ancho:380 }],
-
-    ['flechaDelgada','Flecha delgada','flecha delgada fina', caminoPoligono([[0,44],[70,44],[70,28],[100,50],[70,72],[70,56],[0,56]]), { nuevo:true, ancho:380 }],
-    ['flechaMuesca','Flecha con muesca','flecha muesca cola', caminoPoligono([[0,30],[58,30],[58,5],[100,50],[58,95],[58,70],[0,70],[16,50]]), { nuevo:true }],
-    ['flechaDiagonal','Flecha diagonal','flecha diagonal subir crecer', flechaHacia(([x, y]) => girarPts([[x, y]], -45, 0.85)[0]), { nuevo:true }],
-    ['flechaVertDoble','Flecha arriba y abajo','flecha doble vertical arriba abajo', caminoPoligono(FLECHA_DOBLE_PTS.map(([x, y]) => [y, x])), { nuevo:true, ancho:200 }],
-    ['flechas4','Flechas en cruz','flechas cuatro direcciones mover cruz', caminoPoligono([[50,0],[66,18],[56,18],[56,44],[82,44],[82,34],[100,50],[82,66],[82,56],[56,56],[56,82],[66,82],[50,100],[34,82],[44,82],[44,56],[18,56],[18,66],[0,50],[18,34],[18,44],[44,44],[44,18],[34,18]]), { nuevo:true }],
-    ['flechaU','Flecha en U','flecha u vuelta regresar retorno', 'M20 95 V45 A30 30 0 0 1 80 45 V60 L95 60 L70 92 L45 60 L60 60 V45 A10 10 0 0 0 40 45 V95 Z', { nuevo:true, ancho:260 }],
-    ['flechaCircular','Flecha circular','flecha circular recargar ciclo repetir girar', 'M50 12 A40 40 0 1 1 10 52 L2 52 L18 28 L34 52 L26 52 A24 24 0 1 0 50 28 Z', { nuevo:true }],
-    ['chevronDoble','Chevrón doble','chevron doble adelantar avanzar', 'M0 10 L36 10 L60 50 L36 90 L0 90 L24 50 Z M40 10 L76 10 L100 50 L76 90 L40 90 L64 50 Z', { nuevo:true }]
-  ]},
-  { id:'globos', n:'Nubes y globos', formas:[
-    ['nube','Nube','nube cielo clima idea', 'M25 84 C11 84 2 74 2 62 C2 50 11 42 22 42 C23 26 35 15 50 15 C63 15 73 23 77 34 C90 35 98 46 98 59 C98 73 88 84 75 84 Z', { nuevo:true, forma:'nube', ancho:360 }],
-    ['globo','Globo de diálogo','globo dialogo texto chat comic mensaje burbuja hablar', 'M12 6 H88 C95 6 99 10 99 17 V58 C99 65 95 70 88 70 H42 L20 94 L25 70 H12 C5 70 1 65 1 58 V17 C1 10 5 6 12 6 Z', { nuevo:true, ancho:360 }],
-    ['globoOval','Globo redondo','globo dialogo ovalado chat comic mensaje burbuja hablar', 'M50 5 C78 5 99 21 99 42 C99 63 78 79 50 79 C45 79 41 78 37 77 L14 95 L21 71 C9 64 1 54 1 42 C1 21 22 5 50 5 Z', { nuevo:true, forma:'elipse', ancho:360 }],
-    ['pensamiento','Globo de pensamiento','globo pensamiento pensar idea nube comic burbuja', 'M30 70 C16 70 6 61 6 50 C6 40 14 33 24 33 C26 20 37 10 51 10 C63 10 72 17 76 27 C88 28 96 37 96 48 C96 60 86 70 74 70 Z ' + circuloCamino(22, 82, 7) + ' ' + circuloCamino(9, 94, 4), { nuevo:true, forma:'nube', ancho:360 }],
-    ['grito','Grito','grito explosion comic boom wow globo', caminoPoligono([[50,2],[60,24],[84,8],[78,34],[100,38],[82,54],[98,74],[72,72],[70,98],[52,80],[30,98],[30,72],[4,78],[18,56],[0,38],[24,34],[18,8],[42,24]]), { nuevo:true }],
-
-    ['nubeLarga','Nube larga','nube larga cielo clima', caminoNube([[8,76],[8,50],[30,32],[58,22],[86,34],[94,62],[88,76]], true), { nuevo:true, forma:'nube', ancho:380 }],
-    ['nubePequena','Nube chica','nube chica pequena cielo', caminoNube([[12,74],[16,46],[46,28],[82,40],[88,74]], true), { nuevo:true, forma:'nube', ancho:300 }],
-    ['nubeRedonda','Nube redonda','nube redonda esponjosa algodon', caminoNube(puntosOvalo(50, 50, 40, 34, 10)), { nuevo:true, forma:'nube', ancho:320 }],
-    ['nubeLluvia','Nube con lluvia','nube lluvia llover clima gotas', NUBE_LLUVIA + ' ' + gotaEn(30, 66) + ' ' + gotaEn(50, 72) + ' ' + gotaEn(70, 66), { nuevo:true, ancho:320 }],
-    ['nubeTormenta','Nube con rayo','nube tormenta rayo clima', NUBE_LLUVIA + ' M48 56 L36 82 L48 82 L42 100 L64 72 L52 72 L58 56 Z', { nuevo:true, ancho:320 }],
-    ['nubeSol','Sol con nube','sol nube clima parcialmente nublado', circuloCamino(66, 32, 24) + ' ' + caminoNube([[6,88],[8,64],[28,50],[54,48],[74,60],[80,88]], true), { nuevo:true, ancho:320 }],
-    ['globoCuadrado','Globo cuadrado','globo dialogo cuadrado chat comic mensaje hablar', 'M2 6 H98 V70 H46 L24 94 L28 70 H2 Z', { nuevo:true, ancho:360 }],
-    ['globoIzq','Globo cola derecha','globo dialogo derecha chat comic mensaje hablar', 'M88 6 H12 C5 6 1 10 1 17 V58 C1 65 5 70 12 70 H58 L80 94 L75 70 H88 C95 70 99 65 99 58 V17 C99 10 95 6 88 6 Z', { nuevo:true, ancho:360 }],
-    ['globoArriba','Globo cola arriba','globo dialogo arriba chat comic mensaje hablar', 'M12 26 H40 L30 4 L58 26 H88 C95 26 99 30 99 37 V83 C99 90 95 94 88 94 H12 C5 94 1 90 1 83 V37 C1 30 5 26 12 26 Z', { nuevo:true, ancho:360 }],
-    ['pensamiento2','Pensamiento esponjoso','globo pensamiento pensar idea nube esponjosa comic', caminoNube(puntosOvalo(52, 40, 44, 30, 11)) + ' ' + circuloCamino(20, 82, 7) + ' ' + circuloCamino(8, 94, 4), { nuevo:true, forma:'nube', ancho:360 }],
-    ['letrero','Letrero','letrero cartel anuncio senal', 'M4 6 H96 V62 H4 Z M43 62 H57 V98 H43 Z', { nuevo:true, ancho:300 }]
-  ]},
-  { id:'simbolos', n:'Símbolos', formas:[
-    ['corazon','Corazón','corazon amor like', 'M50 88 C20 66 6 50 6 32 C6 18 17 8 30 8 C40 8 47 14 50 22 C53 14 60 8 70 8 C83 8 94 18 94 32 C94 50 80 66 50 88 Z'],
-    ['check','Palomita','palomita check listo correcto bien aprobado', 'M6 52 L20 38 L40 58 L80 16 L94 30 L40 86 Z', { nuevo:true }],
-    ['tache','Tache','tache x equis error mal cerrar', 'M20 6 L50 36 L80 6 L94 20 L64 50 L94 80 L80 94 L50 64 L20 94 L6 80 L36 50 L6 20 Z', { nuevo:true }],
-    ['rayo','Rayo','rayo energia electricidad tormenta', 'M60 0 L14 56 L44 56 L34 100 L86 40 L56 40 Z', { nuevo:true, ancho:240 }],
-    ['luna','Luna','luna noche media luna', 'M62 4 A47 47 0 1 0 96 74 A38 38 0 0 1 62 4 Z', { nuevo:true }],
-    ['gota','Gota','gota agua lluvia', null, { icono:'<path d="M50 5 C64 28 80 44 80 62 C80 80 67 94 50 94 C33 94 20 80 20 62 C20 44 36 28 50 5 Z"/>' }],
-    ['hoja','Hoja','hoja planta naturaleza ecologia', 'M5 95 C5 40 40 5 95 5 C95 60 60 95 5 95 Z', { nuevo:true }],
-    ['flor','Flor','flor primavera naturaleza', caminoFlor, { nuevo:true }],
-    ['pin','Ubicación','ubicacion pin mapa lugar marcador gps', 'M50 2 C72 2 88 18 88 40 C88 64 50 98 50 98 C50 98 12 64 12 40 C12 18 28 2 50 2 Z ' + circuloCamino(50, 40, 15), { nuevo:true, evenodd:true, ancho:260 }],
-    ['escudo','Escudo','escudo proteccion seguridad', null, { icono:'<path d="M50 4 L92 18 C92 58 78 84 50 98 C22 84 8 58 8 18 Z"/>' }],
-
-    ['casa','Casa','casa hogar inicio home', 'M50 4 L96 46 L84 46 L84 96 L60 96 L60 66 L40 66 L40 96 L16 96 L16 46 L4 46 Z', { nuevo:true }],
-    ['corona','Corona','corona rey reina premio ganador', 'M6 84 L4 26 L28 50 L50 14 L72 50 L96 26 L94 84 Z', { nuevo:true }],
-    ['diamante','Diamante','diamante gema joya valor', 'M24 8 H76 L98 34 L50 96 L2 34 Z', { nuevo:true }],
-    ['fuego','Fuego','fuego llama caliente popular', 'M50 2 C62 22 82 34 82 62 C82 84 68 98 50 98 C32 98 18 84 18 64 C18 48 28 40 32 28 C38 40 40 46 46 50 C46 34 44 18 50 2 Z', { nuevo:true, ancho:260 }],
-    ['bandera','Bandera','bandera meta logro pais', 'M10 4 H18 V98 H10 Z M18 8 C40 0 56 20 92 10 V56 C56 66 40 46 18 54 Z', { nuevo:true }],
-    ['notaMusical','Nota musical','nota musical musica cancion sonido', 'M40 14 L90 4 V72 H80 V26 L50 32 V82 H40 Z ' + ovaloCamino(36, 82, 14, 10) + ' ' + ovaloCamino(76, 72, 14, 10), { nuevo:true }],
-    ['lupa','Lupa','lupa buscar investigar zoom', circuloCamino(40, 40, 34) + ' ' + huecoCirculo(40, 40, 22) + ' M60 68 L68 60 L98 88 L88 98 Z', { nuevo:true }],
-    ['admiracion','Signo de admiración','admiracion exclamacion atencion importante alerta', 'M38 4 H62 L58 66 H42 Z ' + circuloCamino(50, 86, 10), { nuevo:true, ancho:160 }],
-    ['menos','Menos','menos restar signo', 'M6 38 H94 V62 H6 Z', { nuevo:true }],
-    ['igual','Igual','igual signo resultado', 'M6 22 H94 V44 H6 Z M6 56 H94 V78 H6 Z', { nuevo:true }]
-  ]},
-  { id:'deco', n:'Decoración', formas:[
-    ['cinta','Cinta','cinta banner listón titulo', 'M0 22 H100 L88 50 L100 78 H0 L12 50 Z', { nuevo:true, ancho:420 }],
-    ['banderin','Banderín','banderin separador marcador bandera', 'M14 0 H86 V100 L50 74 L14 100 Z', { nuevo:true, ancho:220 }],
-    ['onda','Onda','onda ola agua fondo', null, { icono:'<path d="M0 40 C15 20 30 60 50 40 C70 20 85 60 100 40 L100 90 L0 90 Z"/>' }],
-    ['esquina','Esquina en curva','esquina curva tarjeta fondo', null, { icono:'<path d="M10 90 C30 60 60 50 90 10 L90 90 Z"/>' }],
-    ['mancha','Mancha','mancha organica blob fondo', null, { icono:'<path d="M50 10 C75 8 93 30 92 52 C90 78 68 94 46 92 C22 90 8 70 9 50 C10 28 28 12 50 10 Z"/>' }],
-    ['rayas','Rayas','rayas lineas textura patron', null, { icono:'<path d="M10 90 L30 10 M40 90 L60 10 M70 90 L90 10" stroke="currentColor" stroke-width="12" fill="none"/>' }],
-    ['puntos','Puntos','puntos lunares textura patron', null, { icono:[20, 50, 80].flatMap(y => [20, 50, 80].map(x => `<circle cx="${x}" cy="${y}" r="9"/>`)).join('') }],
-
-    ['zigzag','Zigzag','zigzag rayo banda decoracion', zigzagBanda, { nuevo:true, ancho:420 }],
-    ['ondaLinea','Línea ondulada','onda ondulada linea curva decoracion', ondaBanda, { nuevo:true, ancho:420 }],
-    ['pincelada','Pincelada','pincelada brocha pintura trazo fondo titulo', 'M4 52 C10 30 40 34 60 30 C78 26 96 30 97 44 C98 58 84 62 66 64 C44 67 26 72 12 68 C6 66 3 60 4 52 Z', { nuevo:true, ancho:420 }],
-    ['cintaPliegues','Cinta con pliegues','cinta pliegues banner liston titulo', 'M18 22 H82 V66 H18 Z M0 36 H18 V80 H0 L8 58 Z M82 36 H100 L92 58 L100 80 H82 Z', { nuevo:true, ancho:420 }],
-    ['etiquetaColgante','Etiqueta colgante','etiqueta precio colgante tag oferta', 'M30 10 H94 V90 H30 L4 50 Z ' + huecoCirculo(26, 50, 6), { nuevo:true }],
-    ['banderines','Banderines','banderines fiesta guirnalda cumpleanos', 'M0 10 H100 V14 H0 Z M4 14 L24 14 L14 40 Z M28 14 L48 14 L38 40 Z M52 14 L72 14 L62 40 Z M76 14 L96 14 L86 40 Z', { nuevo:true, ancho:420 }],
-    ['confeti','Confeti','confeti fiesta celebrar', caminoPoligono([[10,20],[22,14],[26,24],[14,30]]) + ' ' + circuloCamino(48, 18, 6) + ' ' + caminoPoligono([[72,10],[86,18],[70,26]]) + ' ' + caminoPoligono([[20,60],[32,52],[38,62],[26,70]]) + ' ' + circuloCamino(58, 54, 7) + ' ' + caminoPoligono([[80,48],[92,60],[78,66]]) + ' ' + circuloCamino(16, 90, 5) + ' ' + caminoPoligono([[44,84],[58,80],[60,92],[46,96]]) + ' ' + circuloCamino(86, 88, 6), { nuevo:true }],
-    ['burbujas','Burbujas','burbujas circulos jabon agua', circuloCamino(30, 62, 24) + ' ' + circuloCamino(70, 36, 16) + ' ' + circuloCamino(74, 78, 12) + ' ' + circuloCamino(44, 18, 8), { nuevo:true }]
-  ]}
+const OPCIONES_DESCARGA = [
+  { id:'compartir', ico:'📱', t:'Para compartir', d:'WhatsApp, redes sociales o correo', async f(){
+      const lista = paginasElegidasDF(), esc = escalaPara(1600), archivos = [];
+      for (const it of lista){ const b = await blobDePagina(it, 'jpeg', esc, false); archivos.push(new File([b], nombreArchivo() + (lista.length > 1 ? '-' + (it.i + 1) : '') + '.jpg', { type:'image/jpeg' })); }
+      if (navigator.canShare && navigator.canShare({ files:archivos })){
+        try { await navigator.share({ files:archivos, title:nombreArchivo() }); return 'Listo para compartir'; }
+        catch (e) { if (e && e.name === 'AbortError') return ''; }
+      }
+      for (const f of archivos){ bajarBlob(f, f.name); await new Promise(r => setTimeout(r, 400)); }
+      return 'Imagen descargada: ya la puedes mandar por WhatsApp o subir a tus redes';
+    } },
+  { id:'imprimir', ico:'🖨', t:'Para imprimir', d:'PDF con buena calidad, listo para la impresora', async f(){
+      const lista = paginasElegidasDF(), pdf = await crearPDF(lista, escalaPara(3300));
+      bajarBlob(pdf.output('blob'), nombreArchivo() + '.pdf'); return 'PDF descargado: ábrelo y elige «Imprimir»';
+    } },
+  { id:'entregar', ico:'🎓', t:'Para entregar una tarea', d:'Un PDF ligero para subir a la plataforma', async f(){
+      const lista = paginasElegidasDF(), pdf = await crearPDF(lista, escalaPara(2000));
+      bajarBlob(pdf.output('blob'), nombreArchivo() + '.pdf'); return 'PDF descargado: ya lo puedes subir o mandar a tu maestro';
+    } },
+  { id:'calidad', ico:'🖼', t:'Imagen en alta calidad', d:'PNG nítido, para editar o usar en otro lado', async f(){
+      const lista = paginasElegidasDF(), esc = escalaPara(3000);
+      for (const it of lista){ bajarBlob(await blobDePagina(it, 'png', esc, false), nombreArchivo() + (lista.length > 1 ? '-' + (it.i + 1) : '') + '.png'); await new Promise(r => setTimeout(r, 400)); }
+      return 'Imagen descargada';
+    } },
+  { id:'presentar', ico:'📊', t:'Para presentar', d:'PowerPoint que se puede editar', soloVarias:true, async f(){
+      const lista = paginasElegidasDF(), pptx = await crearPPTX(lista, 1, true);
+      bajarBlob(await pptx.write({ outputType:'blob' }), nombreArchivo() + '.pptx'); return 'PowerPoint descargado';
+    } },
+  { id:'video', ico:'🎬', t:'Video', d:'MP4 con las animaciones, para reels o estados', async f(){
+      paginasElegidasDF(); $('eFormato').value = 'video';
+      const v = await obtenerVideo(); bajarBlob(v.blob, nombreArchivo() + '.' + v.ext); return avisoVideo(v);
+    } },
+  { id:'imprenta', ico:'🏭', t:'Para la imprenta', d:'Lona o sublimación a medida real (PDF, TIFF, PSD…)', soloMedida:true, async f(){
+      cerrarModal('mDescargaFacil'); abrirModal.directo('mExportar'); $('eFormato').value = 'imprenta'; $('eFormato').dispatchEvent(new Event('change')); return '';
+    } }
 ];
-const FORMAS_NUEVAS = {};
-CATEGORIAS_FORMA.forEach(c => c.formas.forEach(([tipo, nombre, , d, op]) => { if (op && op.nuevo) FORMAS_NUEVAS[tipo] = { nombre, d, ...op }; }));
-
-{
-  const antes = agregarForma;
-  agregarForma = function(tipo){
-    const def = FORMAS_NUEVAS[tipo];
-    if (!def) return antes.apply(this, arguments);
-    const k = s(), color = $('colorForma').value;
-    const o = new fabric.Path(def.d, { left:W/2, top:H/2, originX:'center', originY:'center', fill:color, strokeWidth:0, stroke:null, fillRule: def.evenodd ? 'evenodd' : 'nonzero' });
-    o.scaleToWidth((def.ancho || 320) * k);
-    o.setPositionByOrigin(new fabric.Point(W/2, H/2), 'center', 'center');
-    if (def.forma) o.forma = def.forma;
-    return agregar(o, def.nombre);
-  };
-}
-
-function armarPanelFormas(){
-  const panel = $('tFormas'), viejo = panel && panel.querySelector('.grid');
-  if (!viejo || $('formasCat')) return;
-  const cont = document.createElement('div'); cont.id = 'formasCat';
-  cont.innerHTML = `
-    <div class="fcBuscar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-      <input type="search" id="buscarForma" placeholder="Busca: nube, globo, flecha…" aria-label="Buscar forma" autocomplete="off">
-      <button type="button" id="fcLimpiar" aria-label="Borrar búsqueda" hidden>×</button></div>
-    <div class="fcChips" role="tablist" aria-label="Categorías de formas">
-      <button type="button" class="fcChip activo" data-c="" role="tab" aria-selected="true">Todas</button>
-      ${CATEGORIAS_FORMA.map(c => `<button type="button" class="fcChip" data-c="${c.id}" role="tab" aria-selected="false">${c.n}</button>`).join('')}
+(function(){
+  const m = document.createElement('div'); m.className = 'modal'; m.id = 'mDescargaFacil';
+  m.innerHTML = `<div class="caja" role="dialog" aria-modal="true" aria-labelledby="dfTitulo">
+    <h3 id="dfTitulo">⬇ ¿Para qué lo quieres?</h3>
+    <div class="dfPaginas" id="dfPaginas" role="radiogroup" aria-label="Qué páginas">
+      <label><input type="radio" name="dfPag" value="actual"><span>Solo esta página</span></label>
+      <label><input type="radio" name="dfPag" value="todas" checked><span>Todas las páginas (<b id="dfNum"></b>)</span></label>
     </div>
-    ${CATEGORIAS_FORMA.map(c => `<section class="fcSec" data-c="${c.id}"><h4>${c.n}</h4><div class="grid">${c.formas.map(([tipo, nombre, palabras, d, op]) =>
-      `<button type="button" class="forma" data-t="${tipo}" data-n="${normForma(nombre + ' ' + palabras + ' ' + c.n)}" title="${nombre}" aria-label="${nombre}"><svg viewBox="0 0 100 100" aria-hidden="true">${op && op.icono ? op.icono : `<path d="${d}"${op && op.evenodd ? ' fill-rule="evenodd"' : ''}/>`}</svg><span class="fcNom">${nombre}</span></button>`).join('')}</div></section>`).join('')}
-    <div class="fcVacio" id="fcVacio" hidden><p>No encontré esa forma.</p><button type="button" class="btnS" id="fcEnIconos">Buscarla en íconos</button></div>`;
-  viejo.replaceWith(cont);
-  cont.addEventListener('click', e => {
-    const b = e.target.closest('.forma[data-t]'); if (b) return agregarForma(b.dataset.t);
-    const ch = e.target.closest('.fcChip'); if (ch) { cont.querySelectorAll('.fcChip').forEach(x => { x.classList.toggle('activo', x === ch); x.setAttribute('aria-selected', x === ch); }); filtrarFormas(); }
-  });
-  const inp = $('buscarForma');
-  inp.addEventListener('input', filtrarFormas);
-  inp.addEventListener('keydown', e => { if (e.key === 'Enter'){ const b = cont.querySelector('.forma[data-t]:not([hidden])'); if (b) b.click(); } if (e.key === 'Escape' && inp.value){ e.stopPropagation(); inp.value = ''; filtrarFormas(); } });
-  $('fcLimpiar').onclick = () => { inp.value = ''; filtrarFormas(); inp.focus(); };
-  $('fcEnIconos').onclick = () => {
-    const bi = $('buscarIcono'); if (!bi) return;
-    bi.value = inp.value; bi.dispatchEvent(new Event('input', { bubbles:true }));
-    bi.scrollIntoView({ behavior:'smooth', block:'start' }); bi.focus();
-  };
-}
-function filtrarFormas(){
-  const cont = $('formasCat'); if (!cont) return;
-  const q = normForma($('buscarForma').value.trim()), palabras = q.split(/\s+/).filter(Boolean);
-  const cat = (cont.querySelector('.fcChip.activo') || {}).dataset?.c || '';
-  $('fcLimpiar').hidden = !q;
-  let total = 0;
-  cont.querySelectorAll('.fcSec').forEach(sec => {
-    const enCat = q || !cat || sec.dataset.c === cat;
-    let n = 0;
-    sec.querySelectorAll('.forma').forEach(b => {
-      const ok = enCat && palabras.every(p => b.dataset.n.includes(p) || b.dataset.n.split(' ').some(w => w.startsWith(p.slice(0, Math.max(3, p.length - 1)))));
-      b.hidden = !ok; if (ok) n++;
-    });
-    sec.hidden = !n; total += n;
-  });
-  cont.classList.toggle('buscando', !!q);
-  $('fcVacio').hidden = total > 0;
-}
-armarPanelFormas();
-/* =========================================================
-   GIRAR MÁS FÁCIL
-   La manija de girar era un puntito de 11 px igual a los de las esquinas: difícil de ver y de atinar
-   (sobre todo con cursores de Windows grandes o de personajes, cuya punta no siempre es donde hace clic).
-   - Ahora es un botón redondo con flecha de girar, más separado y con área de agarre de 30 px (46 con el dedo).
-   - Si queda tapada por una barra (por ejemplo, si lo seleccionado está pegado arriba), se pasa abajo.
-   - El cursor de girar es propio del Diseñador: se ve igual con cualquier tema de cursores.
-   - Botón «Girar» (15° por toque; con Mayús, al revés) en la barra de lo seleccionado y en el celular.
-   ========================================================= */
-const CURSOR_GIRAR = 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M21 9.5A8 8 0 1 0 22 16" stroke="#fff" stroke-width="5"/><path d="M21 9.5A8 8 0 1 0 22 16" stroke="#0b1220" stroke-width="2.4"/><path d="M22 4v6h-6" stroke="#fff" stroke-width="5"/><path d="M22 4v6h-6" stroke="#0b1220" stroke-width="2.4"/></g></svg>') + '") 14 14, crosshair';
-{ const ctl = fabric.Object.prototype.controls.mtr, puntoBase = fabric.Control.prototype.positionHandler;
-  const DIST = 26;
-  // ¿hay algo encima de ese punto de la pantalla (una barra, un panel)?
-  const tapado = (p, o) => {
-    const cv = o && o.canvas;
-    if (!cv || !cv.upperCanvasEl || cv.getActiveObject() !== o) return false;      // solo para lo seleccionado en el lienzo de verdad
-    const R = cv.upperCanvasEl.getBoundingClientRect(), x = R.left + p.x, y = R.top + p.y;
-    if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return true;
-    const e = document.elementFromPoint(x, y);
-    return !!e && e !== cv.upperCanvasEl;
-  };
-  Object.assign(ctl, {
-    x:0.5, y:-0.5, offsetX:DIST, offsetY:-DIST, sizeX:30, sizeY:30, touchSizeX:46, touchSizeY:46, withConnection:false, cursorStyle:CURSOR_GIRAR,
-    positionHandler(dim, m, o){
-      const arriba = puntoBase.call(this, dim, m, o);
-      if (!tapado(arriba, o)) return arriba;
-      const abajo = puntoBase.call({ x:0.5, y:0.5, offsetX:DIST, offsetY:DIST }, dim, m, o);   // esquina de abajo
-      if (!tapado(abajo, o)) return abajo;
-      return puntoBase.call({ x:-0.5, y:0.5, offsetX:-DIST, offsetY:DIST }, dim, m, o);
-    },
-    render(ctx, left, top, estilo, o){
-      if (o.lockRotation) return;
-      ctx.save(); ctx.translate(left, top);
-      ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 1;
-      ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
-      ctx.shadowColor = 'transparent'; ctx.lineWidth = 2; ctx.strokeStyle = o.borderColor || '#19c8ff'; ctx.stroke();
-      // flecha de girar
-      ctx.lineWidth = 2; ctx.strokeStyle = '#0b4f6c'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.beginPath(); ctx.arc(0, 0, 5.5, -Math.PI * 0.15, Math.PI * 1.35); ctx.stroke();
-      const a = -Math.PI * 0.15, ax = Math.cos(a) * 5.5, ay = Math.sin(a) * 5.5;
-      ctx.beginPath(); ctx.moveTo(ax - 3.6, ay - 1.2); ctx.lineTo(ax + 0.4, ay - 0.2); ctx.lineTo(ax + 1.2, ay - 4.2); ctx.stroke();
-      ctx.restore();
-    }
-  });
-  canvas.rotationCursor = CURSOR_GIRAR;
-  // se recalcula al mover la página o abrir/cerrar barras, para que el agarre esté donde se dibuja
-  const recalcular = () => { const o = activo(); if (o){ o.setCoords(); canvas.requestRenderAll(); } };
-  $('area') && $('area').addEventListener('scroll', recalcular, { passive:true });
-  addEventListener('resize', recalcular);
-}
-function girarSel(grados){
-  const o = activo(); if (!o || o.lockRotation || o.bloqueado) return;
-  o.rotate(((o.angle || 0) + grados + 360) % 360); o.setCoords();
-  canvas.requestRenderAll(); canvas.fire('object:modified', { target:o }); actualizarPanel(); guardarEstado();
-}
-// botón «Girar» en la barra que sale junto a lo seleccionado (computadora)
-(function(){
-  const d = $('barraSel'); if (!d) return;
-  const b = document.createElement('button'); b.dataset.acc = 'girar'; b.title = 'Girar 15° (con Mayús, al revés)'; b.setAttribute('aria-label', 'Girar');
-  b.innerHTML = svgIcono('girar') + '<span class="etqS">Girar</span>';
-  b.addEventListener('click', e => { e.stopPropagation(); girarSel(e.shiftKey ? -15 : 15); setTimeout(ponerBarraSel, 30); });
-  d.insertBefore(b, d.querySelector('[data-acc="eliminar"]'));
-  const antes = ponerBarraSel;
-  ponerBarraSel = function(){ antes.apply(this, arguments); const o = activo(); b.hidden = !o || !!o.lockRotation; b.disabled = !!(o && o.bloqueado); };
+    <div class="dfOpciones" id="dfOpciones"></div>
+    <div class="acciones"><button class="btnS" id="dfMas">⚙ Más opciones</button><button class="btnS" id="dfCerrar">Cerrar</button></div>
+  </div>`;
+  document.body.appendChild(m);
+  m.addEventListener('click', e => { if (e.target === m) cerrarModal('mDescargaFacil'); });
+  $('dfCerrar').onclick = () => cerrarModal('mDescargaFacil');
+  $('dfMas').onclick = () => { cerrarModal('mDescargaFacil'); abrirModal.directo('mExportar'); };
 })();
-// botón «Girar» en la fila de botones grandes del celular
-if (typeof botonesDedo === 'function'){
-  const antes = botonesDedo;
-  botonesDedo = function(o){
-    const L = antes.apply(this, arguments);
-    if (o && !o.lockRotation){ const i = L.findIndex(b => b.k === 'posicion'); L.splice(i < 0 ? L.length : i, 0, botonDedo('girar', 'girar', 'Girar', () => girarSel(15), { des:o.bloqueado })); }
-    return L;
-  };
-}
-/* =========================================================
-   PÁGINA DE INICIO: SIEMPRE LA VERSIÓN COMPLETA
-   Por decisión de la dueña, la página principal es la completa (buscador, «Empieza en blanco»,
-   atajos y todas las plantillas), también en modo sencillo. El paso guiado de «opciones fáciles»
-   no se muestra; el modo sencillo sigue cambiando solo el editor (donde se diseña).
-   ========================================================= */
-(function(){
-  const d = $('inicioApp'); if (!d) return;
-  const completa = () => { if (!d.classList.contains('mostrarTodo')) d.classList.add('mostrarTodo'); const f = $('inFacil'); if (f && !f.hidden) f.hidden = true; };
-  completa();
-  new MutationObserver(completa).observe(d, { attributes:true, attributeFilter:['class'] });
-  const f = $('inFacil'); if (f) new MutationObserver(() => { if (!f.hidden) f.hidden = true; }).observe(f, { attributes:true, attributeFilter:['hidden'] });
-  if (typeof repintarInicio === 'function') repintarInicio();
-})();
-/* =========================================================
-   LÍNEAS DESDE LA BARRA DE ARRIBA (como Canva, pero más fácil)
-   - Se quitan los círculos «+» alrededor de las figuras.
-   - En la barra de arriba de una figura hay un botón «Línea»: lo tocas y luego tocas la figura que
-     quieres unir (o un espacio vacío para una idea nueva conectada). Esc o «Cancelar» para salir.
-   - Al seleccionar una línea, la barra de arriba muestra botones con dibujos y menús debajo:
-     color · grosor · punta al inicio · punta al final · tipo (recta, 90°, curva) · trazo · texto · invertir.
-   ========================================================= */
-const SVG_L = (d, extra = '') => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
-const ICO_LINEA = {
-  nueva:'<path d="M4 18 18 6"/><path d="M12 6h6v6"/>',
-  recta:'<circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="5" r="1.6"/><path d="M6.2 17.8 17.8 6.2"/>',
-  codo:'<circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="5" r="1.6"/><path d="M5 17.4V12h14V6.6"/>',
-  curva:'<circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="5" r="1.6"/><path d="M6 17.5C6 9 18 15 18 6.5"/>',
-  grosor:'<path d="M4 6h16" stroke-width="1.2"/><path d="M4 12h16" stroke-width="2.4"/><path d="M4 18h16" stroke-width="4"/>',
-  solida:'<path d="M3 12h18"/>', guiones:'<path d="M3 12h4M10 12h4M17 12h4"/>', puntos:'<path d="M4 12h.01M8 12h.01M12 12h.01M16 12h.01M20 12h.01" stroke-width="3"/>',
-  texto:'<path d="M5 7V5h14v2M12 5v14M9 19h6"/>', invertir:'<path d="M4 8h14l-3-3M20 16H6l3 3"/>', estrella:'<path d="M12 3l2.6 5.6 6 .6-4.5 4 1.3 6L12 16l-5.4 3.2 1.3-6-4.5-4 6-.6z"/>'
-};
-// dibujo de cada punta (para el lado derecho; el izquierdo se voltea)
-const PUNTA_SVG = {
-  nada:'<path d="M3 12h18"/>',
-  flecha:'<path d="M3 12h15"/><path d="M14 7l6 5-6 5z" fill="currentColor"/>',
-  abierta:'<path d="M3 12h17"/><path d="M14 7l6 5-6 5"/>',
-  circulo:'<path d="M3 12h13"/><circle cx="18" cy="12" r="3" fill="currentColor"/>',
-  rombo:'<path d="M3 12h11"/><path d="M14 12l3.5-3.5L21 12l-3.5 3.5z" fill="currentColor"/>'
-};
-const ESTILOS_LINEA = [['recta', 'Recta'], ['codo', 'Con ángulo de 90°'], ['curva', 'Curvada']];
-const TRAZOS_LINEA = [['solida', 'Sólida'], ['guiones', 'Guiones'], ['puntos', 'Puntos']];
-const COLORES_LINEA = ['#1f2330', '#6b7280', '#ffffff', '#ef4444', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#0ea5e9', '#6366f1', '#a855f7', '#ec4899'];
-// ---------- menú que cae debajo de un botón de la barra ----------
-let menuLinea = null;
-function cerrarMenuLinea(){ if (menuLinea){ menuLinea.el.remove(); menuLinea.btn && menuLinea.btn.classList.remove('abierto'); menuLinea = null; } }
-function abrirMenuLinea(btn, html, alListo){
-  if (menuLinea && menuLinea.btn === btn){ cerrarMenuLinea(); return null; }
-  cerrarMenuLinea();
-  const el = document.createElement('div'); el.className = 'menuLinea'; el.setAttribute('role', 'menu'); el.innerHTML = html;
-  $('centro').appendChild(el);
-  const c = $('centro').getBoundingClientRect(), r = btn.getBoundingClientRect();
-  el.style.top = (r.bottom - c.top + 8) + 'px';
-  el.style.left = Math.max(8, Math.min(c.width - el.offsetWidth - 8, r.left - c.left + r.width / 2 - el.offsetWidth / 2)) + 'px';
-  btn.classList.add('abierto'); menuLinea = { el, btn };
-  if (alListo) alListo(el);
-  const f = el.querySelector('button, input'); f && setTimeout(() => f.focus(), 20);
-  return el;
-}
-document.addEventListener('pointerdown', e => { if (menuLinea && !menuLinea.el.contains(e.target) && !menuLinea.btn.contains(e.target)) cerrarMenuLinea(); }, true);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && menuLinea){ cerrarMenuLinea(); e.stopPropagation(); } }, true);
-['selection:created', 'selection:updated', 'selection:cleared'].forEach(ev => canvas.on(ev, cerrarMenuLinea));
-const opcionMenu = (dato, icono, nombre, activo) => `<button type="button" role="menuitemradio" aria-checked="${activo}" class="opLinea${activo ? ' activa' : ''}" ${dato}>${icono}<span>${esc(nombre)}</span>${activo ? '<i class="paloma" aria-hidden="true">✓</i>' : ''}</button>`;
-// ---------- modo «unir con una línea» ----------
-let uniendo = null;
-function avisoUniendo(ver){
-  let a = $('avisoUniendo');
-  if (!a){
-    a = document.createElement('div'); a.id = 'avisoUniendo'; a.setAttribute('role', 'status');
-    a.innerHTML = `${SVG_L(ICO_LINEA.nueva)}<span>Toca la figura que quieres unir, o un espacio vacío para una idea nueva.</span><button type="button" id="cancelarUniendo">Cancelar</button>`;
-    $('centro').appendChild(a);
-    $('cancelarUniendo').onclick = () => terminarUniendo();
-  }
-  a.hidden = !ver;
-}
-function empezarUniendo(origen){
-  if (!origen) return;
-  if (uniendo){ terminarUniendo(); return; }
-  if (activo() && activo().isEditing) activo().exitEditing();
-  uniendo = { origen };
+function abrirDescargaFacil(){
   canvas.discardActiveObject(); canvas.requestRenderAll();
-  canvas.defaultCursor = canvas.hoverCursor = 'crosshair';
-  avisoUniendo(true);
+  const varias = paginas.length > 1;
+  $('dfPaginas').hidden = !varias; $('dfNum').textContent = paginas.length;
+  const cont = $('dfOpciones'); cont.innerHTML = '';
+  OPCIONES_DESCARGA.filter(o => (!o.soloVarias || varias) && (!o.soloMedida || (typeof medidaReal !== 'undefined' && medidaReal))).forEach(o => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'dfOpcion';
+    b.innerHTML = `<span class="dfIco" aria-hidden="true">${o.ico}</span><span><b>${esc(o.t)}</b><small>${esc(o.d)}</small></span>`;
+    b.onclick = async () => {
+      if (b.disabled) return;
+      cont.querySelectorAll('button').forEach(x => x.disabled = true); b.classList.add('trabajando');
+      const det = b.querySelector('small'), antes = det.textContent; det.textContent = 'Preparando…';
+      try { const msj = await o.f(); if (msj){ toast('✓ ' + msj); cerrarModal('mDescargaFacil'); if (typeof hechoPP === 'function') hechoPP('exportar'); } }
+      catch (e) { console.error(e); toast('No se pudo descargar: ' + ((e && e.message) || e)); }
+      finally { det.textContent = antes; b.classList.remove('trabajando'); cont.querySelectorAll('button').forEach(x => x.disabled = false); }
+    };
+    cont.appendChild(b);
+  });
+  abrirModal.directo('mDescargaFacil');
+  setTimeout(() => { const f = cont.querySelector('button'); f && f.focus(); }, 30);
 }
-function terminarUniendo(q){
-  const u = uniendo; if (!u) return;
-  uniendo = null; avisoUniendo(false); limpiarGuia();
-  canvas.defaultCursor = 'default'; canvas.hoverCursor = 'move';
-  const r = q && cajaAbs(u.origen), dentro = r && q.x >= r.left && q.x <= r.left + r.width && q.y >= r.top && q.y <= r.top + r.height;
-  if (q && !dentro) terminarConexion(u.origen, null, q);
-  else { canvas.setActiveObject(u.origen); canvas.requestRenderAll(); }
-}
-(function(){
-  const env = canvas.wrapperEl || canvas.upperCanvasEl.parentNode;
-  const tapar = e => { if (!uniendo) return; e.stopPropagation(); e.preventDefault(); };
-  ['mousedown', 'touchstart', 'pointerdown', 'mouseup', 'touchend', 'dblclick'].forEach(t => env.addEventListener(t, tapar, { capture:true, passive:false }));
-  env.addEventListener('pointerup', e => { if (!uniendo) return; e.stopPropagation(); e.preventDefault(); terminarUniendo(puntoLienzo(e)); }, true);
-  env.addEventListener('pointermove', e => {
-    if (!uniendo) return;
-    const q = puntoLienzo(e), r = cajaAbs(uniendo.origen);
-    dibujarGuia(ladoPunto(r, ladoHacia(r, q)), q, objetivoEn(q, uniendo.origen));
-  }, true);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && uniendo){ e.stopPropagation(); terminarUniendo(); } }, true);
-})();
-// ---------- la barra de arriba ----------
-{ const antes = construirBarraRapida;
-  construirBarraRapida = function(){
-    antes.apply(this, arguments);
-    const bar = $('barraRapida'), o = activo(); if (!o || !bar) return;
-    const tipo = tipoSeleccion(o), n = nodoBase(o);
-    const boton = (k, html, titulo, f, extra = '') => { const b = document.createElement('button'); b.dataset.k = k; b.className = extra; b.title = titulo; b.setAttribute('aria-label', titulo); b.innerHTML = html; b.onclick = () => f(b); return b; };
-    if (tipo !== 'linea' && tipo !== 'varios' && tipo !== 'tabla' && nodoConectable(n) && !n.bloqueado){
-      const b = boton('lineaNueva', `${SVG_L(ICO_LINEA.nueva)}<span>Línea</span>`, 'Unir con una línea: toca aquí y luego la otra figura', () => empezarUniendo(n));
-      const ref = bar.querySelector('[data-k="transp"], [data-k="efectos"], .sepBR');
-      ref ? bar.insertBefore(b, ref) : bar.appendChild(b);
-    }
-    if (tipo === 'linea'){
-      ['color', 'linea'].forEach(k => { const x = bar.querySelector(`[data-k="${k}"]`); x && x.remove(); });
-      const primero = bar.firstChild, poner = b => bar.insertBefore(b, primero);
-      const est = o.estilo || 'codo', ini = o.inicio || 'nada', fin = o.fin || (o.flecha ? 'flecha' : 'nada'), pat = o.patron || 'solida';
-      poner(boton('lColor', `<span class="muestraBR" style="background:${esc(o.stroke || '#1f2330')}"></span><span class="etqS">Color</span>`, 'Color de la línea', b => abrirMenuLinea(b,
-        `<div class="mlTitulo">Color</div><div class="mlColores">${COLORES_LINEA.map(c => `<button type="button" data-c="${c}" style="background:${c}" aria-label="Color ${c}" class="${(o.stroke || '').toLowerCase() === c ? 'activa' : ''}"></button>`).join('')}</div>
-         <label class="mlMas">Más colores <input type="color" value="${esc(aHex(o.stroke || '#1f2330'))}"></label>`,
-        el => { el.querySelectorAll('[data-c]').forEach(x => x.onclick = () => { cambiarConector({ stroke:x.dataset.c }); cerrarMenuLinea(); construirBarraRapida(); });
-                const inp = el.querySelector('input'); inp.oninput = () => { const c = conSel(); if (c){ c.set('stroke', inp.value); c.dirty = true; canvas.requestRenderAll(); } }; inp.onchange = () => { cambiarConector({ stroke:inp.value }); construirBarraRapida(); }; })));
-      poner(boton('lGrosor', SVG_L(ICO_LINEA.grosor) + '<span class="etqS">Grosor</span>', 'Grosor de la línea', b => abrirMenuLinea(b,
-        `<div class="mlTitulo">Grosor</div><div class="mlGrosores">${[2, 4, 6, 10, 16].map(g => `<button type="button" data-g="${g}" class="${Math.round(o.strokeWidth) === g ? 'activa' : ''}" aria-label="Grosor ${g}"><i style="height:${Math.min(12, g)}px"></i></button>`).join('')}</div>
-         <label class="mlSlider"><input type="range" min="1" max="40" value="${Math.round(o.strokeWidth || 4)}" aria-label="Grosor"><b>${Math.round(o.strokeWidth || 4)}</b></label>`,
-        el => { el.querySelectorAll('[data-g]').forEach(x => x.onclick = () => { cambiarConector({ strokeWidth:+x.dataset.g }); cerrarMenuLinea(); });
-                const r = el.querySelector('input'), v = el.querySelector('b'); r.oninput = () => { v.textContent = r.value; const c = conSel(); if (c){ c.set('strokeWidth', +r.value); c.dirty = true; actualizarConector(c); canvas.requestRenderAll(); } }; r.onchange = () => cambiarConector({ strokeWidth:+r.value }); })));
-      const menuPunta = (cual, actual) => b => abrirMenuLinea(b, `<div class="mlTitulo">${cual === 'inicio' ? 'Punta al inicio' : 'Punta al final'}</div>` +
-        PUNTAS.map(([v, nom]) => opcionMenu(`data-p="${v}"`, SVG_L(PUNTA_SVG[v], cual === 'inicio' ? 'style="transform:scaleX(-1)"' : ''), nom, v === actual)).join(''),
-        el => el.querySelectorAll('[data-p]').forEach(x => x.onclick = () => { cambiarConector(cual === 'inicio' ? { inicio:x.dataset.p } : { fin:x.dataset.p, flecha:x.dataset.p !== 'nada' }); cerrarMenuLinea(); construirBarraRapida(); }));
-      poner(boton('lInicio', SVG_L(PUNTA_SVG[ini] || PUNTA_SVG.nada, 'style="transform:scaleX(-1)"') + '<span class="etqS">Inicio</span>', 'Punta al inicio', menuPunta('inicio', ini)));
-      poner(boton('lFin', SVG_L(PUNTA_SVG[fin] || PUNTA_SVG.nada) + '<span class="etqS">Final</span>', 'Punta al final', menuPunta('fin', fin)));
-      poner(boton('lTipo', SVG_L(ICO_LINEA[est] || ICO_LINEA.codo) + '<span class="etqS">Tipo</span>', 'Tipo de línea: recta, con ángulo de 90° o curvada', b => abrirMenuLinea(b,
-        `<div class="mlTitulo">Tipo de línea</div>` + ESTILOS_LINEA.map(([v, nom]) => opcionMenu(`data-e="${v}"`, SVG_L(ICO_LINEA[v]), nom, v === est)).join(''),
-        el => el.querySelectorAll('[data-e]').forEach(x => x.onclick = () => { cambiarConector({ estilo:x.dataset.e, orient:null, ladoA:null, ladoB:null, fijo:false }); cerrarMenuLinea(); construirBarraRapida(); }))));
-      poner(boton('lTrazo', SVG_L(ICO_LINEA[pat] || ICO_LINEA.solida) + '<span class="etqS">Trazo</span>', 'Trazo: sólida, guiones o puntos', b => abrirMenuLinea(b,
-        `<div class="mlTitulo">Trazo</div>` + TRAZOS_LINEA.map(([v, nom]) => opcionMenu(`data-p="${v}"`, SVG_L(ICO_LINEA[v]), nom, v === pat)).join(''),
-        el => el.querySelectorAll('[data-p]').forEach(x => x.onclick = () => { cambiarConector({ patron:x.dataset.p, strokeDashArray:null }); cerrarMenuLinea(); construirBarraRapida(); }))));
-      poner(boton('lTexto', `${SVG_L(ICO_LINEA.texto)}<span>Texto</span>`, 'Escribir sobre la línea', b => abrirMenuLinea(b,
-        `<div class="mlTitulo">Texto en la línea</div><input type="text" class="mlInput" maxlength="60" placeholder="ej. causa, incluye, sí / no" value="${esc(o.etiqueta || '')}">`,
-        el => { const i = el.querySelector('input'); i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') cerrarMenuLinea(); });
-                i.oninput = () => { const c = conSel(); if (c){ c.set('etiqueta', i.value); canvas.requestRenderAll(); } }; i.onchange = () => guardarEstado(); })));
-      poner(boton('lInvertir', SVG_L(ICO_LINEA.invertir) + '<span class="etqS">Invertir</span>', 'Invertir la dirección', () => { invertirConector(); construirBarraRapida(); }));
-      poner(boton('lPredet', SVG_L(ICO_LINEA.estrella) + '<span class="etqS">Favorito</span>', 'Usar este estilo en las líneas nuevas', () => usarComoPredeterminado()));
-      const s = document.createElement('span'); s.className = 'sepBR'; poner(s);
-      ubicarBarraRapida();
-    }
-  };
-}
-// celular: botón «Línea» en la fila de botones grandes
-if (typeof botonesDedo === 'function'){
-  const antesBD = botonesDedo;
-  botonesDedo = function(o){
-    const L = antesBD.apply(this, arguments), n = o && nodoBase(o);
-    if (o && o.type !== 'activeSelection' && o.type !== 'conector' && nodoConectable(n) && !n.bloqueado){
-      const i = L.findIndex(b => b.k === 'posicion');
-      L.splice(i < 0 ? L.length : i, 0, botonDedo('lineaNueva', 'unir', 'Línea', () => empezarUniendo(n)));
-    }
-    return L;
-  };
+// «Exportar» (botón, Ctrl+E y buscador) abre primero esta ventana; «Más opciones» abre la completa
+{ const orig = abrirModal;
+  abrirModal = function(id){ if (id === 'mExportar') return abrirDescargaFacil(); return orig.apply(this, arguments); };
+  abrirModal.directo = orig;
 }
 /* =========================================================
-   LÍNEAS FÁCILES (mapas mentales, diagramas y cualquier plantilla)
-   - Los círculos «+» salen en cualquier figura: también en modo sencillo y en nubes, stickers e imágenes.
-     Clic en «+»: nueva idea conectada · Arrastrar el «+» hasta otra figura: las une con una línea.
-   - Con dos cosas seleccionadas (Mayús + clic) aparece «Unir»: las une con una línea en un toque.
-   - Al soltar una línea, «atrapa» la figura aunque la sueltes un poco afuera.
-   - La primera vez que seleccionas una figura, una ayuda corta explica cómo poner líneas.
+   INVITACIONES, DIPLOMAS Y TARJETAS
+   Diploma, reconocimiento escolar, constancia, invitaciones (cumpleaños infantil, XV años,
+   boda, junta escolar) y tarjeta del Día del Maestro. Todo es editable.
    ========================================================= */
-Object.assign(ICONOS_UI, { unir:'M5 7a2 2 0 1 0 0-.01M19 17a2 2 0 1 0 0-.01M7 7h4a3 3 0 0 1 3 3v4a3 3 0 0 0 3 3' });
-// soltar una línea cerca de una figura también cuenta
-{ const antes = objetivoEn;
-  objetivoEn = function(q, excluir, margen){ return antes.call(this, q, excluir, margen ? margen : 18 / (zoom || 1)); };
+const CAT_FIESTA = 'Invitaciones, diplomas y tarjetas';
+['Dancing Script', 'Pacifico', 'Oswald'].forEach(f => { if (!FUENTES_CC.includes(f)) FUENTES_CC.push(f); });
+// marco doble con esquinas adornadas
+function MARCO_DOBLE(m, col, col2){
+  RECT(m, m, W - 2 * m, H - 2 * m, 'rgba(0,0,0,0)', { stroke:col, sw:10, nombre:'Marco' });
+  RECT(m + 22, m + 22, W - 2 * m - 44, H - 2 * m - 44, 'rgba(0,0,0,0)', { stroke:col2 || col, sw:3, nombre:'Marco interior' });
+  [[m + 22, m + 22, 1, 1], [W - m - 22, m + 22, -1, 1], [m + 22, H - m - 22, 1, -1], [W - m - 22, H - m - 22, -1, -1]].forEach(([x, y, sx, sy]) => {
+    N_P(`M${x} ${y + sy * 90}Q${x} ${y} ${x + sx * 90} ${y}M${x + sx * 30} ${y + sy * 60}Q${x + sx * 30} ${y + sy * 30} ${x + sx * 60} ${y + sy * 30}`, { stroke:col, sw:4, nombre:'Adorno' });
+    CIRC(x + sx * 14, y + sy * 14, 7, col, { nombre:'Adorno' });
+  });
 }
-const dosParaUnir = () => { const l = candidatosConexion().filter(o => nodoConectable(o)); return l.length === 2 ? l : null; };
-// botón «Unir» en la barra que sale junto a lo seleccionado
-(function(){
-  const d = $('barraSel'); if (!d) return;
-  const b = document.createElement('button'); b.dataset.acc = 'unir'; b.title = 'Unir con una línea'; b.setAttribute('aria-label', 'Unir con una línea');
-  b.innerHTML = svgIcono('unir') + '<span class="etqS">Unir</span>';
-  b.addEventListener('click', e => { e.stopPropagation(); conectar(); });
-  d.insertBefore(b, d.firstChild);
-  const antes = ponerBarraSel;
-  ponerBarraSel = function(){ antes.apply(this, arguments); b.hidden = !dosParaUnir(); };
-})();
-// celular: «Unir con línea» cuando hay dos cosas seleccionadas
-if (typeof botonesDedo === 'function'){
-  const antesBD = botonesDedo;
-  botonesDedo = function(o){
-    const L = antesBD.apply(this, arguments);
-    if (o && o.type === 'activeSelection' && dosParaUnir()) L.unshift(botonDedo('unir', 'unir', 'Unir con línea', () => conectar(), { cls:'principal' }));
-    return L;
-  };
+// sello con estrella y listones
+function SELLO(x, y, r, col, col2, texto){
+  FIG(`M${x - r * 0.55} ${y + r * 0.6}l${-r * 0.25} ${r * 1.1}l${r * 0.32} ${-r * 0.22}l${r * 0.18} ${r * 0.34}l${r * 0.2} ${-r * 1.05}Z`, col2, { nombre:'Listón' });
+  FIG(`M${x + r * 0.55} ${y + r * 0.6}l${r * 0.25} ${r * 1.1}l${-r * 0.32} ${-r * 0.22}l${-r * 0.18} ${r * 0.34}l${-r * 0.2} ${-r * 1.05}Z`, col2, { nombre:'Listón' });
+  let d = ''; const n = 24;
+  for (let i = 0; i <= n * 2; i++){ const a = i / (n * 2) * Math.PI * 2, rr2 = i % 2 ? r : r * 0.9; d += (i ? 'L' : 'M') + (x + Math.cos(a) * rr2).toFixed(1) + ' ' + (y + Math.sin(a) * rr2).toFixed(1); }
+  FIG(d + 'Z', col, { nombre:'Sello' });
+  CIRC(x, y, r * 0.74, 'rgba(0,0,0,0)', { stroke:'#fff', sw:3, nombre:'Sello' });
+  DECO('estrella', x, y - (texto ? r * 0.12 : 0), r * 0.62, { c:'#fff' });
+  if (texto) T(texto, x, y + r * 0.42, { f:'Montserrat', s:r * 0.17, b:'800', c:'#fff', w:r * 1.3, cs:120 }).name = 'Texto del sello';
 }
-// ayuda corta la primera vez (una sola vez por navegador)
-canvas.on('selection:created', () => {
-  const o = activo(); if (!o || o.type === 'activeSelection' || o.isEditing) return;
-  const n = nodoBase(o); if (!nodoConectable(n) || n.bloqueado) return;
-  try { if (localStorage.getItem('disenador_ayuda_mas')) return; localStorage.setItem('disenador_ayuda_mas', '1'); } catch (e) { return; }
-  setTimeout(() => toast('Para poner una línea, toca «Línea» en la barra de arriba y luego la otra figura (o un espacio vacío para una idea nueva). Con dos cosas seleccionadas, usa «Unir».'), 400);
-});
-// Las ideas nuevas salen del tamaño y estilo de sus hermanas (no del tamaño de la idea central)
-// y en un lugar libre, sin encimarse con otras figuras.
-function modeloDeHijo(p){
-  const hijos = canvas.getObjects().filter(o => o.type === 'conector' && o.conA === p.id).map(c => porId(c.conB)).filter(n => n && nodoConectable(n));
-  return hijos[0] || p;
+function FIRMA(x, y, nombre, cargo, col){
+  N_P(`M${x - 180} ${y}H${x + 180}`, { stroke:col, sw:2, nombre:'Línea de firma' });
+  T(nombre, x, y + 30, { f:'Poppins', s:24, b:'600', c:col, w:380 }).name = 'Nombre de quien firma';
+  T(cargo, x, y + 62, { f:'Poppins', s:19, c:col, w:380 }).name = 'Cargo';
 }
-const cruzaCaja = (a, b, m) => a.left < b.left + b.width + m && b.left < a.left + a.width + m && a.top < b.top + b.height + m && b.top < a.top + a.height + m;
-{ const antesCrear = crearNodoConectado;
-  crearNodoConectado = function(p, x, y, opc = {}){
-    p.id = p.id || nuevoId();
-    const m = modeloDeHijo(p);
-    if (m === p) return antesCrear.apply(this, arguments);
-    if (activo() && activo().isEditing) activo().exitEditing();
-    canvas.discardActiveObject();
-    const previo = canvas.getObjects().find(o => o.type === 'conector' && o.conA === p.id && o.conB === m.id);
-    restaurando = true;
-    clonarNodo(m, x, y, (n, t) => {
-      unir(p, n, { ...heredarConector(previo), ...opc });
-      ordenarVinculos(); restaurando = false;
-      if (t){ canvas.setActiveObject(t); t.enterEditing(); t.selectAll(); } else canvas.setActiveObject(n);
-      canvas.requestRenderAll(); renderCapas(); guardarEstado(); revisarAuto();
-    });
-  };
+function GLOBO_F(x, y, r, col){
+  N_P(`M${x} ${y + r * 1.15}C${x - r * 0.3} ${y + r * 1.8} ${x + r * 0.35} ${y + r * 2.3} ${x} ${y + r * 3}`, { stroke:'#94a3b8', sw:3, nombre:'Hilo del globo' });
+  FIG(`M${x} ${y - r * 1.15}C${x + r * 1.05} ${y - r * 1.15} ${x + r * 1.05} ${y + r * 0.55} ${x} ${y + r * 1.12}C${x - r * 1.05} ${y + r * 0.55} ${x - r * 1.05} ${y - r * 1.15} ${x} ${y - r * 1.15}Z`, col, { nombre:'Globo' });
+  FIG(`M${x - r * 0.14} ${y + r * 1.1}h${r * 0.28}l${-r * 0.14} ${r * 0.16}Z`, col, { nombre:'Nudo' });
+  FIG(`M${x - r * 0.45} ${y - r * 0.55}q${r * 0.12} ${-r * 0.32} ${r * 0.42} ${-r * 0.4}`, null, { stroke:'rgba(255,255,255,.7)', sw:r * 0.12, nombre:'Brillo' });
 }
-agregarHijo = function(dir, desde){
-  const p = desde || nodoBase(activo());
-  if (!nodoConectable(p)){ toast('Selecciona una figura para agregarle ideas conectadas'); return; }
-  p.id = p.id || nuevoId();
-  const m = modeloDeHijo(p), pr = cajaAbs(p), mr = cajaAbs(m), c = p.getCenterPoint(), sep = 110 * s(), hueco = 30 * s();
-  const base = { der:{ x:c.x + pr.width / 2 + sep + mr.width / 2, y:c.y }, izq:{ x:c.x - pr.width / 2 - sep - mr.width / 2, y:c.y },
-                 aba:{ x:c.x, y:c.y + pr.height / 2 + sep + mr.height / 2 }, arr:{ x:c.x, y:c.y - pr.height / 2 - sep - mr.height / 2 } }[dir];
-  const paso = dir === 'der' || dir === 'izq' ? { x:0, y:mr.height + hueco } : { x:mr.width + hueco, y:0 };
-  const otros = canvas.getObjects().filter(o => o !== p && o.visible && !o.esFondo && !esLinea(o) && !o.textoDe && o.type !== 'activeSelection').map(cajaAbs);
-  let mejor = base;
-  for (let i = 0; i < 14; i++){
-    const k = i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2), q = { x:base.x + paso.x * k, y:base.y + paso.y * k };
-    const r = { left:q.x - mr.width / 2, top:q.y - mr.height / 2, width:mr.width, height:mr.height };
-    if (!otros.some(o => cruzaCaja(r, o, 10))){ mejor = q; break; }
+function CONFETI_F(n, cols, zona){
+  let s = 7;
+  const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+  for (let i = 0; i < n; i++){
+    const x = zona[0] + rnd() * (zona[2] - zona[0]), y = zona[1] + rnd() * (zona[3] - zona[1]), c = cols[i % cols.length];
+    if (i % 3 === 0) CIRC(x, y, 6 + rnd() * 6, c, { nombre:'Confeti' });
+    else RECT(x, y, 10 + rnd() * 10, 22 + rnd() * 10, c, { ang:rnd() * 180, r:3, nombre:'Confeti' });
   }
-  crearNodoConectado(p, mejor.x, mejor.y, { dir });
-};
-// la ayuda del modo sencillo menciona «Unir» cuando hay dos cosas seleccionadas
-if (typeof textoAyudaS === 'function'){
-  const antesAy = textoAyudaS;
-  textoAyudaS = function(){ const o = activo(); if (o && o.type === 'activeSelection' && dosParaUnir()) return '🔗 Elegiste 2 cosas: toca «Unir» para ponerles una línea, o muévelas juntas.'; return antesAy.apply(this, arguments); };
 }
+function DATO_FIESTA(icono, texto, x, y, col, w = 760){
+  T(icono, x - w / 2 + 30, y, { s:38, w:60 }).name = 'Ícono';
+  TL(texto, x - w / 2 + 70, y, { f:'Poppins', s:34, b:'600', c:col, w:w - 80 });
+}
+function HOJAS(x, y, k, col, espejo){
+  const s = espejo ? -1 : 1;
+  N_P(`M${x} ${y}C${x + s * 60 * k} ${y - 40 * k} ${x + s * 120 * k} ${y - 30 * k} ${x + s * 170 * k} ${y - 90 * k}`, { stroke:col, sw:4, nombre:'Rama' });
+  [[0.35, -0.3], [0.6, -0.42], [0.85, -0.62]].forEach(([t, a], i) => {
+    const px = x + s * 170 * k * t, py = y - 90 * k * t * 0.8;
+    FIG(`M${px} ${py}q${s * 18 * k} ${-46 * k} ${s * 4 * k} ${-74 * k}q${-s * 30 * k} ${30 * k} ${-s * 4 * k} ${74 * k}Z`, col, { nombre:'Hoja' });
+    FIG(`M${px} ${py}q${s * 40 * k} ${18 * k} ${s * 74 * k} ${4 * k}q${-s * 30 * k} ${-28 * k} ${-s * 74 * k} ${-4 * k}Z`, col, { nombre:'Hoja', op:0.8 });
+  });
+}
+const PLANTILLAS_FIESTA = [
+  { nombre:'Diploma clásico', tam:[1650, 1275], crear(){
+    FONDO('#fffdf6'); MARCO_DOBLE(40, '#b8860b', '#d4af37');
+    T('DIPLOMA', W / 2, 230, { f:'Playfair Display', s:120, b:'700', c:'#1e293b', w:1200, cs:300 }).name = 'Título';
+    T('se otorga el presente a', W / 2, 360, { f:'Poppins', s:30, c:'#475569', w:900 }).name = 'Texto';
+    T('Nombre del Alumno', W / 2, 480, { f:'Dancing Script', s:118, b:'700', c:'#7c5a10', w:1300 }).name = 'Nombre';
+    N_P(`M${W / 2 - 480} 560H${W / 2 + 480}`, { stroke:'#d4af37', sw:3, nombre:'Línea' });
+    T('Por haber concluido satisfactoriamente sus estudios de Educación Primaria\ncon dedicación, esfuerzo y excelencia.', W / 2, 660, { f:'Poppins', s:30, c:'#334155', w:1150, lh:1.4 }).name = 'Motivo';
+    T('Ciudad de México, a 10 de julio de 2027', W / 2, 790, { f:'Poppins', s:26, it:true, c:'#475569', w:900 }).name = 'Lugar y fecha';
+    FIRMA(420, 1010, 'Nombre del Director(a)', 'Director(a)', '#334155'); FIRMA(W - 420, 1010, 'Nombre del Maestro(a)', 'Maestro(a) de grupo', '#334155');
+    SELLO(W / 2, 1000, 95, '#c9a227', '#9a7b16', 'EXCELENCIA');
+  } },
+  { nombre:'Reconocimiento escolar (colorido)', tam:[1650, 1275], crear(){
+    FONDO('#fff7ed');
+    FIG(`M0 0H${W}V180Q${W * 0.75} 260 ${W / 2} 190T0 210Z`, null, { grad:['#f97316', '#ec4899'], gradAng:0, nombre:'Franja' });
+    FIG(`M0 ${H}H${W}V${H - 150}Q${W * 0.7} ${H - 230} ${W * 0.4} ${H - 160}T0 ${H - 190}Z`, null, { grad:['#06b6d4', '#8b5cf6'], gradAng:0, nombre:'Franja' });
+    CONFETI_F(36, ['#facc15', '#22c55e', '#3b82f6', '#ec4899'], [60, 230, W - 60, 330]);
+    T('¡RECONOCIMIENTO!', W / 2, 110, { f:'Fredoka', s:96, b:'700', c:'#fff', w:1400 }).name = 'Título';
+    T('Para', W / 2, 400, { f:'Fredoka', s:40, b:'600', c:'#9a3412', w:600 }).name = 'Texto';
+    T('Nombre del Alumno', W / 2, 500, { f:'Pacifico', s:100, c:'#db2777', w:1300 }).name = 'Nombre';
+    T('por ser el mejor lector del grupo 3°B', W / 2, 640, { f:'Fredoka', s:46, b:'600', c:'#1e293b', w:1200 }).name = 'Motivo';
+    // trofeo
+    const tx = W / 2, ty = 820;
+    FIG(`M${tx - 80} ${ty - 70}H${tx + 80}V${ty - 10}Q${tx + 80} ${ty + 60} ${tx} ${ty + 70}Q${tx - 80} ${ty + 60} ${tx - 80} ${ty - 10}Z`, '#facc15', { nombre:'Trofeo' });
+    N_P(`M${tx - 80} ${ty - 50}Q${tx - 140} ${ty - 50} ${tx - 125} ${ty}Q${tx - 110} ${ty + 30} ${tx - 70} ${ty + 25}M${tx + 80} ${ty - 50}Q${tx + 140} ${ty - 50} ${tx + 125} ${ty}Q${tx + 110} ${ty + 30} ${tx + 70} ${ty + 25}`, { stroke:'#eab308', sw:12, nombre:'Asas' });
+    RECT(tx - 16, ty + 70, 32, 40, '#eab308', { nombre:'Trofeo' }); RECT(tx - 70, ty + 108, 140, 30, '#a16207', { r:6, nombre:'Base' });
+    DECO('estrella', tx, ty - 5, 60, { c:'#fff' });
+    FIRMA(380, 1010, 'Nombre del Maestro(a)', 'Maestro(a) de grupo', '#334155'); FIRMA(W - 380, 1010, 'Fecha', 'Junio 2027', '#334155');
+  } },
+  { nombre:'Constancia de participación', tam:[1275, 1650], crear(){
+    FONDO('#ffffff');
+    RECT(0, 0, W, 26, '#1e3a8a', { nombre:'Franja' }); RECT(0, H - 26, W, 26, '#1e3a8a', { nombre:'Franja' });
+    RECT(60, 70, 160, 160, '#e2e8f0', { r:80, nombre:'Lugar del logo' }); T('LOGO', 140, 150, { f:'Montserrat', s:28, b:'700', c:'#94a3b8', w:150 }).name = 'Logo';
+    TL('Nombre de la escuela o institución', 250, 130, { f:'Montserrat', s:34, b:'700', c:'#1e3a8a', w:950 });
+    TL('Clave 09DPR0000X · Ciudad de México', 250, 180, { f:'Poppins', s:24, c:'#64748b', w:950 });
+    N_P(`M60 270H${W - 60}`, { stroke:'#cbd5e1', sw:2, nombre:'Línea' });
+    T('CONSTANCIA', W / 2, 400, { f:'Playfair Display', s:96, b:'700', c:'#0f172a', w:1100, cs:200 }).name = 'Título';
+    T('La institución hace constar que', W / 2, 520, { f:'Poppins', s:30, c:'#475569', w:1000 }).name = 'Texto';
+    T('Nombre Completo', W / 2, 630, { f:'Dancing Script', s:100, b:'700', c:'#1e3a8a', w:1100 }).name = 'Nombre';
+    N_P(`M${W / 2 - 420} 700H${W / 2 + 420}`, { stroke:'#1e3a8a', sw:2, nombre:'Línea' });
+    T('participó en el Taller de Lectura y Redacción, con una duración de 20 horas, realizado del 3 al 28 de mayo de 2027.', W / 2, 820, { f:'Poppins', s:30, c:'#334155', w:1000, lh:1.45 }).name = 'Motivo';
+    T('Se extiende la presente para los fines que al interesado convengan.', W / 2, 960, { f:'Poppins', s:26, it:true, c:'#64748b', w:1000 }).name = 'Texto';
+    FIRMA(W / 2, 1330, 'Nombre de quien firma', 'Cargo', '#0f172a');
+    SELLO(W - 190, 1300, 80, '#1e3a8a', '#1e40af', '');
+  } },
+  { nombre:'Invitación de cumpleaños infantil', tam:[1080, 1350], crear(){
+    DEGRADADO('#fef3c7', '#fce7f3');
+    CONFETI_F(40, ['#f43f5e', '#3b82f6', '#22c55e', '#f59e0b', '#a855f7'], [40, 40, W - 40, 300]);
+    GLOBO_F(150, 230, 85, '#f43f5e'); GLOBO_F(285, 170, 70, '#3b82f6'); GLOBO_F(W - 150, 230, 85, '#22c55e'); GLOBO_F(W - 285, 170, 70, '#f59e0b');
+    T('¡Estás invitado a mi', W / 2, 470, { f:'Fredoka', s:58, b:'600', c:'#7c2d12', w:900 }).name = 'Texto';
+    T('CUMPLEAÑOS!', W / 2, 560, { f:'Fredoka', s:110, b:'700', c:'#db2777', w:1000 }).name = 'Título';
+    CIRC(W / 2, 740, 105, '#8b5cf6', { nombre:'Círculo de la edad' });
+    T('6', W / 2, 735, { f:'Fredoka', s:150, b:'700', c:'#fff', w:200 }).name = 'Edad';
+    T('Sofía', W / 2, 905, { f:'Pacifico', s:96, c:'#7c3aed', w:900 }).name = 'Nombre';
+    RECT(110, 990, W - 220, 280, 'rgba(255,255,255,.75)', { r:30, nombre:'Recuadro de datos' });
+    DATO_FIESTA('📅', 'Sábado 20 de marzo', W / 2, 1045, '#1e293b');
+    DATO_FIESTA('🕓', '4:00 p.m.', W / 2, 1125, '#1e293b');
+    DATO_FIESTA('📍', 'Salón de fiestas Arcoíris', W / 2, 1205, '#1e293b');
+  } },
+  { nombre:'Invitación de XV años', tam:[1080, 1350], crear(){
+    DEGRADADO('#2e1065', '#581c87');
+    MARCO_DOBLE(36, '#e9c46a', '#f5deb3');
+    CONFETI_F(18, ['#f5deb3', '#e9c46a'], [80, 80, W - 80, 260]);
+    T('Mis', W / 2, 250, { f:'Dancing Script', s:90, b:'700', c:'#f5deb3', w:600 }).name = 'Texto';
+    T('XV', W / 2, 400, { f:'Playfair Display', s:230, b:'700', c:'#e9c46a', w:700 }).name = 'Título';
+    T('años', W / 2, 545, { f:'Dancing Script', s:90, b:'700', c:'#f5deb3', w:600 }).name = 'Texto';
+    T('Valentina', W / 2, 700, { f:'Dancing Script', s:120, b:'700', c:'#ffffff', w:950 }).name = 'Nombre';
+    N_P(`M${W / 2 - 250} 790H${W / 2 - 30}M${W / 2 + 30} 790H${W / 2 + 250}`, { stroke:'#e9c46a', sw:3, nombre:'Adorno' });
+    DECO('estrella', W / 2, 790, 30, { c:'#e9c46a' });
+    T('Con la bendición de Dios y el amor de mis padres, te invito a celebrar conmigo este día tan especial.', W / 2, 890, { f:'Poppins', s:28, c:'#ede9fe', w:820, lh:1.45 }).name = 'Texto';
+    T('SÁBADO 15 DE MAYO · 8:00 P.M.', W / 2, 1030, { f:'Montserrat', s:32, b:'700', c:'#e9c46a', w:900, cs:100 }).name = 'Fecha';
+    T('Salón Jardín Real · Av. Principal 123', W / 2, 1090, { f:'Poppins', s:28, c:'#ffffff', w:900 }).name = 'Lugar';
+    T('Confirma tu asistencia: 55 1234 5678', W / 2, 1180, { f:'Poppins', s:24, it:true, c:'#d8b4fe', w:900 }).name = 'Confirmación';
+  } },
+  { nombre:'Invitación de boda', tam:[1080, 1350], crear(){
+    FONDO('#fbf8f3');
+    HOJAS(120, 300, 1.4, '#86a789'); HOJAS(W - 120, 300, 1.4, '#86a789', true); HOJAS(140, H - 140, 1.1, '#b5c99a'); HOJAS(W - 140, H - 140, 1.1, '#b5c99a', true);
+    T('NOS CASAMOS', W / 2, 330, { f:'Montserrat', s:34, b:'600', c:'#6b705c', w:800, cs:500 }).name = 'Texto';
+    T('Ana', W / 2, 470, { f:'Dancing Script', s:150, b:'700', c:'#3f4238', w:800 }).name = 'Nombre';
+    T('&', W / 2, 590, { f:'Playfair Display', s:80, it:true, c:'#a5a58d', w:300 }).name = 'Y';
+    T('Luis', W / 2, 700, { f:'Dancing Script', s:150, b:'700', c:'#3f4238', w:800 }).name = 'Nombre';
+    N_P(`M${W / 2 - 160} 820H${W / 2 + 160}`, { stroke:'#a5a58d', sw:2, nombre:'Línea' });
+    T('Tenemos el honor de invitarte a celebrar nuestra unión', W / 2, 890, { f:'Playfair Display', s:32, it:true, c:'#6b705c', w:820 }).name = 'Texto';
+    T('SÁBADO 12 · JUNIO · 2027', W / 2, 1000, { f:'Montserrat', s:34, b:'700', c:'#3f4238', w:900, cs:150 }).name = 'Fecha';
+    T('Ceremonia 5:00 p.m. · Hacienda Los Olivos', W / 2, 1060, { f:'Poppins', s:28, c:'#6b705c', w:900 }).name = 'Lugar';
+  } },
+  { nombre:'Invitación a junta de padres', tam:[1080, 1350], crear(){
+    FONDO('#f8fafc');
+    RECT(0, 0, W, 330, '#1d4ed8', { nombre:'Encabezado' });
+    FIG(`M0 330Q${W / 2} 420 ${W} 330V300H0Z`, '#1d4ed8', { nombre:'Curva' });
+    T('Nombre de la escuela', W / 2, 90, { f:'Montserrat', s:34, b:'700', c:'#bfdbfe', w:950 }).name = 'Escuela';
+    T('INVITACIÓN', W / 2, 190, { f:'Bebas Neue', s:120, c:'#ffffff', w:950, cs:80 }).name = 'Título';
+    T('Junta de padres de familia', W / 2, 270, { f:'Poppins', s:38, b:'600', c:'#dbeafe', w:950 }).name = 'Subtítulo';
+    T('Estimados padres y madres de familia del grupo 4°A: los invitamos a la reunión informativa del segundo trimestre.', W / 2, 520, { f:'Poppins', s:32, c:'#1e293b', w:880, lh:1.45 }).name = 'Texto';
+    [['📅', 'Fecha', 'Viernes 7 de febrero'], ['🕗', 'Hora', '8:00 a.m.'], ['📍', 'Lugar', 'Salón de usos múltiples']].forEach(([ic, et, v], i) => {
+      const y = 700 + i * 150;
+      RECT(110, y - 60, W - 220, 120, '#ffffff', { r:22, stroke:'#dbeafe', sw:3, nombre:'Recuadro' });
+      T(ic, 190, y, { s:52, w:90 }).name = 'Ícono';
+      TL(et, 260, y - 22, { f:'Poppins', s:24, b:'600', c:'#64748b', w:600 });
+      TL(v, 260, y + 18, { f:'Poppins', s:36, b:'700', c:'#1e3a8a', w:650 });
+    });
+    T('¡Su asistencia es muy importante!', W / 2, 1200, { f:'Fredoka', s:44, b:'600', c:'#1d4ed8', w:900 }).name = 'Cierre';
+  } },
+  { nombre:'Tarjeta: ¡Feliz Día del Maestro!', tam:[1080, 1080], crear(){
+    DEGRADADO('#ecfeff', '#fef9c3');
+    CONFETI_F(16, ['#06b6d4', '#f59e0b', '#ec4899', '#22c55e'], [40, 40, W - 40, 150]); CONFETI_F(10, ['#22c55e', '#ec4899', '#f59e0b'], [40, H - 80, W - 40, H - 30]);
+    CIRC(W / 2, 360, 190, '#ffffff', { nombre:'Círculo' });
+    // manzana
+    FIG(`M${W / 2} 300C${W / 2 - 60} 250 ${W / 2 - 150} 290 ${W / 2 - 140} 380C${W / 2 - 130} 470 ${W / 2 - 60} 500 ${W / 2} 470C${W / 2 + 60} 500 ${W / 2 + 130} 470 ${W / 2 + 140} 380C${W / 2 + 150} 290 ${W / 2 + 60} 250 ${W / 2} 300Z`, '#ef4444', { nombre:'Manzana' });
+    N_P(`M${W / 2} 300Q${W / 2 + 5} 260 ${W / 2 + 25} 235`, { stroke:'#78350f', sw:10, nombre:'Rabito' });
+    FIG(`M${W / 2 + 22} 262q40 -50 85 -30q-40 50 -85 30Z`, '#22c55e', { nombre:'Hoja' });
+    T('¡Feliz Día', W / 2, 640, { f:'Fredoka', s:96, b:'700', c:'#0e7490', w:1000 }).name = 'Título';
+    T('del Maestro!', W / 2, 740, { f:'Fredoka', s:96, b:'700', c:'#db2777', w:1000 }).name = 'Título';
+    T('Gracias por enseñarnos con paciencia y cariño todos los días.', W / 2, 870, { f:'Poppins', s:32, c:'#334155', w:820, lh:1.4 }).name = 'Mensaje';
+    T('— Tus alumnos de 2°C', W / 2, 960, { f:'Pacifico', s:38, c:'#7c3aed', w:800 }).name = 'Firma';
+  } }
+];
+PLANTILLAS_FIESTA.forEach(p => CATALOGO.push({ nombre:p.nombre, cat:CAT_FIESTA, tam:p.tam, crear:p.crear, usar:() => usarPlantillaCC(p) }));
+CATEGORIAS.splice(Math.max(0, CATEGORIAS.indexOf(CAT_CART) + 1), 0, CAT_FIESTA);
+ALIAS_CATALOGO[CAT_FIESTA] = 'invitación invitacion invitaciones fiesta cumpleaños cumple boda xv quince años diploma diplomas reconocimiento reconocimientos constancia certificado tarjeta felicitación felicitacion día del maestro graduación junta';
+(function(){
+  const despues = [...document.querySelectorAll('#chipsCat .chip')].find(x => x.textContent.includes('Carteles'));
+  const c = document.createElement('button'); c.className = 'chip'; c.setAttribute('aria-pressed', 'false'); c.textContent = '🎉 Invitaciones y diplomas';
+  c.onclick = () => { catActiva = CAT_FIESTA; document.querySelectorAll('#chipsCat .chip').forEach(x => { const a = x === c; x.classList.toggle('on', a); x.setAttribute('aria-pressed', a ? 'true' : 'false'); }); renderCatalogo(); };
+  if (despues) despues.after(c); else $('chipsCat').appendChild(c);
+})();
+if (typeof INICIO_CATS !== 'undefined') INICIO_CATS.splice(2, 0, [CAT_FIESTA, '🎉']);
+/* =========================================================
+   REGLAS, HISTORIAL DE CAMBIOS, CARPETAS DE CAPAS, WEBP Y ZIP
+   ========================================================= */
+EXTRA.push('carpeta');
+
+/* ---------- WEBP y ZIP al descargar ---------- */
+const URL_JSZIP = ['https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'];
+let cargaJSZip = null;
+function cargarJSZip(){
+  if (window.JSZip) return Promise.resolve(window.JSZip);
+  if (!cargaJSZip) cargaJSZip = (async () => {
+    for (const u of URL_JSZIP){
+      try { await new Promise((ok, mal) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = mal; document.head.appendChild(s); }); if (window.JSZip) return window.JSZip; } catch (e) {}
+    }
+    cargaJSZip = null; throw new Error('No se pudo cargar la herramienta para hacer el ZIP. Revisa tu internet.');
+  })();
+  return cargaJSZip;
+}
+(function(){
+  const sel = $('eFormato'); if (!sel) return;
+  const jpg = sel.querySelector('option[value="jpeg"]');
+  const o = document.createElement('option'); o.value = 'webp'; o.textContent = 'WEBP (ligera, para páginas web)';
+  if (jpg) jpg.after(o); else sel.appendChild(o);
+  // «juntar en un ZIP» cuando se descargan varias páginas como imagen
+  const filaPag = $('ePaginas') && $('ePaginas').closest('.fila');
+  if (filaPag){
+    const f = document.createElement('div'); f.className = 'fila'; f.id = 'filaZip'; f.hidden = true;
+    f.innerHTML = '<label for="eZip">Juntar en un ZIP</label><input type="checkbox" id="eZip" checked><span class="hint" style="font-size:11px">un solo archivo con todas las páginas</span>';
+    filaPag.after(f);
+    const ver = () => { f.hidden = !($('ePaginas').value === 'todas' && paginas.length > 1 && ['png', 'jpeg', 'webp'].includes(sel.value)); };
+    sel.addEventListener('change', ver); $('ePaginas').addEventListener('change', ver);
+    { const orig = abrirModal.directo || abrirModal; const pon = function(id){ const r = orig.apply(this, arguments); if (id === 'mExportar') setTimeout(ver, 0); return r; };
+      if (abrirModal.directo) abrirModal.directo = pon; }
+    setInterval(() => { if ($('mExportar').classList.contains('abierto')) ver(); }, 800);
+  }
+  // la transparencia también vale para WEBP
+  const t = $('eTransp'); if (t){ const fila = t.closest('.fila'); const ver = () => { if (fila && ['png', 'webp'].includes(sel.value)) fila.style.display = ''; }; sel.addEventListener('change', ver); }
+})();
+
+/* ---------- carpetas de capas ---------- */
+const carpetasAbiertas = new Set();
+function seleccionarVarios(objs){
+  const v = objs.filter(x => x.visible && x.selectable !== false && !x.esFondo);
+  canvas.discardActiveObject();
+  if (v.length === 1) canvas.setActiveObject(v[0]);
+  else if (v.length > 1) canvas.setActiveObject(new fabric.ActiveSelection(v, { canvas }));
+  canvas.requestRenderAll();
+}
+function filaCarpeta(nombre, miembros, sel){
+  const li = document.createElement('li'); li.className = 'carpetaCapa' + (miembros.some(m => sel.has(m)) ? ' conSel' : '');
+  const abierta = carpetasAbiertas.has(nombre) || miembros.some(m => sel.has(m));
+  const visible = miembros.some(m => m.visible), bloq = miembros.length && miembros.every(m => m.bloqueado);
+  li.innerHTML = `<button class="flecha" title="${abierta ? 'Cerrar' : 'Abrir'} la carpeta" aria-expanded="${abierta}">${abierta ? '▾' : '▸'}</button>
+    <span class="ic">📁</span><span class="cn" title="Clic para seleccionar todo · doble clic para renombrar">${esc(nombre)} <small>(${miembros.length})</small></span>
+    <button title="Mostrar / ocultar la carpeta">${visible ? '👁' : '◌'}</button>
+    <button title="Bloquear / desbloquear la carpeta">${bloq ? '🔒' : '🔓'}</button>
+    <button title="Deshacer la carpeta (las capas se quedan)">✕</button>`;
+  const [bf, bv, bl, bx] = li.querySelectorAll('button');
+  const todos = () => miembros.flatMap(m => miembrosCapa(m));
+  bf.onclick = e => { e.stopPropagation(); if (carpetasAbiertas.has(nombre)) carpetasAbiertas.delete(nombre); else carpetasAbiertas.add(nombre); renderCapas(); };
+  li.querySelector('.cn').onclick = () => { seleccionarVarios(miembros.filter(m => !m.tabla)); };
+  li.querySelector('.cn').ondblclick = () => {
+    const n = prompt('Nombre de la carpeta:', nombre); if (n === null || !n.trim() || n.trim() === nombre) return;
+    todos().forEach(x => x.carpeta = n.trim()); if (carpetasAbiertas.delete(nombre)) carpetasAbiertas.add(n.trim());
+    accionHist = 'Renombrar carpeta'; renderCapas(); guardarEstado();
+  };
+  bv.onclick = e => { e.stopPropagation(); const v = !visible; todos().forEach(x => x.visible = v); if (!v) canvas.discardActiveObject(); accionHist = (v ? 'Mostrar' : 'Ocultar') + ' carpeta «' + nombre + '»'; canvas.requestRenderAll(); renderCapas(); guardarEstado(); };
+  bl.onclick = e => { e.stopPropagation(); const v = !bloq; todos().forEach(x => bloquear(x, v)); canvas.discardActiveObject(); accionHist = (v ? 'Bloquear' : 'Desbloquear') + ' carpeta «' + nombre + '»'; canvas.requestRenderAll(); renderCapas(); actualizarPanel(); guardarEstado(); };
+  bx.onclick = e => { e.stopPropagation(); todos().forEach(x => { delete x.carpeta; }); accionHist = 'Deshacer carpeta «' + nombre + '»'; renderCapas(); guardarEstado(); };
+  // soltar una capa encima de la carpeta la mete en ella
+  li.addEventListener('dragover', e => { e.preventDefault(); li.classList.add('destino'); });
+  li.addEventListener('dragleave', () => li.classList.remove('destino'));
+  li.addEventListener('drop', e => {
+    e.preventDefault(); li.classList.remove('destino');
+    const mov = porId(e.dataTransfer.getData('text/plain')); if (!mov || mov.carpeta === nombre) return;
+    miembrosCapa(mov).forEach(x => x.carpeta = nombre); accionHist = 'Meter a la carpeta «' + nombre + '»';
+    if (miembros[0]) moverCapaSobre(mov, miembros[miembros.length - 1]); else { renderCapas(); guardarEstado(); }
+  });
+  return li;
+}
+function nuevaCarpeta(){
+  const sel = canvas.getActiveObjects().map(nodoBase).filter(o => o && !o.esFondo);
+  if (!sel.length) return toast('Primero selecciona las capas que quieres juntar (con Shift o arrastrando un recuadro)');
+  const usados = new Set(canvas.getObjects().map(o => o.carpeta).filter(Boolean));
+  let n = 1; while (usados.has('Carpeta ' + n)) n++;
+  const nombre = prompt('Nombre de la carpeta:', 'Carpeta ' + n); if (nombre === null || !nombre.trim()) return;
+  sel.forEach(o => (o.tabla ? celdasDe(o.tabla).flatMap(c => [c, porId(c.formaTexto)].filter(Boolean)) : miembrosCapa(o)).forEach(x => x.carpeta = nombre.trim()));
+  carpetasAbiertas.add(nombre.trim()); accionHist = 'Nueva carpeta «' + nombre.trim() + '»';
+  renderCapas(); guardarEstado(); toast('📁 Carpeta creada. Arrastra más capas encima para meterlas.');
+}
+(function(){
+  const ul = $('capas'); if (!ul) return;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'pb bCarpeta'; b.id = 'bNuevaCarpeta';
+  b.innerHTML = '📁 Nueva carpeta con lo seleccionado'; b.onclick = nuevaCarpeta;
+  ul.before(b);
+})();
+
+/* ---------- historial de cambios ---------- */
+const nombreCorto = o => {
+  if (!o) return 'algo';
+  if (esTexto(o)) return 'texto «' + (o.text || '').replace(/\s+/g, ' ').trim().slice(0, 18) + ((o.text || '').length > 18 ? '…' : '') + '»';
+  if (o.type === 'image') return 'imagen'; if (o.type === 'activeSelection') return 'varios elementos'; if (o.type === 'group') return 'grupo';
+  if (o.tabla) return 'tabla'; if (o.type === 'conector') return 'conector'; if (o.trazoLibre) return 'dibujo';
+  return o.name && !/^(rect|circle|path|polygon|triangle|ellipse|line)$/i.test(o.name) ? o.name.toLowerCase() : 'figura';
+};
+let agregadosHist = 0;
+// estos avisos tienen que llegar antes que los que guardan el paso en el historial
+const alPrincipio = (ev, fn) => { canvas.on(ev, fn); const l = canvas.__eventListeners && canvas.__eventListeners[ev]; if (l && l[l.length - 1] === fn){ l.pop(); l.unshift(fn); } };
+alPrincipio('object:added', e => { if (restaurando || generandoVista) return; agregadosHist++; accionHist = agregadosHist > 3 ? 'Agregar varios elementos' : 'Agregar ' + nombreCorto(e.target); });
+alPrincipio('object:removed', e => { if (restaurando || generandoVista) return; accionHist = 'Borrar ' + nombreCorto(e.target); });
+alPrincipio('object:modified', e => {
+  const a = (e.action || (e.transform && e.transform.action) || '');
+  accionHist = (/rotate/.test(a) ? 'Girar ' : /scale|resiz/.test(a) ? 'Cambiar el tamaño de ' : /drag/.test(a) ? 'Mover ' : 'Cambiar ') + nombreCorto(e.target);
+});
+alPrincipio('text:editing:exited', e => { accionHist = 'Escribir en ' + nombreCorto(e.target); });
+{ const orig = guardarEstado; guardarEstado = function(){ const r = orig.apply(this, arguments); agregadosHist = 0; if ($('mHistorial') && $('mHistorial').classList.contains('abierto')) pintarHistorial(); return r; }; }
+function haceCuanto(t){
+  if (!t) return ''; const s = Math.round((Date.now() - t) / 1000);
+  if (s < 10) return 'ahora'; if (s < 60) return 'hace ' + s + ' s'; if (s < 3600) return 'hace ' + Math.round(s / 60) + ' min';
+  return new Date(t).toLocaleTimeString('es-MX', { hour:'numeric', minute:'2-digit' });
+}
+function pintarHistorial(){
+  const ul = $('histLista'); if (!ul) return;
+  if (historialInfo.length !== historial.length) historialInfo = historial.map((_, i) => historialInfo[i] || { t:null, txt:'Cambio' });
+  ul.innerHTML = '';
+  for (let i = historial.length - 1; i >= 0; i--){
+    const inf = historialInfo[i] || {}, li = document.createElement('li');
+    const txt = i === 0 ? 'Así empezó (lo más antiguo que se guardó)' : inf.txt || 'Cambio';
+    li.innerHTML = `<button type="button" class="${i === hi ? 'actual' : i > hi ? 'futuro' : ''}" ${i === hi ? 'aria-current="step"' : ''}><span class="hNum">${i + 1}</span><span class="hTxt">${esc(txt)}</span><span class="hT">${i === hi ? 'estás aquí' : haceCuanto(inf.t)}</span></button>`;
+    li.querySelector('button').onclick = () => { if (i === hi) return; hi = i; cargarJSON(historial[i], false, () => { pintarHistorial(); }); };
+    ul.appendChild(li);
+  }
+  $('histInfo').textContent = `${historial.length} ${historial.length === 1 ? 'paso guardado' : 'pasos guardados'}. Toca uno para regresar a ese momento; después puedes ir hacia adelante otra vez mientras no hagas un cambio nuevo.`;
+}
+(function(){
+  const m = document.createElement('div'); m.className = 'modal'; m.id = 'mHistorial';
+  m.innerHTML = `<div class="caja" role="dialog" aria-modal="true" aria-labelledby="histTitulo">
+    <h3 id="histTitulo">🕘 Historial de cambios</h3>
+    <p class="hint" id="histInfo" style="padding-top:0"></p>
+    <ul class="histLista" id="histLista"></ul>
+    <div class="acciones"><button class="btnS" onclick="cerrarModal('mHistorial')">Cerrar</button></div>
+  </div>`;
+  document.body.appendChild(m);
+  m.addEventListener('click', e => { if (e.target === m) cerrarModal('mHistorial'); });
+  const vista = $('maVista');
+  if (vista){ const b = document.createElement('button'); b.className = 'tb'; b.type = 'button'; b.textContent = '🕘 Historial de cambios'; b.onclick = () => abrirHistorial(); vista.appendChild(b); }
+})();
+function abrirHistorial(){ pintarHistorial(); abrirModal('mHistorial'); }
+
+/* ---------- reglas en el borde del lienzo ---------- */
+function reglasActivas(){
+  try { const v = localStorage.getItem('disenador_reglas'); if (v) return v === '1'; } catch (e) {}
+  return !(typeof modoSencillo === 'function' && modoSencillo());
+}
+(function(){
+  const area = $('area'); if (!area) return;
+  const mk = cls => { const c = document.createElement('canvas'); c.className = 'regla ' + cls; c.setAttribute('aria-hidden', 'true'); document.body.appendChild(c); return c; };
+  const rh = mk('reglaH'), rv = mk('reglaV'), esq = document.createElement('button');
+  esq.className = 'reglaEsq'; esq.type = 'button'; esq.title = 'Cambiar unidad de las reglas (px / cm)'; esq.setAttribute('aria-label', esq.title); document.body.appendChild(esq);
+  let unidad = 'auto', raton = null, raf = 0;
+  try { unidad = localStorage.getItem('disenador_reglasUnidad') || 'auto'; } catch (e) {}
+  const GROSOR = 20;
+  const unidadReal = () => unidad === 'auto' ? (typeof medidaReal !== 'undefined' && medidaReal ? 'cm' : 'px') : unidad;
+  const pxPorUnidad = () => unidadReal() === 'cm' ? ((typeof medidaReal !== 'undefined' && medidaReal && medidaReal.pxcm) || (96 / 2.54)) : 1;   // sin medida real: 96 px por pulgada, como en pantalla
+  function paso(pxPantallaPorUnidad){
+    for (const p of [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000]) if (p * pxPantallaPorUnidad >= 48) return p;
+    return 10000;
+  }
+  function dibujar(){
+    raf = 0;
+    const on = reglasActivas() && !matchMedia('(max-width: 820px)').matches && !document.documentElement.classList.contains('enfoque') && !document.body.classList.contains('conInicio');
+    [rh, rv, esq].forEach(x => x.hidden = !on); if (!on) return;
+    const a = area.getBoundingClientRect(), env = $('envoltura').getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+    const css = getComputedStyle(document.documentElement), fondo = css.getPropertyValue('--panel').trim() || '#fff', linea = css.getPropertyValue('--suave').trim() || '#888', borde = css.getPropertyValue('--borde').trim() || '#ddd', acento = css.getPropertyValue('--morado').trim() || '#0a7';
+    const u = pxPorUnidad(), k = zoom * u, p = paso(k), sub = p / (p % 5 === 0 ? 5 : p % 2 === 0 ? 2 : 1);
+    esq.style.cssText = `left:${a.left}px;top:${a.top}px;width:${GROSOR}px;height:${GROSOR}px`; esq.textContent = unidadReal();
+    [[rh, a.left + GROSOR, a.top, a.width - GROSOR, GROSOR, true], [rv, a.left, a.top + GROSOR, GROSOR, a.height - GROSOR, false]].forEach(([c, x, y, w, h, hor]) => {
+      c.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+      if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)){ c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+      const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+      g.fillStyle = fondo; g.fillRect(0, 0, w, h);
+      const o0 = hor ? env.left - x : env.top - y, largo = hor ? w : h, total = (hor ? W : H) / u;
+      // la parte que corresponde a la hoja se marca un poco
+      g.fillStyle = 'rgba(127,127,127,.10)'; if (hor) g.fillRect(o0, 0, total * k, h); else g.fillRect(0, o0, w, total * k);
+      g.strokeStyle = linea; g.fillStyle = linea; g.lineWidth = 1; g.font = '600 9.5px Inter, system-ui, sans-serif'; g.textBaseline = 'top';
+      const ini = Math.floor(-o0 / k / sub) * sub, fin = (largo - o0) / k;
+      g.beginPath();
+      for (let v = ini; v <= fin; v += sub){
+        const pos = Math.round(o0 + v * k) + 0.5, mayor = Math.abs(v / p - Math.round(v / p)) < 1e-6;
+        const l = mayor ? GROSOR : (Math.abs(v / (p / 2) - Math.round(v / (p / 2))) < 1e-6 ? 8 : 5);
+        if (hor){ g.moveTo(pos, GROSOR); g.lineTo(pos, GROSOR - l); } else { g.moveTo(GROSOR, pos); g.lineTo(GROSOR - l, pos); }
+        if (mayor){
+          const t = String(Math.round(v * 100) / 100);
+          if (hor) g.fillText(t, pos + 3, 2);
+          else { g.save(); g.translate(2, pos + 3); g.rotate(Math.PI / 2); g.fillText(t, 0, -9); g.restore(); }
+        }
+      }
+      g.stroke();
+      g.strokeStyle = borde; g.beginPath(); if (hor){ g.moveTo(0, h - 0.5); g.lineTo(w, h - 0.5); } else { g.moveTo(w - 0.5, 0); g.lineTo(w - 0.5, h); } g.stroke();
+      // dónde está el ratón y lo seleccionado
+      const o = activo();
+      if (o){ const b = o.getBoundingRect(true, true); g.fillStyle = 'rgba(14,165,233,.22)';
+        if (hor) g.fillRect(o0 + b.left * zoom, 0, b.width * zoom, h); else g.fillRect(0, o0 + b.top * zoom, w, b.height * zoom); }
+      if (raton){ g.strokeStyle = acento; g.beginPath(); const pp = Math.round(o0 + (hor ? raton.x : raton.y) * zoom) + 0.5; if (hor){ g.moveTo(pp, 0); g.lineTo(pp, h); } else { g.moveTo(0, pp); g.lineTo(w, pp); } g.stroke(); }
+    });
+  }
+  const pedir = () => { if (!raf) raf = requestAnimationFrame(dibujar); };
+  window.repintarReglas = pedir;
+  area.addEventListener('scroll', pedir, { passive:true }); addEventListener('resize', pedir);
+  if (window.ResizeObserver) new ResizeObserver(pedir).observe(area);
+  ['after:render', 'selection:cleared'].forEach(ev => canvas.on(ev, pedir));
+  canvas.on('mouse:move', e => { const p = canvas.getPointer(e.e); raton = p; pedir(); });
+  canvas.on('mouse:out', () => { raton = null; pedir(); });
+  { const orig = acomodarLienzo; acomodarLienzo = function(){ const r = orig.apply(this, arguments); pedir(); return r; }; }
+  esq.onclick = () => { unidad = unidadReal() === 'px' ? 'cm' : 'px'; try { localStorage.setItem('disenador_reglasUnidad', unidad); } catch (e) {} pedir(); toast('Reglas en ' + (unidad === 'cm' ? 'centímetros' : 'píxeles')); };
+  new MutationObserver(pedir).observe(document.documentElement, { attributes:true, attributeFilter:['class'] });
+  new MutationObserver(pedir).observe(document.body, { attributes:true, attributeFilter:['class'] });
+  const vista = $('maVista');
+  if (vista){ const b = document.createElement('button'); b.className = 'tb'; b.type = 'button'; b.id = 'bReglas';
+    const etq = () => b.textContent = (reglasActivas() ? '📏 Ocultar reglas' : '📏 Mostrar reglas');
+    b.onclick = () => { try { localStorage.setItem('disenador_reglas', reglasActivas() ? '0' : '1'); } catch (e) {} etq(); pedir(); };
+    etq(); vista.appendChild(b); new MutationObserver(etq).observe(document.documentElement, { attributes:true, attributeFilter:['class'] }); }
+  setTimeout(pedir, 300);
+})();
+/* =========================================================
+   ÍCONOS DIBUJADOS TAMBIÉN EN LA PÁGINA DE INICIO, LA DESCARGA Y EL EDITOR DE FOTOS
+   Los emojis se ven distintos en cada celular (y en equipos viejos salen como cuadritos).
+   Aquí se cambian por dibujos del mismo estilo que los de la barra (`ICONOS_UI` de 68-…).
+   Solo se tocan los textos de estas ventanas; lo que está dentro de los diseños no cambia.
+   ========================================================= */
+Object.assign(ICONOS_UI, {
+  cerebro:'M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V6a2 2 0 0 0-3-2zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1',
+  varita:'M4 20 16 8M15 3v3M21 9h-3M19.5 4.5l-2 2M13 6l5 5',
+  qr:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 20h2M20 14v2',
+  video:'M3 6h12v12H3zM15 10l6-3v10l-6-3',
+  reducir:'M6 3h8l4 4v14H6zM14 3v4h4M12 10v7M9 14l3 3 3-3',
+  megafono:'M3 10v4h3l8 5V5l-8 5zM18 9a4 4 0 0 1 0 6M6 14l1 6h3l-1-5',
+  libros:'M4 19V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h13',
+  reloj:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3 2',
+  microscopio:'M6 21h12M9 17h6M12 17v-3M10 3l4 2-3 6-4-2zM14 9a5 5 0 0 1-1 9',
+  pin:'M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11zM12 8a2 2 0 1 0 0 4a2 2 0 1 0 0-4z',
+  impresora:'M7 8V3h10v5M7 17H4v-7h16v7h-3M7 14h10v7H7z',
+  bolsa:'M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2',
+  credencial:'M3 5h18v14H3zM7 10a2 2 0 1 0 4 0a2 2 0 1 0-4 0M6 16c1-2 5-2 6 0M14 9h4M14 13h4',
+  balanza:'M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z',
+  grafica:'M4 4v16h16M8 16v-5M12 16V8M16 16v-3',
+  ciclo:'M20 11a8 8 0 0 0-14-5L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4',
+  carita:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01',
+  paleta:'M12 3a9 9 0 0 0 0 18c1.5 0 2-1 2-2 0-1.5-1-2 0-3 .7-.7 2-.5 3-.5a4 4 0 0 0 4-4c0-4.5-4-8.5-9-8.5zM7.5 11h.01M10 7h.01M15 7.5h.01',
+  birrete:'M2 9l10-5 10 5-10 5zM6 11v5c3 2.5 9 2.5 12 0v-5M22 9v5',
+  microfono:'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
+  dinero:'M3 6h18v12H3zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM6 9h.01M18 15h.01',
+  candado:'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4', candadoAbierto:'M5 11h14v10H5zM8 11V7a4 4 0 0 1 7.5-2',
+  senal:'M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M12 20h.01',
+  prohibido:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM5.6 5.6l12.8 12.8',
+  cohete:'M12 15l-3-3c1-5 4-8 10-9-1 6-4 9-7 12zM9 12l-4 1-2 3 4 1M12 15l-1 4 3 2 1-4M5 19l2-2',
+  casa:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+  mano:'M9 11V4a1.5 1.5 0 0 1 3 0v6M12 10V8.5a1.5 1.5 0 0 1 3 0V11M15 10.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-3l-2-4a1.5 1.5 0 0 1 2.5-1.5L9 15',
+  flechaAbajo:'M12 4v16M6 14l6 6 6-6', flechaIzq:'M20 12H4M10 6l-6 6 6 6',
+  foco:'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z',
+  teclado:'M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10',
+  personas:'M9 11a3 3 0 1 0 0-6a3 3 0 1 0 0 6zM3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M17 14a5 5 0 0 1 4 6',
+  documento:'M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6',
+  gota:'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z',
+  borrador:'M16 3l5 5-11 11H5l-3-3zM9 10l5 5M10 21h11',
+  curita:'M4.5 14.5l10-10a3.5 3.5 0 0 1 5 5l-10 10a3.5 3.5 0 0 1-5-5zM9 9l6 6M11 12h.01M13 11h.01',
+  ojo:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z',
+  deslizador:'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M16 4v4M10 10v4M18 16v4',
+  pincel:'M18 3l3 3-9 9-3-3zM9 12c-3 0-5 2-5 5 0 1-1 2-2 2 2 2 7 2 9-1 1-1.5 1-3 1-3',
+  tijeras:'M6 3a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM6 15a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM8.5 7.5 20 19M8.5 16.5 20 5',
+  girar:'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5',
+  celular:'M7 2h10v20H7zM11 18h2',
+  fabrica:'M3 21V10l6 4V10l6 4V4h5v17zM7 17h2M13 17h2',
+  engrane:'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1',
+  calendario:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',
+  fiesta:'M4 20l4-12 8 8zM14 4v2M19 9h2M17 4l-1 2M20 13l-2-1M10 3c.5 2 0 3-1 4',
+  regla:'M3 16 16 3l5 5L8 21zM7 12l2 2M10 9l2 2M13 6l2 2'
+});
+const EMOJI_ICONO = {
+  '🧠':'cerebro', '🪄':'varita', '🔳':'qr', '🎬':'video', '📉':'reducir', '★':'marca', '⭐':'marca', '📣':'megafono', '📚':'libros',
+  '▶':'play', '🕒':'reloj', '🕓':'reloj', '🕗':'reloj', '🕘':'reloj', '🔬':'microscopio', '🖼':'imagen', '📌':'pin', '📍':'pin',
+  '🖨':'impresora', '🛍':'bolsa', '🪪':'credencial', '⚖':'balanza', '📊':'grafica', '🔁':'ciclo', '✨':'elementos', '🖥':'monitor',
+  '😊':'carita', '🎨':'paleta', '📂':'carpeta', '📁':'carpeta', '🎓':'birrete', '🎙':'microfono', '✏':'lapiz', '🖍':'lapiz',
+  '💸':'dinero', '🔒':'candado', '🔓':'candadoAbierto', '📶':'senal', '🚫':'prohibido', '🚀':'cohete', '🏠':'casa', '👆':'mano',
+  '👇':'flechaAbajo', '👈':'flechaIzq', '💡':'foco', '⌨':'teclado', '👥':'personas', '📄':'documento', '💧':'gota', '🧽':'borrador',
+  '🩹':'curita', '👁':'ojo', '🎚':'deslizador', '🖌':'pincel', '✂':'tijeras', '↺':'girar', '↩':'girar', '📱':'celular', '🏭':'fabrica',
+  '⚙':'engrane', '📅':'calendario', '🎉':'fiesta', '📏':'regla', '⬇':'descargar', '✓':'listo', '✕':'cerrar', '↶':'deshacer', '↷':'rehacer',
+  '▦':'plantillas', '🗑':'basura', '🔍':'buscar', '🗓':'calendario', '🔗':'unir'
+};
+const ZONAS_EMOJI = ['#inicioApp', '#mDescargaFacil', '#editorFoto', '#mReducirPDF', '#mHistorial', '#ayudaS', '#bModo'];
+const RX_EMOJI = new RegExp('(' + Object.keys(EMOJI_ICONO).sort((a, b) => b.length - a.length).join('|') + ')️?', 'gu');
+function iconizarEmojis(raiz){
+  if (!raiz || raiz.nodeType !== 1 || raiz.closest('svg, canvas, textarea, [contenteditable="true"]')) return;
+  const tw = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, { acceptNode: n =>
+    !RX_EMOJI.test(n.data) ? NodeFilter.FILTER_REJECT
+      : (RX_EMOJI.lastIndex = 0, n.parentElement.closest('svg, script, style, textarea, option, [contenteditable="true"]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+  const lista = []; for (let n; (n = tw.nextNode());) lista.push(n);
+  RX_EMOJI.lastIndex = 0;
+  lista.forEach(n => {
+    const frag = document.createDocumentFragment(); let ult = 0;
+    n.data.replace(RX_EMOJI, (m, g, pos) => {
+      if (pos > ult) frag.appendChild(document.createTextNode(n.data.slice(ult, pos)));
+      const sp = document.createElement('span'); sp.className = 'icoCaja icoE'; sp.innerHTML = svgIcono(EMOJI_ICONO[g]);
+      frag.appendChild(sp); ult = pos + m.length; return m;
+    });
+    if (ult < n.data.length) frag.appendChild(document.createTextNode(n.data.slice(ult)));
+    n.parentNode.replaceChild(frag, n);
+  });
+}
+(function(){
+  const vistas = new WeakSet();
+  const vigilar = el => {
+    if (!el || vistas.has(el)) return; vistas.add(el);
+    iconizarEmojis(el);
+    let pend = new Set(), prog = false;
+    new MutationObserver(muts => {
+      muts.forEach(m => {
+        if (m.type === 'characterData'){ if (m.target.parentElement) pend.add(m.target.parentElement); return; }
+        m.addedNodes.forEach(x => pend.add(x.nodeType === 1 ? x : x.parentElement));
+      });
+      if (prog) return; prog = true;
+      requestAnimationFrame(() => { const l = [...pend]; pend = new Set(); prog = false; l.forEach(x => x && x.isConnected && iconizarEmojis(x)); });
+    }).observe(el, { childList:true, subtree:true, characterData:true });
+  };
+  const buscar = () => ZONAS_EMOJI.forEach(s => vigilar(document.querySelector(s)));
+  buscar();
+  // algunas ventanas se crean después (al abrirlas por primera vez)
+  new MutationObserver(buscar).observe(document.body, { childList:true });
+})();
 </script>

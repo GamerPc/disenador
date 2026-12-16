@@ -1772,6 +1772,76 @@ html.sencillo #formasCat .forma svg,#formasCat.buscando .forma svg{width:46%;hei
 #barraSel button[hidden]{display:none!important}
 .puntoFin[data-e]{width:20px;height:20px;margin:-10px 0 0 -10px;cursor:grab;box-shadow:0 0 0 2px rgba(124,58,237,.35),0 2px 6px rgba(0,0,0,.35)}
 .puntoFin[data-e]:hover{transform:scale(1.2)}
+/* v96: grabar por diapositivas, cortar partes y quitar ruido */
+#evDiapos{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;background:var(--fondo);color:var(--texto)}
+#evDiapos[hidden]{display:none}
+#evDiapos .edCab{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#090b10;border-bottom:1px solid var(--borde);flex-wrap:wrap}
+html.claro #evDiapos .edCab{background:#fff}
+#evDiapos .edTitulo{font:800 15px Poppins,Inter,sans-serif;margin-right:auto}
+#evDiapos .edFuente{display:flex;gap:6px;flex-wrap:wrap}
+#evDiapos .edCuerpo{flex:1;display:flex;min-height:0;gap:12px;padding:12px}
+#evDiapos .edEscenario{position:relative;flex:1;min-width:0;display:flex;align-items:center;justify-content:center;background:#05070d;border-radius:14px;overflow:hidden}
+#edLienzo{display:block;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+#edCam{position:absolute;object-fit:cover;transform:scaleX(-1);border:3px solid #fff;box-shadow:0 6px 24px rgba(0,0,0,.45);background:#222;pointer-events:none}
+#edCam[hidden]{display:none}
+#edVacio{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;background:#05070d}
+#edVacio[hidden]{display:none}
+#edVacio > span{font-size:54px}
+#edVacio b{font:800 22px Poppins,Inter,sans-serif;color:#fff}
+#edVacio small{color:#aab;max-width:420px}
+#edVacio .edLeyendo{color:var(--neon);font-weight:600;min-height:1.2em}
+#edEnVivo{position:absolute;left:14px;top:14px;display:flex;align-items:center;gap:8px;background:rgba(20,6,6,.85);color:#fff;border:1px solid #ff3b30;border-radius:999px;padding:6px 14px;font-size:14px}
+#edEnVivo[hidden]{display:none}
+#edEnVivo .punto{width:11px;height:11px;border-radius:50%;background:#ff3b30;animation:evLatido 1s infinite}
+#edEnVivo.pausa{border-color:#f59e0b}
+#edEnVivo.pausa .punto{background:#f59e0b;animation:none}
+#edCuenta{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:900 140px Poppins,sans-serif;color:#fff;background:rgba(0,0,0,.5);text-shadow:0 6px 30px rgba(0,0,0,.6)}
+#edCuenta[hidden]{display:none}
+#evDiapos .edLado{width:290px;flex:none;display:flex;flex-direction:column;gap:10px;overflow:auto}
+#evDiapos .edNum{font:700 15px Poppins,Inter,sans-serif;color:var(--suave)}
+#evDiapos .edNum b{color:var(--texto);font-size:20px}
+#evDiapos .edNotasCaja{background:var(--panel);border:1px solid var(--borde);border-radius:12px;padding:10px 12px;flex:1;min-height:120px;display:flex;flex-direction:column}
+#evDiapos .edNotasCaja h5{margin:0 0 6px;font-size:13px;color:var(--suave)}
+#edNotas{font-size:17px;line-height:1.5;white-space:pre-wrap;overflow:auto;flex:1}
+#edNotas.vacias{font-size:13px;color:var(--suave)}
+#evDiapos .edOpc{background:var(--panel);border:1px solid var(--borde);border-radius:12px;padding:6px 12px}
+#evDiapos .edOpc .filaCheck{display:flex;gap:8px;align-items:center;font-size:13.5px;margin:8px 0;cursor:pointer}
+#evDiapos .edNivel{display:flex;align-items:center;gap:8px;font-size:13px;margin:8px 0}
+#evDiapos .edNivel .pistaNivel{width:120px}
+#evDiapos .edTeclas{margin:0;font-size:12px}
+#evDiapos .edControles{display:flex;align-items:center;justify-content:center;gap:10px;padding:4px 12px 8px;flex-wrap:wrap}
+#evDiapos .edBotones{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#evDiapos .edBotones button{min-height:46px;padding:10px 18px;font-size:15px;border-radius:12px}
+#evDiapos .edFlecha{min-width:46px;min-height:46px;font-size:18px;border-radius:12px}
+#evDiapos .edFlecha:disabled{opacity:.35}
+#evDiapos .edGrabar{display:flex;align-items:center;gap:10px;background:#e11d48;color:#fff;border:0;font-weight:800;cursor:pointer;box-shadow:0 6px 20px rgba(225,29,72,.35)}
+#evDiapos .edGrabar:hover{background:#f43f5e}
+#evDiapos .edGrabar .punto{width:12px;height:12px;border-radius:50%;background:#fff}
+#evDiapos.grabando .edEscenario{outline:3px solid #ff3b30;outline-offset:-3px}
+#evDiapos .edTira{display:flex;gap:8px;overflow-x:auto;padding:4px 12px 12px;flex:none}
+#evDiapos .edMini{position:relative;flex:none;width:132px;aspect-ratio:16/9;border-radius:8px;border:2px solid var(--borde);background:#111;padding:0;overflow:hidden;cursor:pointer}
+#evDiapos .edMini img{width:100%;height:100%;object-fit:contain;display:block}
+#evDiapos .edMini.actual{border-color:var(--neon);box-shadow:0 0 0 2px rgba(25,200,255,.35)}
+#evDiapos .edMini.lista{border-color:#22c55e}
+#evDiapos .edMini.actual.lista{border-color:var(--neon)}
+#evDiapos .edMiniNum{position:absolute;left:4px;top:4px;background:rgba(0,0,0,.7);color:#fff;font-size:11px;font-weight:700;border-radius:5px;padding:1px 6px}
+#evDiapos .edMiniOk{position:absolute;right:4px;bottom:4px;background:#16a34a;color:#fff;font-size:11px;font-weight:700;border-radius:5px;padding:1px 6px}
+#evDiapos.grabando .edMini{pointer-events:none;opacity:.6}
+#evDiapos.grabando .edMini.actual{opacity:1}
+#evGrabParte{font-size:13px;color:#fca5a5}
+#evGrabParte[hidden]{display:none}
+#evGrabando .pb[hidden]{display:none}
+.evRuidoSec{border-top:1px solid var(--borde);margin-top:12px;padding-top:4px}
+@media (max-width:820px){
+  #evDiapos .edCuerpo{flex-direction:column;padding:8px}
+  #evDiapos .edEscenario{min-height:42vh}
+  #evDiapos .edLado{width:auto;flex-direction:row;flex-wrap:wrap}
+  #evDiapos .edNotasCaja{min-height:80px;flex-basis:100%}
+  #evDiapos .edTeclas{display:none}
+  #evDiapos .edBotones button{padding:10px 12px;font-size:14px}
+}
+#evModoDiapos{grid-column:1/-1;min-height:0;border-color:rgba(25,200,255,.55);background:linear-gradient(135deg,rgba(124,58,237,.16),rgba(25,200,255,.12))}
+#evModoDiapos b{font-size:15px}
 
 </style>
 </head>
@@ -1779,7 +1849,7 @@ html.sencillo #formasCat .forma svg,#formasCat.buscando .forma svg{width:46%;hei
 
 <!-- ====== BARRA SUPERIOR ====== -->
 <div id="barra">
-  <div class="logo"><img class="logoImg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABQCAMAAAC5zwKfAAAAwFBMVEUHLGYDIRUAf/8TfsAFGR0EHyQAAP8k0tgACREAAAAAEhQD6/cG9v0Gtf0EqvoI2PQHx/sQaHAHJi4Ux9EFGCgLOFAMRk8AAAAOV3IUusgRh48Upq8AAQIQdq4KNTkMR24NVloPZpURiMgSk5kBAQIOWooAAQMAAgQSldMU09sReoUUs7oUmagJKUYShbEOm+QA//8QdnwTps8FFxYQbKMAAAAAOTcAJiYMPWQAVVUAf38CDSAAADIEEg4DFRQGIyT60TZkAAAAQHRSTlMFGwL/vNgB//4A/v7+/v7+/v7+/v7+/mz+/v7+Tv7+//3+/v4s/6/M/v7//v7+//0B//4p/5cLC/8EAv8FFNrEvWmOFQAAB8JJREFUeNqdmQd34jgQgLk+yEW23AtgSgyYkoT03b27//+vbsayjFxS9vTevsUYf56u0WQy/XjlURRBu/Ai/+SByQf3HvJtCSCCwr1PcVVuEQoG5TZ/+F/AzRPA3F17hmFel+Ed3YDB0+Zngc/RFuZpUrM0oLz20hC20ctPABHH4oOhANzzksMh8fZG+4LEZdvo+avADTDXkw/yQ+qGwmcMgDF/HrrrWmr8t68EbL4EnJRQSNz+WAjoLzZ3M17f5i6Uz58D863I6PfGwSUa6y+Cinv5xiTc5p8BI3A54bKQjdAYNNDGJsY9RB8CH0q2ph96hUZTunblZPRiwzyI8uF94C8gEnpvxUCDMTHHJViXioof6d37AB7eAz7AfI8/SeZXnCjSA4WLYey9rOqaAaCgnxtFhzjReQFHJY5XQxXkT315x5BptphLQ7o6caLLhzyjaoSQrjSNzpIh3fyApfiGjIixRrwCS4Fpi29rxIu9Pk0xk9pjZG7SZk3EsBwCI5YYHN/ViJeN0hpkNkfr4gtTAhORz6M+MIcj8kg+fD0EnnlVsq0MMrnpS8Ml8x2g1py0TljeBT5vY+RVUNsHQm5wSTO8LHVxpdm+wZnNDfw/BGnLA16tt7/80IGlcDg/ygAmZ3NOxMydq7AGEd7rVq2lapwtKHqKUpcQFeY8EVA/7iecePwYdEKZwijRkWkbriFe7UU+aYF3EHPHCWsegzNHafklGOQyMM/YS1MSsGrvQ2oS/64Foocdfm4UDh1aLkA3lenW0azEoXWXC9qb8CXS0wR82S4dxxLqKeItoCkttK+kGXom9ME1D/jd0RwAGRQoYrZtgN8i33acuJEjUDzpQnHkhtpJDC7oy0RGjg5kQHE7j36VEkLsOBe/EXDmWAhvSgveMbj0OFHrsKdI7kso/bKG6R0BN7CzLCWgf7Gcc2s0l8slCWsp9BiQRDS52JCEb0+BZdm+0tiyrFMjYK0+wSTRYx8ByYru0xsC/4alZc2UK2PtM+wQeEzPFylh2OS5AlbQDSnKRZIwJ40DxVjSZ6akdc71RiWqhOP2cQ26bmBfv57n08ndFrXcKY1hZt1ePzuVdA2AaxzbuHTHgeQWd3s3mZY3lvXYarmyzleNd9Akz9xxxGdA0jkrp5MchbIWLeQ3a9l+DtQ2zy7KgO8Dybamx/JJ5O8sW2gS3gx6BagMzQHvAt06tif5ybZW39unHwdAKo8XNgLMesA5fhejhIGtBQrc6BdNrFvOCdgQeOgBsSyaVTSBhaWZDa9WfeDZiYF9AYhJjsk0QZnshSaObYuuwrEzU6XiQ5Xr7MsQuOwA0eeLjnwni+rGGPDQB6KbEwTOLDvQAEFXZ4yBADptzfsS0sY/BGLgvGpXS6c1sJYSNdDr7xAVBeIQGGiJCK9a4vSBe7/nlftxIHppqblI1rJe0jbAcQkf+0A4t+V21lFfqfAeMJVO6XmZ5FL5F1uroFmhWkV4/x5wTRWxH4eKSDIGtm1balHxVpvBO0CMwyNMom6mtMRHjBi7WYrYQZpcwCBTUlkcBukL3x+tM3rrQ6ARwCCXXSpft9bKH5o+trWlK81b4LwLDHCnDVFCjGSMjcESV/Np8ul9Z19ClzZS7JjKx6FXZKWNr+sGL9xmVXxcQnJySZvUwtb2lJHoHlTwUWC9p6S0SeVoxF3fiMGIXdWjQike9hPIDHNqRYbJRxFzGpOtbsB9rzFit+5SrWG00b88LSy7Fziz4ValyZg09auAvsZPL3Wz5N/at50yjW/Y3fifAnUJIaYuvm6W/pxS/6FLdKpD73Z5GlGZkcojEuJRgFqbO9lwIuHW1yNGRrM9C4Yiwjwx3mlh4+iu6bG36JariMtrytmz1z4v5ubgGCAF9P6ZvqmmnURUVgw6OWevFr62BbLK4G4TNqoBbfYZ022b9umvVGUbR39fWXY3jWv/SPOJi5kIpmwoTz50uqG6cIBv3xTwGYPbbvIvRqF2iNGR9lLUfVjoGGldptrIBrb+C+/RATLMv+lHM4yU2i/+LaaIf1r8ZneR5J8l5zGB1UnV9Ao8W+EBLKbDXjn9cQU+/01+oZ5poZrZ02OLlNXmfDYudX3BzUg7quKReY7nfu/fBtUeb1FpqhGza3d8mkmkKmD8LPdNte3VxLQ+OaP2+eAAjt7F8F7pVeZ0tlpgfTSSMefvlc4mneAOrYd14A80Iz58c2t3ysICu1Gp8iUYNiMGDQvo/J2W05fBzGFD+x8J1CkU/lLyznqbIE8WNLKRvAw2byNjlk2TIzvWLY146iA7sC7RJPfKwVHGNuODICnjsHItd4OzM8ReRoHp9XndUdUGyI6rYLBNdzpONVUDdk+H0nV3jNgdpm3K11sUcukPGvfB5A9tUQ+B7svNx+M+Qbm8W3xQsJupWErieWH0+UDyhjyzWnzAo5EkTULM47/59OXTGWxJKUJFRowB6UOY1kM2ryi/MoO9Q9+8rij47HN8YoOOIqzkNNq7R+/efWVKjF9F28VZptxu5oaB8GkJERZV5snplef+gdZ7+/qkPdoGy0vd0eCyEloeV6MwnhX/RP9jdO8Hy52ltXDN8H5diJ8f3ZMpp5t8W4pweT5eEo9Wkh2rYv77Nt9MR4z3hb9WXP/8wdCAAj38hT9//AeaYVQBgkwsDAAAAABJRU5ErkJggg==" alt=""><span class="logoTxt">Diseñador<small class="logoMarca">APIK-DESING</small></span><small class="ver">v95</small></div>
+  <div class="logo"><img class="logoImg" src="data:image/png;base64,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" alt=""><span class="logoTxt">Diseñador<small class="logoMarca">APIK-DESING</small></span><small class="ver">v96</small></div>
   <input class="nombre" id="nombreDiseno" value="Mi diseño" title="Nombre del diseño">
   <span id="estadoGuardado" title="Estado del guardado en Drive">No guardado en Drive</span>
   <button class="tb" onclick="nuevoDiseno()">Nuevo</button>
@@ -13603,7 +13673,7 @@ function reproducirEV(v){
     <div class="evPista evPistaMusica" id="evPistaMusica" data-nombre="Música"></div>
     <div class="evCabezal" id="evCabezal"></div>
   </div>
-  <div id="evGrabando" hidden><span class="punto"></span><b id="evGrabTiempo">0:00</b><span class="evNivel" id="evNivelMic" title="Tu voz (micrófono)" hidden>🎤<span class="pistaNivel"><i></i></span></span><span class="evNivel" id="evNivelPc" title="Sonido de la computadora" hidden>🔊<span class="pistaNivel"><i></i></span></span><button class="pb" id="evGrabPausa">❚❚ Pausa</button><button class="btnP" id="evGrabStop">■ Detener</button></div>
+  <div id="evGrabando" hidden><span class="punto"></span><b id="evGrabTiempo">0:00</b><span class="evNivel" id="evNivelMic" title="Tu voz (micrófono)" hidden>🎤<span class="pistaNivel"><i></i></span></span><span class="evNivel" id="evNivelPc" title="Sonido de la computadora" hidden>🔊<span class="pistaNivel"><i></i></span></span><b id="evGrabParte" hidden></b><button class="pb" id="evGrabPausa">❚❚ Pausa</button><button class="pb" id="evGrabCortar" title="Guarda lo que llevas como una parte (un clip) y sigue grabando la siguiente">✂ Cortar parte</button><button class="pb" id="evGrabRepetir" title="Borra lo que llevas de esta parte y vuelve a empezarla">↺ Repetir</button><button class="btnP" id="evGrabStop">■ Detener</button></div>
   <div id="evCuentaAtras" hidden></div>
   <div id="evPregunta" hidden><div class="caja"><h3></h3><div class="evPregCuerpo"></div><label class="filaCheck" hidden><input type="checkbox"> <span></span></label><div class="acciones"></div></div></div>
   <input type="file" id="evReemplazo" accept="video/*,image/*" hidden>
@@ -13637,6 +13707,7 @@ function reproducirEV(v){
   d.querySelectorAll('.evModo').forEach(b => b.onclick = () => grabarEV(b.dataset.m));
   if (!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia)){ d.querySelectorAll('.evModo[data-m="pantalla"], .evModo[data-m="ambas"], .evModo[data-m="presentacion"]').forEach(b => b.hidden = true); $('evSinPantalla').hidden = false; }
   $('evGrabStop').onclick = () => detenerGrabacionEV(); $('evGrabPausa').onclick = () => pausarGrabacionEV();
+  $('evGrabCortar').onclick = () => cortarParteEV(false); $('evGrabRepetir').onclick = () => cortarParteEV(true);
   // línea de tiempo: clic en la regla o en un espacio vacío mueve la línea roja
   $('evLinea').addEventListener('pointerdown', e => {
     if (e.target.closest('.clipEv, .textoEv, .musicaEv, .transEv')) return;
@@ -14162,7 +14233,7 @@ async function grabarEV(modo, sinGuia){
   const principal = fuenteV ? new MediaStream([...fuenteV.getVideoTracks(), ...(hayAudio ? mezcla.stream.getAudioTracks() : [])]) : null;
   const mime = mimeGrab();
   const crearRec = (stream, bps) => new MediaRecorder(stream, mime ? { mimeType:mime, videoBitsPerSecond:bps } : {});
-  GR = { modo, pistas, partes:[], partesCam:[], recP:principal ? crearRec(principal, 5e6) : null, recC:(pantalla && cam) ? crearRec(new MediaStream(cam.getVideoTracks()), 1.5e6) : null, segundos:0, pausado:false, tel, vozTel };
+  GR = { modo, pistas, partes:[], partesCam:[], recP:principal ? crearRec(principal, 5e6) : null, recC:(pantalla && cam) ? crearRec(new MediaStream(cam.getVideoTracks()), 1.5e6) : null, segundos:0, pausado:false, tel, vozTel, parte:1, bps:{ P:5e6, C:1.5e6 } };
   if (GR.recP) GR.recP.ondataavailable = e => e.data.size && GR.partes.push(e.data);
   if (GR.recC) GR.recC.ondataavailable = e => e.data.size && GR.partesCam.push(e.data);
   // vista en vivo de la cámara (solo cámara)
@@ -14181,7 +14252,8 @@ async function grabarEV(modo, sinGuia){
   const medir = () => { if (!GR) return; GR.medidores.forEach(([i, an, buf]) => { an.getByteTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v - 128)); i.style.width = Math.min(100, m / 128 * 160) + '%'; }); GR.rafNivel = requestAnimationFrame(medir); };
   medir();
   GR.inicio = Date.now();
-  $('evGrabando').hidden = false;
+  $('evGrabando').hidden = false; $('evGrabParte').hidden = true;
+  $('evGrabCortar').hidden = $('evGrabRepetir').hidden = !!tel;   // con el teléfono no se puede cortar en partes
   GR.reloj = setInterval(() => { if (!GR || GR.pausado) return; GR.segundos += 0.5; $('evGrabTiempo').textContent = fmtT(GR.segundos).replace(/\.\d$/, ''); }, 500);
   if (modo === 'presentacion'){
     // se cierra el estudio y empieza la presentación del diseño
@@ -14216,6 +14288,7 @@ async function detenerGrabacionEV(){
   const barra = $('evGrabando'); barra.classList.remove('flotante'); $('estudioVideo').appendChild(barra);
   GR = null;
   if (!$('estudioVideo').classList.contains('abierto')) await abrirEstudioVideo();
+  if (!g.partes.length && !deTel && g.parte > 1) return toast('✓ Listo: tus ' + (g.parte - 1) + ' partes están en la línea de tiempo');
   if (!g.partes.length && !deTel) return toast(g.tel ? 'No llegó el video del teléfono. Guárdalo desde el teléfono con «Guardar en este teléfono» y súbelo en ⬆ Subir.' : 'La grabación quedó vacía');
   cargando(true);
   try {
@@ -14228,23 +14301,53 @@ async function detenerGrabacionEV(){
       return toast('✓ Video del teléfono listo (' + (m.w || '?') + '×' + (m.h || '?') + ', ' + fmtT(m.dur).replace(/\.\d$/, '') + ')');
     }
     if (g.tel && !deTel) toast('⚠ No llegó el video del teléfono: se guardó solo la pantalla. En el teléfono puedes usar «Guardar en este teléfono».');
-    const tipo = (g.recP.mimeType || 'video/webm').split(';')[0];
-    const nombre = { pantalla:'Grabación de pantalla', camara:'Video de cámara', ambas:'Pantalla con cámara', presentacion:'Mi presentación' }[g.modo] + ' ' + new Date().toLocaleTimeString('es-MX', { hour:'2-digit', minute:'2-digit' });
-    const id = nid(), dur = Math.max(0.5, g.segundos);
-    await guardarMedioEV(id, { blob:new Blob(g.partes, { type:tipo }), nombre, tipo:'video', dur });
-    const m = await cargarMedioEV(id);
-    let camExtra = null;
-    if (g.partesCam.length){
-      const idc = nid(); await guardarMedioEV(idc, { blob:new Blob(g.partesCam, { type:tipo }), nombre:nombre + ' (cámara)', tipo:'video', dur });
-      await cargarMedioEV(idc); camExtra = { blob:idc, x:0.86, y:0.8, tam:0.28, forma:'circulo', visible:true };
-    }
-    if (deTel){
-      const idc = nid(); await guardarMedioEV(idc, { blob:deTel.blob, nombre:nombre + ' (teléfono)', tipo:'video', dur:deTel.dur });
-      await cargarMedioEV(idc); camExtra = { blob:idc, x:0.86, y:0.8, tam:0.28, forma:'circulo', visible:true, desfase:g.desfaseTel || 0, conAudio:!!g.vozTel };
-    }
-    agregarClipEV(id, m, { fin:Math.min(m.dur || dur, dur + 0.5) || m.dur, cam:camExtra });
-    toast('✓ Grabación lista en tu línea de tiempo (' + fmtT(dur).replace(/\.\d$/, '') + ').' + (camExtra ? ' Arrastra la burbuja para moverla.' : ''));
+    await guardarGrabacionEV(g, g.partes, g.partesCam, g.segundos, g.parte > 1 ? g.parte : 0, deTel);
   } catch (e) { toast('No se pudo guardar la grabación: ' + e.message); } finally { cargando(false); }
+}
+
+// guarda una grabación (o una parte de ella) como clip en la línea de tiempo
+async function guardarGrabacionEV(g, partes, partesCam, segundos, nParte, deTel){
+  const tipo = (g.recP.mimeType || 'video/webm').split(';')[0];
+  const nombre = { pantalla:'Grabación de pantalla', camara:'Video de cámara', ambas:'Pantalla con cámara', presentacion:'Mi presentación' }[g.modo] + ' ' + new Date().toLocaleTimeString('es-MX', { hour:'2-digit', minute:'2-digit' }) + (nParte ? ' · parte ' + nParte : '');
+  const id = nid(), dur = Math.max(0.5, segundos);
+  await guardarMedioEV(id, { blob:new Blob(partes, { type:tipo }), nombre, tipo:'video', dur });
+  const m = await cargarMedioEV(id);
+  let camExtra = null;
+  if (partesCam.length){
+    const idc = nid(); await guardarMedioEV(idc, { blob:new Blob(partesCam, { type:tipo }), nombre:nombre + ' (cámara)', tipo:'video', dur });
+    await cargarMedioEV(idc); camExtra = { blob:idc, x:0.86, y:0.8, tam:0.28, forma:'circulo', visible:true };
+  }
+  if (deTel){
+    const idc = nid(); await guardarMedioEV(idc, { blob:deTel.blob, nombre:nombre + ' (teléfono)', tipo:'video', dur:deTel.dur });
+    await cargarMedioEV(idc); camExtra = { blob:idc, x:0.86, y:0.8, tam:0.28, forma:'circulo', visible:true, desfase:g.desfaseTel || 0, conAudio:!!g.vozTel };
+  }
+  const c = agregarClipEV(id, m, { fin:Math.min(m.dur || dur, dur + 0.5) || m.dur, cam:camExtra });
+  if (typeof despuesDeGrabarEV === 'function') despuesDeGrabarEV(c);
+  toast('✓ ' + (nParte ? 'Parte ' + nParte + ' lista' : 'Grabación lista') + ' en tu línea de tiempo (' + fmtT(dur).replace(/\.\d$/, '') + ').' + (camExtra && !nParte ? ' Arrastra la burbuja para moverla.' : ''));
+  return c;
+}
+// ✂ cortar: lo grabado hasta aquí queda como un clip y se sigue grabando la parte siguiente
+// ↺ repetir: se borra lo que llevas de esta parte y vuelves a empezarla (sin dejar de grabar)
+async function cortarParteEV(repetir){
+  const g = GR; if (!g || g.parando || g.cortando) return;
+  if (g.tel) return toast('Con la cámara del teléfono no se puede cortar en partes: usa ❚❚ Pausa o ■ Detener');
+  g.cortando = true;
+  const parar = r => new Promise(ok => { if (!r || r.state === 'inactive') return ok(); r.onstop = ok; try { r.stop(); } catch (e) { ok(); } });
+  await Promise.all([parar(g.recP), parar(g.recC)]);
+  const partes = g.partes, partesCam = g.partesCam, seg = g.segundos;
+  const nuevo = (r, bps, destino) => { if (!r) return null; const n = new MediaRecorder(r.stream, r.mimeType ? { mimeType:r.mimeType, videoBitsPerSecond:bps } : {}); n.ondataavailable = e => e.data.size && g[destino].push(e.data); return n; };
+  g.partes = []; g.partesCam = []; g.segundos = 0;
+  g.recP = nuevo(g.recP, g.bps.P, 'partes'); g.recC = nuevo(g.recC, g.bps.C, 'partesCam');
+  if (g.pausado){ g.pausado = false; $('evGrabPausa').textContent = '❚❚ Pausa'; }
+  if (g.recP) g.recP.start(1000); if (g.recC) g.recC.start(1000);
+  $('evGrabTiempo').textContent = '0:00';
+  g.cortando = false;
+  if (repetir) return toast('↺ Se borró esa parte. Vuelve a empezar: ya estás grabando otra vez.');
+  if (!partes.length || seg < 0.4) return toast('Esa parte estaba vacía; sigues grabando.');
+  const n = g.parte++;
+  $('evGrabParte').hidden = false; $('evGrabParte').textContent = 'Parte ' + g.parte;
+  try { await guardarGrabacionEV(g, partes, partesCam, seg, n); toast('✂ Parte ' + n + ' guardada. Sigues grabando la parte ' + g.parte + '.'); }
+  catch (e) { toast('No se pudo guardar la parte: ' + e.message); }
 }
 
 /* ---------- exportar ---------- */
@@ -14670,6 +14773,1237 @@ function pintarTelEV(){
   $('evTelDesc').onclick = () => desconectarTelefonoEV();
   $('evTelVoz').onchange = e => { TEL.vozDelTel = e.target.checked; };
 })();
+/* =========================================================
+   LEER POWERPOINT (.pptx) Y PDF → IMÁGENES DE DIAPOSITIVAS (v96)
+   Todo en el navegador (nada se sube a internet).
+   - PPTX: se dibuja cada diapositiva: fondo (de la diapositiva, del diseño
+     o del patrón), formas del patrón y del diseño, marcadores con su
+     posición y estilo heredados, textos con viñetas, colores del tema,
+     formas (rectángulos, óvalos, flechas, estrellas, formas libres…),
+     imágenes (con recorte), tablas, grupos y líneas.
+     También se leen las NOTAS del orador (para usarlas como apuntador).
+   - PDF: cada página tal cual (la forma más fiel si el PPT usa letras o
+     efectos especiales: en PowerPoint «Guardar como → PDF»).
+   ========================================================= */
+const ANCHO_DIAPO = 1920;
+const _xmlP = new DOMParser();
+const hijoX = (el, n) => { if (!el) return null; for (const c of el.children) if (c.localName === n) return c; return null; };
+const hijosX = (el, n) => el ? [...el.children].filter(c => c.localName === n) : [];
+const descX = (el, n) => el ? el.getElementsByTagNameNS('*', n)[0] || null : null;
+const rutaX = (el, ...ns) => { let e = el; for (const n of ns){ e = hijoX(e, n); if (!e) return null; } return e; };
+const numX = (v, d = 0) => v == null || v === '' ? d : +v;
+
+/* ---------- colores ---------- */
+function hexARgb(h){ h = (h || '000000').replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
+function rgbAHsl([r, g, b]){ r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, s = 0; const l = (mx + mn) / 2;
+  if (mx !== mn){ const d = mx - mn; s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; } return [h, s, l]; }
+function hslARgb([h, s, l]){ if (!s) return [l * 255, l * 255, l * 255]; const f = (p, q, t) => { if (t < 0) t += 1; if (t > 1) t -= 1; return t < 1/6 ? p + (q - p) * 6 * t : t < 1/2 ? q : t < 2/3 ? p + (q - p) * (2/3 - t) * 6 : p; };
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q; return [f(p, q, h + 1/3) * 255, f(p, q, h) * 255, f(p, q, h - 1/3) * 255]; }
+const COLORES_PRESET = { black:'000000', white:'FFFFFF', red:'FF0000', green:'008000', blue:'0000FF', yellow:'FFFF00', gray:'808080', grey:'808080', orange:'FFA500', purple:'800080', darkBlue:'00008B', darkRed:'8B0000', lightGray:'D3D3D3', navy:'000080' };
+// el: un elemento de color (srgbClr, schemeClr…) → {rgb:[r,g,b], a}
+function leerColorX(el, cx){
+  if (!el) return null;
+  let rgb = null;
+  const n = el.localName;
+  if (n === 'srgbClr') rgb = hexARgb(el.getAttribute('val'));
+  else if (n === 'sysClr') rgb = hexARgb(el.getAttribute('lastClr') || (el.getAttribute('val') === 'window' ? 'FFFFFF' : '000000'));
+  else if (n === 'prstClr') rgb = hexARgb(COLORES_PRESET[el.getAttribute('val')] || '000000');
+  else if (n === 'scrgbClr') rgb = ['r', 'g', 'b'].map(k => Math.round(Math.min(1, numX(el.getAttribute(k)) / 100000) * 255));
+  else if (n === 'hslClr') rgb = hslARgb([numX(el.getAttribute('hue')) / 21600000, numX(el.getAttribute('sat')) / 100000, numX(el.getAttribute('lum')) / 100000]);
+  else if (n === 'schemeClr'){
+    let v = el.getAttribute('val');
+    if (v === 'phClr') return cx.phClr ? { ...cx.phClr, ...modificarColor(cx.phClr.rgb, el, cx.phClr.a) } : null;
+    v = (cx.clrMap && cx.clrMap[v]) || { bg1:'lt1', tx1:'dk1', bg2:'lt2', tx2:'dk2' }[v] || v;
+    rgb = hexARgb((cx.tema.colores || {})[v] || '000000');
+  } else return null;
+  return modificarColor(rgb, el, 1);
+}
+function modificarColor(rgb, el, a0){
+  let [r, g, b] = rgb, a = a0;
+  for (const m of el.children){
+    const v = numX(m.getAttribute('val')) / 100000;
+    switch (m.localName){
+      case 'lumMod': case 'lumOff': {
+        const hsl = rgbAHsl([r, g, b]); if (m.localName === 'lumMod') hsl[2] *= v; else hsl[2] += v; hsl[2] = Math.max(0, Math.min(1, hsl[2])); [r, g, b] = hslARgb(hsl); break; }
+      case 'satMod': { const hsl = rgbAHsl([r, g, b]); hsl[1] = Math.max(0, Math.min(1, hsl[1] * v)); [r, g, b] = hslARgb(hsl); break; }
+      case 'tint': case 'shade': {     // PowerPoint aclara/oscurece en luz lineal
+        const lin = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+        const srgb = c => 255 * (c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055);
+        const f = m.localName === 'tint' ? c => srgb(lin(c) * v + (1 - v)) : c => srgb(lin(c) * v);
+        r = f(r); g = f(g); b = f(b); break; }
+      case 'alpha': a = v; break;
+      case 'alphaMod': a *= v; break;
+    }
+  }
+  return { rgb:[Math.round(r), Math.round(g), Math.round(b)], a };
+}
+const cssColor = c => c ? `rgba(${c.rgb[0]},${c.rgb[1]},${c.rgb[2]},${c.a == null ? 1 : c.a})` : 'transparent';
+const primerColorX = (el, cx) => { if (!el) return null; for (const c of el.children){ const r = leerColorX(c, cx); if (r) return r; } return null; };
+
+/* ---------- archivo ---------- */
+async function abrirPPTX(file){
+  const JSZipL = await cargarJSZip();
+  const zip = await JSZipL.loadAsync(file);
+  const cacheX = {}, cacheR = {}, cacheImg = {};
+  const xml = async p => { if (p in cacheX) return cacheX[p]; const f = zip.file(p); cacheX[p] = f ? _xmlP.parseFromString(await f.async('text'), 'application/xml') : null; return cacheX[p]; };
+  const resolver = (base, t) => { if (/^\//.test(t)) return t.slice(1); const partes = base.split('/'); partes.pop(); for (const s of t.split('/')){ if (s === '..') partes.pop(); else if (s !== '.') partes.push(s); } return partes.join('/'); };
+  const rels = async p => {
+    if (cacheR[p]) return cacheR[p];
+    const i = p.lastIndexOf('/'), rp = p.slice(0, i) + '/_rels/' + p.slice(i + 1) + '.rels', d = await xml(rp), out = {};
+    if (d) for (const r of d.getElementsByTagNameNS('*', 'Relationship')) out[r.getAttribute('Id')] = { tipo:(r.getAttribute('Type') || '').split('/').pop(), ruta:r.getAttribute('TargetMode') === 'External' ? null : resolver(p, r.getAttribute('Target')) };
+    return (cacheR[p] = out);
+  };
+  const imagen = async ruta => {
+    if (!ruta) return null;
+    if (ruta in cacheImg) return cacheImg[ruta];
+    const f = zip.file(ruta); if (!f || /\.(emf|wmf|tiff?)$/i.test(ruta)){ cacheImg[ruta] = null; return null; }
+    try { const b = await f.async('blob'), tipo = /\.svg$/i.test(ruta) ? 'image/svg+xml' : ''; cacheImg[ruta] = await createImageBitmap(tipo ? new Blob([b], { type:tipo }) : b); }
+    catch (e) {
+      try { const b = await f.async('blob'), url = URL.createObjectURL(/\.svg$/i.test(ruta) ? new Blob([b], { type:'image/svg+xml' }) : b), im = new Image(); im.src = url; await im.decode(); cacheImg[ruta] = im; }
+      catch (e2) { cacheImg[ruta] = null; }
+    }
+    return cacheImg[ruta];
+  };
+  const pres = await xml('ppt/presentation.xml'); if (!pres) throw new Error('No parece un archivo de PowerPoint (.pptx)');
+  const sz = descX(pres.documentElement, 'sldSz'), ancho = numX(sz && sz.getAttribute('cx'), 12192000), alto = numX(sz && sz.getAttribute('cy'), 6858000);
+  const presRels = await rels('ppt/presentation.xml');
+  const ids = hijosX(descX(pres.documentElement, 'sldIdLst'), 'sldId').map(s => s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id') || s.getAttribute('r:id'));
+  const rutas = ids.map(id => presRels[id] && presRels[id].ruta).filter(Boolean);
+  const estiloDef = descX(pres.documentElement, 'defaultTextStyle');
+  return { zip, xml, rels, imagen, ancho, alto, rutas, estiloDef };
+}
+async function temaDe(P, rutaMaster){
+  const r = await P.rels(rutaMaster), t = Object.values(r).find(x => x.tipo === 'theme'), d = t && await P.xml(t.ruta);
+  const colores = {}, fuentes = { mayor:'Calibri Light', menor:'Calibri' };
+  if (d){
+    const cs = descX(d.documentElement, 'clrScheme');
+    if (cs) for (const c of cs.children){ const v = c.firstElementChild; if (v) colores[c.localName] = v.localName === 'sysClr' ? (v.getAttribute('lastClr') || '000000') : (v.getAttribute('val') || '000000'); }
+    const fsch = descX(d.documentElement, 'fontScheme');
+    const lat = n => { const e = rutaX(hijoX(fsch, n), 'latin'); return e && e.getAttribute('typeface'); };
+    if (fsch){ fuentes.mayor = lat('majorFont') || fuentes.mayor; fuentes.menor = lat('minorFont') || fuentes.menor; }
+  }
+  return { colores, fuentes };
+}
+
+/* ---------- geometría ---------- */
+function adjX(geo, nombre, def){ const av = hijoX(geo, 'avLst'); if (av) for (const g of hijosX(av, 'gd')) if (g.getAttribute('name') === nombre){ const m = /val\s+(-?\d+)/.exec(g.getAttribute('fmla') || ''); if (m) return +m[1]; } return def; }
+function estrellaP(p, w, h, n, ri){ for (let i = 0; i < n * 2; i++){ const a = -Math.PI / 2 + Math.PI * i / n, r = i % 2 ? ri : 0.5; const x = w / 2 + Math.cos(a) * w * r, y = h / 2 + Math.sin(a) * h * r; i ? p.lineTo(x, y) : p.moveTo(x, y); } p.closePath(); }
+function poliP(p, pts){ pts.forEach(([x, y], i) => i ? p.lineTo(x, y) : p.moveTo(x, y)); p.closePath(); }
+function caminoForma(prst, w, h, geo){
+  const p = new Path2D(), ss = Math.min(w, h);
+  const A = (n, d) => adjX(geo, n, d) / 100000;
+  switch (prst){
+    case 'ellipse': case 'flowChartConnector': p.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 2); break;
+    case 'roundRect': case 'flowChartAlternateProcess': { const r = Math.min(ss * A('adj', 16667), w / 2, h / 2); p.roundRect ? p.roundRect(0, 0, w, h, r) : p.rect(0, 0, w, h); break; }
+    case 'flowChartTerminator': { const r = Math.min(w / 2, h / 2); p.roundRect ? p.roundRect(0, 0, w, h, r) : p.rect(0, 0, w, h); break; }
+    case 'triangle': { const a = A('adj', 50000); poliP(p, [[w * a, 0], [w, h], [0, h]]); break; }
+    case 'rtTriangle': poliP(p, [[0, 0], [w, h], [0, h]]); break;
+    case 'diamond': case 'flowChartDecision': poliP(p, [[w / 2, 0], [w, h / 2], [w / 2, h], [0, h / 2]]); break;
+    case 'parallelogram': case 'flowChartInputOutput': { const a = prst === 'parallelogram' ? ss * A('adj', 25000) : w / 5; poliP(p, [[a, 0], [w, 0], [w - a, h], [0, h]]); break; }
+    case 'trapezoid': { const a = ss * A('adj', 25000); poliP(p, [[a, 0], [w - a, 0], [w, h], [0, h]]); break; }
+    case 'homePlate': { const a = ss * A('adj', 50000); poliP(p, [[0, 0], [w - a, 0], [w, h / 2], [w - a, h], [0, h]]); break; }
+    case 'chevron': { const a = ss * A('adj', 50000); poliP(p, [[0, 0], [w - a, 0], [w, h / 2], [w - a, h], [0, h], [a, h / 2]]); break; }
+    case 'hexagon': { const a = ss * A('adj', 25000); poliP(p, [[a, 0], [w - a, 0], [w, h / 2], [w - a, h], [a, h], [0, h / 2]]); break; }
+    case 'octagon': { const a = ss * A('adj', 29289); poliP(p, [[a, 0], [w - a, 0], [w, a], [w, h - a], [w - a, h], [a, h], [0, h - a], [0, a]]); break; }
+    case 'pentagon': poliP(p, [[w / 2, 0], [w, h * 0.38], [w * 0.81, h], [w * 0.19, h], [0, h * 0.38]]); break;
+    case 'plus': { const a = ss * A('adj', 25000), x1 = a, x2 = w - a, y1 = a, y2 = h - a; poliP(p, [[x1, 0], [x2, 0], [x2, y1], [w, y1], [w, y2], [x2, y2], [x2, h], [x1, h], [x1, y2], [0, y2], [0, y1], [x1, y1]]); break; }
+    case 'rightArrow': case 'leftArrow': {
+      const a1 = A('adj1', 50000), a2 = ss * A('adj2', 50000), y1 = h / 2 - h * a1 / 2, y2 = h / 2 + h * a1 / 2;
+      let pts = [[0, y1], [w - a2, y1], [w - a2, 0], [w, h / 2], [w - a2, h], [w - a2, y2], [0, y2]];
+      if (prst === 'leftArrow') pts = pts.map(([x, y]) => [w - x, y]);
+      poliP(p, pts); break; }
+    case 'upArrow': case 'downArrow': {
+      const a1 = A('adj1', 50000), a2 = ss * A('adj2', 50000), x1 = w / 2 - w * a1 / 2, x2 = w / 2 + w * a1 / 2;
+      let pts = [[x1, h], [x1, a2], [0, a2], [w / 2, 0], [w, a2], [x2, a2], [x2, h]];
+      if (prst === 'downArrow') pts = pts.map(([x, y]) => [x, h - y]);
+      poliP(p, pts); break; }
+    case 'leftRightArrow': { const a1 = A('adj1', 50000), a2 = ss * A('adj2', 50000), y1 = h / 2 - h * a1 / 2, y2 = h / 2 + h * a1 / 2;
+      poliP(p, [[0, h / 2], [a2, 0], [a2, y1], [w - a2, y1], [w - a2, 0], [w, h / 2], [w - a2, h], [w - a2, y2], [a2, y2], [a2, h]]); break; }
+    case 'star4': estrellaP(p, w, h, 4, A('adj', 12500) * 1.0 + 0.06); break;
+    case 'star5': estrellaP(p, w, h, 5, 0.19); break;
+    case 'star6': estrellaP(p, w, h, 6, 0.29); break;
+    case 'star7': estrellaP(p, w, h, 7, 0.3); break;
+    case 'star8': estrellaP(p, w, h, 8, 0.38); break;
+    case 'star10': estrellaP(p, w, h, 10, 0.4); break;
+    case 'star12': estrellaP(p, w, h, 12, 0.4); break;
+    case 'star16': case 'star24': case 'star32': estrellaP(p, w, h, parseInt(prst.slice(4)), 0.43); break;
+    case 'irregularSeal1': case 'irregularSeal2': estrellaP(p, w, h, 12, 0.36); break;
+    case 'donut': { const a = ss * A('adj', 25000); p.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 2); p.ellipse(w / 2, h / 2, Math.max(1, w / 2 - a), Math.max(1, h / 2 - a), 0, Math.PI * 2, 0, true); break; }
+    case 'heart': p.moveTo(w / 2, h * 0.25); p.bezierCurveTo(w * 0.5, 0, 0, 0, 0, h * 0.3); p.bezierCurveTo(0, h * 0.6, w * 0.3, h * 0.75, w / 2, h); p.bezierCurveTo(w * 0.7, h * 0.75, w, h * 0.6, w, h * 0.3); p.bezierCurveTo(w, 0, w * 0.5, 0, w / 2, h * 0.25); p.closePath(); break;
+    case 'cloud': case 'cloudCallout': [[0.3, 0.6, 0.25, 0.3], [0.5, 0.4, 0.28, 0.33], [0.72, 0.55, 0.26, 0.3], [0.5, 0.68, 0.3, 0.28], [0.22, 0.45, 0.18, 0.2]].forEach(([cx, cy, rx, ry]) => { p.moveTo(w * (cx + rx), h * cy); p.ellipse(w * cx, h * cy, w * rx, h * ry, 0, 0, Math.PI * 2); }); break;
+    case 'wedgeRectCallout': case 'wedgeRoundRectCallout': case 'wedgeEllipseCallout': {
+      const ax = w * (0.5 + A('adj1', -20833)), ay = h * (0.5 + A('adj2', 62500));
+      if (prst === 'wedgeEllipseCallout') p.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+      else if (prst === 'wedgeRoundRectCallout' && p.roundRect) p.roundRect(0, 0, w, h, ss * 0.16667); else p.rect(0, 0, w, h);
+      p.moveTo(w * 0.35, h * 0.9); p.lineTo(ax, ay); p.lineTo(w * 0.6, h * 0.9); p.closePath(); break; }
+    case 'flowChartDocument': p.moveTo(0, 0); p.lineTo(w, 0); p.lineTo(w, h * 0.83); p.bezierCurveTo(w * 0.72, h * 0.7, w * 0.5, h * 1.08, 0, h * 0.94); p.closePath(); break;
+    case 'can': { const r = Math.min(h * A('adj', 25000), h / 2) / 2; p.moveTo(0, r); p.ellipse(w / 2, r, w / 2, r, 0, Math.PI, 0); p.lineTo(w, h - r); p.ellipse(w / 2, h - r, w / 2, r, 0, 0, Math.PI); p.closePath(); break; }
+    case 'snip1Rect': { const a = ss * A('adj', 16667); poliP(p, [[0, 0], [w - a, 0], [w, a], [w, h], [0, h]]); break; }
+    case 'snip2SameRect': { const a = ss * A('adj1', 16667); poliP(p, [[a, 0], [w - a, 0], [w, a], [w, h], [0, h], [0, a]]); break; }
+    case 'round1Rect': case 'round2SameRect': { const r = ss * A('adj', 16667); p.roundRect ? p.roundRect(0, 0, w, h, [r, prst === 'round2SameRect' ? r : 0, 0, 0]) : p.rect(0, 0, w, h); break; }
+    case 'teardrop': p.moveTo(w / 2, 0); p.lineTo(w, 0); p.lineTo(w, h / 2); p.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 1.5); p.closePath(); break;
+    case 'blockArc': case 'arc': case 'chord': case 'pie': p.ellipse(w / 2, h / 2, w / 2, h / 2, 0, Math.PI, 0); p.closePath(); break;
+    default: p.rect(0, 0, w, h);
+  }
+  return p;
+}
+// forma libre (custGeom)
+function caminoLibre(geo, w, h){
+  const p = new Path2D(), lista = rutaX(geo, 'pathLst'); if (!lista) return { p, rellenar:true, linea:true };
+  let rellenar = false, linea = false;
+  for (const pa of hijosX(lista, 'path')){
+    const pw = numX(pa.getAttribute('w'), w) || w, ph = numX(pa.getAttribute('h'), h) || h, sx = w / pw, sy = h / ph;
+    if (pa.getAttribute('fill') !== 'none') rellenar = true;
+    if (pa.getAttribute('stroke') !== '0' && pa.getAttribute('stroke') !== 'false') linea = true;
+    let cx = 0, cy = 0;
+    const pt = e => [numX(e.getAttribute('x')) * sx, numX(e.getAttribute('y')) * sy];
+    for (const c of pa.children){
+      const pts = hijosX(c, 'pt').map(pt);
+      switch (c.localName){
+        case 'moveTo': [cx, cy] = pts[0]; p.moveTo(cx, cy); break;
+        case 'lnTo': [cx, cy] = pts[0]; p.lineTo(cx, cy); break;
+        case 'cubicBezTo': p.bezierCurveTo(...pts[0], ...pts[1], ...pts[2]); [cx, cy] = pts[2]; break;
+        case 'quadBezTo': p.quadraticCurveTo(...pts[0], ...pts[1]); [cx, cy] = pts[1]; break;
+        case 'arcTo': {
+          const wr = numX(c.getAttribute('wR')) * sx, hr = numX(c.getAttribute('hR')) * sy, st = numX(c.getAttribute('stAng')) / 60000 * Math.PI / 180, sw = numX(c.getAttribute('swAng')) / 60000 * Math.PI / 180;
+          const ox = cx - wr * Math.cos(st), oy = cy - hr * Math.sin(st);
+          p.ellipse(ox, oy, wr, hr, 0, st, st + sw, sw < 0);
+          cx = ox + wr * Math.cos(st + sw); cy = oy + hr * Math.sin(st + sw); break; }
+        case 'close': p.closePath(); break;
+      }
+    }
+  }
+  return { p, rellenar, linea };
+}
+
+/* ---------- estilos de texto ---------- */
+function nivelPPr(lst, nivel){ return lst ? hijoX(lst, 'lvl' + (nivel + 1) + 'pPr') : null; }
+function aplicarRPr(r, el, cx){
+  if (!el) return;
+  const a = k => el.getAttribute(k);
+  if (a('sz')) r.sz = +a('sz') / 100;
+  if (a('b') != null) r.b = a('b') === '1' || a('b') === 'true';
+  if (a('i') != null) r.i = a('i') === '1' || a('i') === 'true';
+  if (a('u') != null) r.u = a('u') !== 'none';
+  if (a('strike') != null) r.tachado = a('strike') !== 'noStrike';
+  if (a('cap') != null) r.cap = a('cap');
+  if (a('baseline') != null) r.base = +a('baseline') / 100000;
+  const f = hijoX(el, 'solidFill'); if (f){ const c = primerColorX(f, cx); if (c) r.color = c; }
+  const g = hijoX(el, 'gradFill'); if (g && !f){ const gs = descX(g, 'gs'); const c = gs && primerColorX(gs, cx); if (c) r.color = c; }
+  const lat = hijoX(el, 'latin'); if (lat && lat.getAttribute('typeface')) r.fuente = lat.getAttribute('typeface');
+}
+function aplicarPPr(p, el, cx){
+  if (!el) return;
+  const a = k => el.getAttribute(k);
+  if (a('algn')) p.algn = a('algn');
+  if (a('marL') != null) p.marL = +a('marL');
+  if (a('indent') != null) p.indent = +a('indent');
+  const esp = n => { const e = hijoX(el, n); if (!e) return undefined; const pct = hijoX(e, 'spcPct'), pts = hijoX(e, 'spcPts'); return pct ? { pct:+pct.getAttribute('val') / 100000 } : pts ? { pts:+pts.getAttribute('val') / 100 } : undefined; };
+  const ls = esp('lnSpc'); if (ls) p.lnSpc = ls;
+  const sb = esp('spcBef'); if (sb) p.spcBef = sb;
+  const sa = esp('spcAft'); if (sa) p.spcAft = sa;
+  if (hijoX(el, 'buNone')) p.bu = null;
+  const bc = hijoX(el, 'buChar'); if (bc) p.bu = { car:bc.getAttribute('char') || '•' };
+  const ba = hijoX(el, 'buAutoNum'); if (ba) p.bu = { auto:ba.getAttribute('type') || 'arabicPeriod', desde:numX(ba.getAttribute('startAt'), 1) };
+  const bf = hijoX(el, 'buFont'); if (bf) p.buFuente = bf.getAttribute('typeface');
+  const bcl = hijoX(el, 'buClr'); if (bcl){ const c = primerColorX(bcl, cx); if (c) p.buColor = c; }
+  const bsz = hijoX(el, 'buSzPct'); if (bsz) p.buTam = +bsz.getAttribute('val') / 100000;
+  const d = hijoX(el, 'defRPr'); if (d){ p.run = p.run || {}; aplicarRPr(p.run, d, cx); }
+}
+
+/* ---------- una diapositiva ---------- */
+async function dibujarDiapositivaPPTX(P, ruta, numero){
+  const sl = await P.xml(ruta), slR = await P.rels(ruta);
+  const relL = Object.values(slR).find(r => r.tipo === 'slideLayout'), rutaL = relL && relL.ruta;
+  const lay = rutaL && await P.xml(rutaL), layR = rutaL ? await P.rels(rutaL) : {};
+  const relM = Object.values(layR).find(r => r.tipo === 'slideMaster'), rutaM = relM && relM.ruta;
+  const mas = rutaM && await P.xml(rutaM);
+  const tema = rutaM ? await temaDe(P, rutaM) : { colores:{}, fuentes:{ mayor:'Calibri', menor:'Calibri' } };
+  const cm = mas && descX(mas.documentElement, 'clrMap'), clrMap = {};
+  if (cm) for (const at of cm.attributes) clrMap[at.name] = at.value;
+  const ov = descX(sl.documentElement, 'overrideClrMapping'); if (ov) for (const at of ov.attributes) clrMap[at.name] = at.value;
+  const cx = { tema, clrMap, phClr:null };
+  const k = ANCHO_DIAPO / P.ancho, W = ANCHO_DIAPO, H = Math.round(P.alto * k);
+  const lienzo = document.createElement('canvas'); lienzo.width = W; lienzo.height = H;
+  const c = lienzo.getContext('2d');
+  c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
+  const partes = [{ doc:sl, ruta }, { doc:lay, ruta:rutaL }, { doc:mas, ruta:rutaM }].filter(x => x.doc);
+
+  /* fondo */
+  for (const pt of partes){
+    const bg = rutaX(pt.doc.documentElement, 'cSld', 'bg'); if (!bg) continue;
+    const bgPr = hijoX(bg, 'bgPr'), bgRef = hijoX(bg, 'bgRef');
+    if (bgPr) await rellenar(c, bgPr, new Path2D(`M0 0H${W}V${H}H0Z`), 0, 0, W, H, pt.ruta);
+    else if (bgRef){ const col = primerColorX(bgRef, cx); if (col){ c.fillStyle = cssColor(col); c.fillRect(0, 0, W, H); } }
+    break;
+  }
+
+  /* textos: estilos heredados */
+  const txStyles = mas && descX(mas.documentElement, 'txStyles');
+  const estiloDe = tipo => !txStyles ? null : hijoX(txStyles, ['title', 'ctrTitle'].includes(tipo) ? 'titleStyle' : ['body', 'subTitle', 'obj', ''].includes(tipo) ? 'bodyStyle' : 'otherStyle');
+  const phDe = sp => { const nv = sp && (rutaX(sp, 'nvSpPr', 'nvPr') || rutaX(sp, 'nvPicPr', 'nvPr') || rutaX(sp, 'nvGraphicFramePr', 'nvPr')); return nv && hijoX(nv, 'ph'); };
+  const buscarPh = (doc, ph, porTipo) => {
+    if (!doc) return null;
+    const tipo = ph.getAttribute('type') || 'body', idx = ph.getAttribute('idx');
+    const todos = [...doc.getElementsByTagNameNS('*', 'sp')].map(s => [s, phDe(s)]).filter(x => x[1]);
+    const mismo = (a, b) => a === b || (['title', 'ctrTitle'].includes(a) && ['title', 'ctrTitle'].includes(b)) || (['body', 'subTitle', 'obj'].includes(a) && ['body', 'subTitle', 'obj'].includes(b) && porTipo);
+    let r = !porTipo && idx != null ? todos.find(([, p]) => p.getAttribute('idx') === idx) : null;
+    if (!r) r = todos.find(([, p]) => (p.getAttribute('type') || 'body') === tipo);
+    if (!r) r = todos.find(([, p]) => mismo(p.getAttribute('type') || 'body', tipo));
+    return r ? r[0] : null;
+  };
+
+  const ctxTexto = { numero };
+  /* recorrer formas */
+  async function arbol(spTree, rutaParte, esPlantilla){
+    for (const el of spTree.children){
+      try {
+        const n = el.localName;
+        if (n === 'sp' || n === 'cxnSp'){
+          const ph = phDe(el);
+          if (esPlantilla && ph) continue;                  // los marcadores del patrón/diseño no se dibujan
+          await forma(el, rutaParte, ph);
+        } else if (n === 'pic'){ if (esPlantilla && phDe(el)) continue; await imagenX(el, rutaParte); }
+        else if (n === 'grpSp') await grupo(el, rutaParte, esPlantilla);
+        else if (n === 'graphicFrame') await marcoGrafico(el, rutaParte);
+        else if (n === 'AlternateContent'){ const f = hijoX(el, 'Fallback') || hijoX(el, 'Choice'); if (f) await arbol(f, rutaParte, esPlantilla); }
+      } catch (e) { console.warn('diapositiva', numero, e); }
+    }
+  }
+  function xfrmDe(el){
+    const x = el && (hijoX(el, 'xfrm'));
+    if (!x) return null;
+    const off = hijoX(x, 'off'), ext = hijoX(x, 'ext');
+    if (!off || !ext) return null;
+    return { x:numX(off.getAttribute('x')), y:numX(off.getAttribute('y')), w:numX(ext.getAttribute('cx')), h:numX(ext.getAttribute('cy')), rot:numX(x.getAttribute('rot')) / 60000, flipH:x.getAttribute('flipH') === '1', flipV:x.getAttribute('flipV') === '1' };
+  }
+  async function grupo(g, rutaParte, esPlantilla){
+    const gp = hijoX(g, 'grpSpPr'), x = gp && hijoX(gp, 'xfrm');
+    c.save();
+    if (x){
+      const off = hijoX(x, 'off'), ext = hijoX(x, 'ext'), cho = hijoX(x, 'chOff'), che = hijoX(x, 'chExt');
+      const ox = numX(off && off.getAttribute('x')) * k, oy = numX(off && off.getAttribute('y')) * k, ew = numX(ext && ext.getAttribute('cx')) * k, eh = numX(ext && ext.getAttribute('cy')) * k;
+      const cw = numX(che && che.getAttribute('cx'), 1) * k || 1, ch = numX(che && che.getAttribute('cy'), 1) * k || 1;
+      const rot = numX(x.getAttribute('rot')) / 60000;
+      c.translate(ox + ew / 2, oy + eh / 2); if (rot) c.rotate(rot * Math.PI / 180);
+      c.scale(x.getAttribute('flipH') === '1' ? -1 : 1, x.getAttribute('flipV') === '1' ? -1 : 1);
+      c.translate(-ew / 2, -eh / 2);
+      c.scale(ew / cw || 1, eh / ch || 1);
+      c.translate(-numX(cho && cho.getAttribute('x')) * k, -numX(cho && cho.getAttribute('y')) * k);
+    }
+    await arbol(g, rutaParte, esPlantilla);
+    c.restore();
+  }
+  async function rellenar(ctx2, spPr, path, x, y, w, h, rutaParte, estiloFill){
+    const sf = hijoX(spPr, 'solidFill'), gf = hijoX(spPr, 'gradFill'), bf = hijoX(spPr, 'blipFill'), nf = hijoX(spPr, 'noFill'), pf = hijoX(spPr, 'pattFill');
+    if (nf) return;
+    if (sf){ const col = primerColorX(sf, cx); if (col){ ctx2.fillStyle = cssColor(col); ctx2.fill(path, 'evenodd'); } return; }
+    if (gf){
+      const paradas = hijosX(rutaX(gf, 'gsLst'), 'gs').map(gs => [numX(gs.getAttribute('pos')) / 100000, primerColorX(gs, cx)]).filter(p => p[1]).sort((a, b) => a[0] - b[0]);
+      if (paradas.length){
+        let gr;
+        const lin = hijoX(gf, 'lin');
+        if (lin || !hijoX(gf, 'path')){
+          const ang = (lin ? numX(lin.getAttribute('ang')) / 60000 : 90) * Math.PI / 180, cxm = x + w / 2, cym = y + h / 2, L = Math.abs(w * Math.cos(ang)) / 2 + Math.abs(h * Math.sin(ang)) / 2;
+          gr = ctx2.createLinearGradient(cxm - Math.cos(ang) * L, cym - Math.sin(ang) * L, cxm + Math.cos(ang) * L, cym + Math.sin(ang) * L);
+        } else gr = ctx2.createRadialGradient(x + w / 2, y + h / 2, 0, x + w / 2, y + h / 2, Math.hypot(w, h) / 2);
+        paradas.forEach(([pos, col]) => gr.addColorStop(Math.max(0, Math.min(1, pos)), cssColor(col)));
+        ctx2.fillStyle = gr; ctx2.fill(path, 'evenodd');
+      }
+      return;
+    }
+    if (pf){ const col = primerColorX(hijoX(pf, 'fgClr'), cx); if (col){ ctx2.fillStyle = cssColor(col); ctx2.fill(path, 'evenodd'); } return; }
+    if (bf){
+      const bl = hijoX(bf, 'blip'), id = bl && (bl.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'embed') || bl.getAttribute('r:embed'));
+      const r = id && (await P.rels(rutaParte))[id], im = r && await P.imagen(r.ruta);
+      if (im){ ctx2.save(); ctx2.clip(path); dibujarImagenRecortada(ctx2, im, hijoX(bf, 'srcRect'), x, y, w, h); ctx2.restore(); }
+      return;
+    }
+    if (estiloFill){ ctx2.fillStyle = cssColor(estiloFill); ctx2.fill(path, 'evenodd'); }
+  }
+  function dibujarImagenRecortada(ctx2, im, sr, x, y, w, h){
+    const iw = im.width, ih = im.height;
+    let l = 0, t = 0, r = 0, b = 0;
+    if (sr){ l = numX(sr.getAttribute('l')) / 100000; t = numX(sr.getAttribute('t')) / 100000; r = numX(sr.getAttribute('r')) / 100000; b = numX(sr.getAttribute('b')) / 100000; }
+    const sx = iw * l, sy = ih * t, sw = Math.max(1, iw * (1 - l - r)), sh = Math.max(1, ih * (1 - t - b));
+    ctx2.drawImage(im, sx, sy, sw, sh, x, y, w, h);
+  }
+  function lineaDe(spPr, estiloLn){
+    const ln = spPr && hijoX(spPr, 'ln');
+    if (ln && hijoX(ln, 'noFill')) return null;
+    let col = ln && primerColorX(hijoX(ln, 'solidFill'), cx);
+    if (!col && ln && hijoX(ln, 'gradFill')){ const gs = descX(hijoX(ln, 'gradFill'), 'gs'); col = gs && primerColorX(gs, cx); }
+    if (!col) col = estiloLn;
+    if (!col) return null;
+    const w = ln && ln.getAttribute('w') ? +ln.getAttribute('w') : 12700;
+    const dash = ln && hijoX(ln, 'prstDash'), dv = dash && dash.getAttribute('val');
+    return { col, w:Math.max(1, w * k), dash:dv && dv !== 'solid' ? (/dot/i.test(dv) ? [1, 2] : [4, 3]) : null,
+      cabeza:ln && hijoX(ln, 'headEnd') && hijoX(ln, 'headEnd').getAttribute('type'), cola:ln && hijoX(ln, 'tailEnd') && hijoX(ln, 'tailEnd').getAttribute('type') };
+  }
+  function punta(x0, y0, x1, y1, ln){
+    const a = Math.atan2(y1 - y0, x1 - x0), L = Math.max(8, ln.w * 3.5);
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - L * Math.cos(a - 0.45), y1 - L * Math.sin(a - 0.45)); c.lineTo(x1 - L * Math.cos(a + 0.45), y1 - L * Math.sin(a + 0.45)); c.closePath();
+    c.fillStyle = cssColor(ln.col); c.fill();
+  }
+  async function forma(sp, rutaParte, ph){
+    const spPr = hijoX(sp, 'spPr');
+    // marcador: posición y estilos heredados del diseño y del patrón
+    let spL = null, spM = null;
+    if (ph){ spL = buscarPh(lay, ph, false); spM = buscarPh(mas, ph, true); }
+    const pos = xfrmDe(spPr) || xfrmDe(spL && hijoX(spL, 'spPr')) || xfrmDe(spM && hijoX(spM, 'spPr'));
+    if (!pos) return;
+    const x = pos.x * k, y = pos.y * k, w = pos.w * k, h = pos.h * k;
+    const est = hijoX(sp, 'style');
+    const refCol = n => { const r = est && hijoX(est, n); return r && numX(r.getAttribute('idx'), 0) > 0 ? primerColorX(r, cx) : null; };
+    const estiloFill = refCol('fillRef'), estiloLn = refCol('lnRef');
+    const fontRef = est && hijoX(est, 'fontRef'), colorFuente = fontRef ? primerColorX(fontRef, cx) : null;
+    const geo = spPr && (hijoX(spPr, 'prstGeom') || hijoX(spPr, 'custGeom'));
+    const prst = geo && geo.localName === 'prstGeom' ? geo.getAttribute('prst') : null;
+    const esLinea = sp.localName === 'cxnSp' || ['line', 'straightConnector1', 'bentConnector2', 'bentConnector3', 'curvedConnector3'].includes(prst);
+    c.save();
+    c.translate(x + w / 2, y + h / 2);
+    if (pos.rot) c.rotate(pos.rot * Math.PI / 180);
+    c.save();
+    c.scale(pos.flipH ? -1 : 1, pos.flipV ? -1 : 1);
+    c.translate(-w / 2, -h / 2);
+    if (esLinea){
+      const ln = lineaDe(spPr, estiloLn);
+      if (ln){
+        c.strokeStyle = cssColor(ln.col); c.lineWidth = ln.w; c.setLineDash(ln.dash ? ln.dash.map(d => d * ln.w) : []);
+        c.beginPath(); c.moveTo(0, 0);
+        if (prst === 'bentConnector3' || prst === 'bentConnector2'){ c.lineTo(w / 2, 0); c.lineTo(w / 2, h); c.lineTo(w, h); } else c.lineTo(w, h);
+        c.stroke(); c.setLineDash([]);
+        if (ln.cola && ln.cola !== 'none') punta(prst === 'bentConnector3' ? w / 2 : 0, prst === 'bentConnector3' ? h : 0, w, h, ln);
+        if (ln.cabeza && ln.cabeza !== 'none') punta(prst === 'bentConnector3' ? w / 2 : w, prst === 'bentConnector3' ? 0 : h, 0, 0, ln);
+      }
+    } else if (spPr) {
+      let path, conRelleno = true, conLinea = true;
+      if (geo && geo.localName === 'custGeom'){ const r = caminoLibre(geo, w, h); path = r.p; conRelleno = r.rellenar; conLinea = r.linea; }
+      else path = caminoForma(prst || 'rect', w, h, geo);
+      // marcadores sin relleno propio: heredan del diseño/patrón
+      const sprF = (hijoX(spPr, 'solidFill') || hijoX(spPr, 'gradFill') || hijoX(spPr, 'blipFill') || hijoX(spPr, 'noFill') || hijoX(spPr, 'pattFill')) ? spPr
+        : [spL, spM].map(s => s && hijoX(s, 'spPr')).find(s => s && (hijoX(s, 'solidFill') || hijoX(s, 'gradFill') || hijoX(s, 'blipFill'))) || spPr;
+      if (conRelleno) await rellenar(c, sprF, path, 0, 0, w, h, sprF === spPr ? rutaParte : (sprF === (spL && hijoX(spL, 'spPr')) ? rutaL : rutaM), estiloFill);
+      if (conLinea){
+        const ln = lineaDe(hijoX(spPr, 'ln') ? spPr : ([spL, spM].map(s => s && hijoX(s, 'spPr')).find(s => s && hijoX(s, 'ln')) || spPr), estiloLn);
+        if (ln){ c.strokeStyle = cssColor(ln.col); c.lineWidth = ln.w; c.setLineDash(ln.dash ? ln.dash.map(d => d * ln.w) : []); c.stroke(path); c.setLineDash([]); }
+      }
+    }
+    c.restore();
+    // texto (no se voltea con la forma)
+    const tx = hijoX(sp, 'txBody');
+    if (tx && descX(tx, 't')){
+      const tipoPh = ph ? (ph.getAttribute('type') || 'body') : null;
+      const cadena = [];
+      if (P.estiloDef) cadena.push(P.estiloDef);
+      const st = ph ? estiloDe(tipoPh) : estiloDe('otro');
+      if (st) cadena.push(st);
+      [spM, spL].forEach(s => { const l = s && rutaX(s, 'txBody', 'lstStyle'); if (l) cadena.push(l); });
+      const bps = [spM, spL].map(s => s && rutaX(s, 'txBody', 'bodyPr')).filter(Boolean); bps.push(hijoX(tx, 'bodyPr'));
+      dibujarTextoX(c, tx, cadena, bps, -w / 2, -h / 2, w, h, colorFuente, ph ? tipoPh : null);
+    }
+    c.restore();
+  }
+  async function imagenX(pic, rutaParte){
+    const spPr = hijoX(pic, 'spPr'), pos = xfrmDe(spPr) || (phDe(pic) && xfrmDe(hijoX(buscarPh(lay, phDe(pic), false) || buscarPh(mas, phDe(pic), true), 'spPr')));
+    if (!pos) return;
+    const bf = hijoX(pic, 'blipFill'), bl = bf && hijoX(bf, 'blip');
+    const id = bl && (bl.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'embed') || bl.getAttribute('r:embed'));
+    const r = id && (await P.rels(rutaParte))[id], im = r && await P.imagen(r.ruta);
+    const x = pos.x * k, y = pos.y * k, w = pos.w * k, h = pos.h * k;
+    c.save(); c.translate(x + w / 2, y + h / 2); if (pos.rot) c.rotate(pos.rot * Math.PI / 180); c.scale(pos.flipH ? -1 : 1, pos.flipV ? -1 : 1); c.translate(-w / 2, -h / 2);
+    const geo = spPr && hijoX(spPr, 'prstGeom'), path = geo && geo.getAttribute('prst') !== 'rect' ? caminoForma(geo.getAttribute('prst'), w, h, geo) : null;
+    if (im){
+      if (path){ c.save(); c.clip(path); }
+      const alfa = bl && descX(bl, 'alphaModFix'); if (alfa) c.globalAlpha = numX(alfa.getAttribute('amt'), 100000) / 100000;
+      dibujarImagenRecortada(c, im, hijoX(bf, 'srcRect'), 0, 0, w, h);
+      c.globalAlpha = 1;
+      if (path) c.restore();
+    }
+    const ln = lineaDe(spPr, null); if (ln){ c.strokeStyle = cssColor(ln.col); c.lineWidth = ln.w; c.stroke(path || new Path2D(`M0 0H${w}V${h}H0Z`)); }
+    c.restore();
+  }
+  async function marcoGrafico(gf, rutaParte){
+    const tbl = descX(gf, 'tbl'); if (!tbl) return;   // gráficas y SmartArt: no se dibujan
+    const x0 = hijoX(gf, 'xfrm'), off = hijoX(x0, 'off');
+    const X = numX(off && off.getAttribute('x')) * k, Y = numX(off && off.getAttribute('y')) * k;
+    const cols = hijosX(rutaX(tbl, 'tblGrid'), 'gridCol').map(g => numX(g.getAttribute('w')) * k);
+    const filas = hijosX(tbl, 'tr'), tp = hijoX(tbl, 'tblPr');
+    const primera = tp && tp.getAttribute('firstRow') === '1', bandas = tp && tp.getAttribute('bandRow') === '1';
+    const acento = { rgb:hexARgb(tema.colores.accent1 || '4472C4'), a:1 };
+    const tinte = (f) => ({ rgb:acento.rgb.map(v => Math.round(v + (255 - v) * f)), a:1 });
+    // alto real de cada fila: el mayor entre el indicado y lo que ocupa el texto
+    let yy = Y;
+    filas.forEach((tr, fi) => {
+      const hFila = numX(tr.getAttribute('h')) * k;
+      let xx = X, hMax = hFila;
+      const celdas = hijosX(tr, 'tc');
+      celdas.forEach((tc, ci) => { const tb = hijoX(tc, 'txBody'); if (tb){ const hh = medirTextoX(c, tb, [P.estiloDef, estiloDe('otro')].filter(Boolean), [hijoX(tb, 'bodyPr')], cols[ci] || 50); hMax = Math.max(hMax, hh); } });
+      celdas.forEach((tc, ci) => {
+        const w = cols[ci] || 50, tcPr = hijoX(tc, 'tcPr');
+        if (tc.getAttribute('hMerge') === '1' || tc.getAttribute('vMerge') === '1'){ xx += w; return; }
+        const span = numX(tc.getAttribute('gridSpan'), 1); let wt = w; for (let s = 1; s < span; s++) wt += cols[ci + s] || 0;
+        let fondo = null;
+        if (tcPr && hijoX(tcPr, 'solidFill')) fondo = primerColorX(hijoX(tcPr, 'solidFill'), cx);
+        else if (!(tcPr && hijoX(tcPr, 'noFill'))) fondo = primera && fi === 0 ? acento : bandas ? tinte((fi - (primera ? 1 : 0)) % 2 === 0 ? 0.6 : 0.8) : null;
+        if (fondo){ c.fillStyle = cssColor(fondo); c.fillRect(xx, yy, wt, hMax); }
+        c.strokeStyle = '#ffffff'; c.lineWidth = Math.max(1, 12700 * k); c.strokeRect(xx, yy, wt, hMax);
+        const tb = hijoX(tc, 'txBody');
+        if (tb) dibujarTextoX(c, tb, [P.estiloDef, estiloDe('otro')].filter(Boolean), [hijoX(tb, 'bodyPr')], xx, yy, wt, hMax, primera && fi === 0 ? { rgb:[255, 255, 255], a:1 } : { rgb:[0, 0, 0], a:1 }, null, tcPr, primera && fi === 0);
+        xx += w;
+      });
+      yy += hMax;
+    });
+  }
+
+  /* --- párrafos → líneas --- */
+  function prepararParrafos(tx, cadena, colorBase, propia, negritaBase){
+    const out = [], cont = {};
+    for (const p of hijosX(tx, 'p')){
+      const pPr = hijoX(p, 'pPr'), nivel = numX(pPr && pPr.getAttribute('lvl'), 0);
+      const pr = { algn:'l', marL:0, indent:0, bu:null, run:{ sz:18, color:colorBase || { rgb:[0, 0, 0], a:1 } } };
+      if (negritaBase) pr.run.b = true;
+      cadena.forEach(l => aplicarPPr(pr, nivelPPr(l, nivel), cx));
+      if (colorBase) pr.run.color = colorBase;          // color de letra del estilo de la forma
+      if (propia) aplicarPPr(pr, nivelPPr(propia, nivel), cx);
+      aplicarPPr(pr, pPr, cx);
+      const piezas = [];
+      for (const r of p.children){
+        if (r.localName === 'r' || r.localName === 'fld'){
+          const rp = { ...pr.run }; aplicarRPr(rp, hijoX(r, 'rPr'), cx);
+          let t = (hijoX(r, 't') || {}).textContent || '';
+          if (r.localName === 'fld' && /slidenum/i.test(r.getAttribute('type') || '')) t = String(ctxTexto.numero);
+          if (rp.cap === 'all') t = t.toUpperCase();
+          piezas.push({ t, rp });
+        } else if (r.localName === 'br') piezas.push({ br:true, rp:{ ...pr.run } });
+      }
+      const fin = { ...pr.run }; aplicarRPr(fin, hijoX(p, 'endParaRPr'), cx);
+      // numeración automática
+      let vineta = null;
+      if (pr.bu && piezas.some(x => x.t && x.t.trim())){
+        if (pr.bu.car) vineta = pr.bu.car;
+        else if (pr.bu.auto){ const key = nivel; cont[key] = (cont[key] || pr.bu.desde - 1) + 1; vineta = numeroAuto(pr.bu.auto, cont[key]); }
+      } else if (!pr.bu) for (const kk in cont) if (+kk >= nivel) delete cont[kk];
+      out.push({ pr, piezas, fin, vineta });
+    }
+    return out;
+  }
+  function numeroAuto(tipo, n){
+    const rom = v => { const t = [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']]; let s = ''; for (const [a, r] of t) while (v >= a){ s += r; v -= a; } return s; };
+    let base = /alpha/i.test(tipo) ? String.fromCharCode(96 + ((n - 1) % 26) + 1) : /roman/i.test(tipo) ? rom(n) : String(n);
+    if (/UcPeriod|Uc/i.test(tipo) && !/Lc/.test(tipo)) base = base.toUpperCase();
+    return /ParenBoth/.test(tipo) ? `(${base})` : /ParenR/.test(tipo) ? base + ')' : base + '.';
+  }
+  const fuenteCSS = (rp, tam) => {
+    let f = rp.fuente || tema.fuentes.menor;
+    if (f === '+mj-lt' || f === '+mj-ea') f = tema.fuentes.mayor; else if (f === '+mn-lt' || f === '+mn-ea') f = tema.fuentes.menor;
+    return `${rp.i ? 'italic ' : ''}${rp.b ? 'bold ' : ''}${tam.toFixed(2)}px "${f}", Calibri, Carlito, "Segoe UI", Arial, sans-serif`;
+  };
+  // arma las líneas de un cuerpo de texto con el ancho dado; escala = reducción de autoajuste
+  function maquetar(ctx2, parrafos, anchoUtil, escala, redLn, sinAjuste){
+    const px = pt => pt * 12700 * k * escala;   // puntos → píxeles
+    const lineas = [];
+    let primero = true;
+    for (const par of parrafos){
+      const pr = par.pr, marL = (pr.marL || 0) * k, sangria = (pr.indent || 0) * k;
+      const tamBase = px(pr.run.sz || 18);
+      const antes = pr.spcBef ? (pr.spcBef.pts != null ? px(pr.spcBef.pts) : pr.spcBef.pct * tamBase) : 0;
+      const despues = pr.spcAft ? (pr.spcAft.pts != null ? px(pr.spcAft.pts) : pr.spcAft.pct * tamBase) : 0;
+      const factorLn = (pr.lnSpc && pr.lnSpc.pct != null ? pr.lnSpc.pct : 1) * (1 - redLn);
+      const lnFija = pr.lnSpc && pr.lnSpc.pts != null ? px(pr.lnSpc.pts) : null;
+      // palabras
+      const tokens = [];
+      for (const pz of par.piezas){
+        if (pz.br){ tokens.push({ br:true, rp:pz.rp }); continue; }
+        pz.t.split(/(\s+)/).forEach(t => { if (t) tokens.push({ t, rp:pz.rp }); });
+      }
+      // con viñeta: la viñeta va en marL+indent y el texto en marL (sangría francesa)
+      let linea = { items:[], ancho:0, alto:0, x0:par.vineta ? marL : marL + sangria, par, primera:true, base:0 };
+      const cerrar = () => {
+        if (!linea.items.length) linea.alto = px(par.fin.sz || pr.run.sz || 18);
+        const tamMax = linea.alto;
+        linea.h = lnFija || tamMax * 1.2 * factorLn;
+        linea.asc = tamMax * 0.92;
+        lineas.push(linea);
+      };
+      const maxW = () => anchoUtil - linea.x0;
+      for (const tk of tokens){
+        if (tk.br){ cerrar(); linea = { items:[], ancho:0, alto:0, x0:marL, par, primera:false }; continue; }
+        const tam = px(tk.rp.sz || 18) * (tk.rp.base ? 0.7 : 1);
+        ctx2.font = fuenteCSS(tk.rp, tam);
+        const wTk = ctx2.measureText(tk.t).width;
+        const esEspacio = /^\s+$/.test(tk.t);
+        if (!sinAjuste && !esEspacio && linea.items.length && linea.ancho + wTk > maxW() + 0.5){
+          // quitar el espacio final
+          while (linea.items.length && /^\s+$/.test(linea.items[linea.items.length - 1].t)){ linea.ancho -= linea.items.pop().w; }
+          cerrar(); linea = { items:[], ancho:0, alto:0, x0:marL, par, primera:false };
+        }
+        if (esEspacio && !linea.items.length && !linea.primera) continue;
+        // palabra más ancha que la caja: se parte por letras
+        if (!sinAjuste && !esEspacio && wTk > maxW() && maxW() > tam){
+          let trozo = '';
+          for (const ch of tk.t){ const w2 = ctx2.measureText(trozo + ch).width; if (linea.ancho + w2 > maxW() && trozo){ linea.items.push({ t:trozo, rp:tk.rp, w:ctx2.measureText(trozo).width, tam }); linea.alto = Math.max(linea.alto, tam); cerrar(); linea = { items:[], ancho:0, alto:0, x0:marL, par, primera:false }; trozo = ch; } else trozo += ch; }
+          if (trozo){ const w3 = ctx2.measureText(trozo).width; linea.items.push({ t:trozo, rp:tk.rp, w:w3, tam }); linea.ancho += w3; linea.alto = Math.max(linea.alto, tam); }
+          continue;
+        }
+        linea.items.push({ t:tk.t, rp:tk.rp, w:wTk, tam }); linea.ancho += wTk; linea.alto = Math.max(linea.alto, tam);
+      }
+      while (linea.items.length && /^\s+$/.test(linea.items[linea.items.length - 1].t)){ linea.ancho -= linea.items.pop().w; }
+      cerrar();
+      // espacio antes/después: en la primera y última línea del párrafo
+      const iPrim = lineas.findIndex(l => l.par === par), iUlt = lineas.length - 1;
+      if (iPrim >= 0){ lineas[iPrim].antes = primero ? 0 : antes; lineas[iUlt].despues = despues; }
+      if (iPrim >= 0) lineas[iPrim].vineta = par.vineta;
+      primero = false;
+    }
+    const altoTotal = lineas.reduce((s, l) => s + (l.antes || 0) + l.h + (l.despues || 0), 0);
+    return { lineas, altoTotal, px };
+  }
+  function insets(bps){
+    const v = { l:91440, t:45720, r:91440, b:45720, anchor:'t', wrap:true, auto:null, escala:1, red:0 };
+    for (const bp of bps){ if (!bp) continue;
+      ['l', 't', 'r', 'b'].forEach(s => { const a = bp.getAttribute(s + 'Ins'); if (a != null) v[s] = +a; });
+      if (bp.getAttribute('anchor')) v.anchor = bp.getAttribute('anchor');
+      if (bp.getAttribute('wrap')) v.wrap = bp.getAttribute('wrap') !== 'none';
+      const na = hijoX(bp, 'normAutofit'); if (na){ v.auto = 'norm'; v.escala = numX(na.getAttribute('fontScale'), 100000) / 100000; v.red = numX(na.getAttribute('lnSpcReduction'), 0) / 100000; }
+      if (hijoX(bp, 'noAutofit')) v.auto = null;
+      if (hijoX(bp, 'spAutoFit')) v.auto = 'forma';
+    }
+    return v;
+  }
+  function medirTextoX(ctx2, tx, cadena, bps, w){
+    const ins = insets(bps), pars = prepararParrafos(tx, cadena, null, hijoX(tx, 'lstStyle'));
+    const m = maquetar(ctx2, pars, w - (ins.l + ins.r) * k, ins.escala, ins.red, !ins.wrap);
+    return m.altoTotal + (ins.t + ins.b) * k;
+  }
+  function dibujarTextoX(ctx2, tx, cadena, bps, x, y, w, h, colorBase, tipoPh, tcPr, negrita){
+    const ins = insets(bps);
+    if (tcPr){ ['L', 'R', 'T', 'B'].forEach(s => { const a = tcPr.getAttribute('mar' + s); if (a != null) ins[s.toLowerCase()] = +a; }); if (tcPr.getAttribute('anchor')) ins.anchor = tcPr.getAttribute('anchor'); }
+    const pars = prepararParrafos(tx, cadena, colorBase, hijoX(tx, 'lstStyle'), negrita);
+    const util = w - (ins.l + ins.r) * k, altoUtil = h - (ins.t + ins.b) * k;
+    let esc = ins.escala, m = maquetar(ctx2, pars, util, esc, ins.red, !ins.wrap);
+    // autoajuste: si no cabe, se achica (como hace PowerPoint)
+    if (ins.auto === 'norm') while (m.altoTotal > altoUtil + 1 && esc > 0.35){ esc *= 0.92; m = maquetar(ctx2, pars, util, esc, ins.red, !ins.wrap); }
+    let yy = y + ins.t * k;
+    if (ins.anchor === 'ctr') yy = y + ins.t * k + (altoUtil - m.altoTotal) / 2;
+    else if (ins.anchor === 'b') yy = y + h - ins.b * k - m.altoTotal;
+    for (const ln of m.lineas){
+      yy += ln.antes || 0;
+      const base = yy + (ln.h - ln.alto * 1.2) / 2 + ln.asc + ln.alto * 0.08;
+      const algn = ln.par.pr.algn;
+      let xx = x + ins.l * k + ln.x0;
+      const libre = util - ln.x0 - ln.ancho;
+      if (algn === 'ctr') xx += libre / 2; else if (algn === 'r') xx += libre;
+      if (ln.vineta && ln.primera !== false){
+        const pr = ln.par.pr, rp0 = (ln.items[0] && ln.items[0].rp) || pr.run;
+        const tamV = (ln.items[0] ? ln.items[0].tam : m.px(pr.run.sz || 18)) * (pr.buTam || 1);
+        ctx2.font = fuenteCSS({ ...rp0, fuente:pr.buFuente && !/Wingdings|Symbol/i.test(pr.buFuente) ? pr.buFuente : rp0.fuente, b:false, i:false }, tamV);
+        ctx2.fillStyle = cssColor(pr.buColor || rp0.color);
+        let car = ln.vineta; if (/Wingdings/i.test(pr.buFuente || '') && car.length === 1) car = { '§':'■', 'Ø':'➢', 'ü':'✓', 'n':'■', 'q':'❑', 'v':'❖', 'l':'●' }[car] || '•';
+        const xv = x + ins.l * k + (pr.marL || 0) * k + (pr.indent || 0) * k;
+        ctx2.textBaseline = 'alphabetic'; ctx2.fillText(car, algn === 'l' || !algn ? xv : xx - tamV * 0.9, base);
+      }
+      for (const it of ln.items){
+        ctx2.font = fuenteCSS(it.rp, it.tam); ctx2.fillStyle = cssColor(it.rp.color || colorBase || { rgb:[0, 0, 0], a:1 });
+        ctx2.textBaseline = 'alphabetic';
+        const dy = it.rp.base ? -it.rp.base * it.tam * 1.4 : 0;
+        ctx2.fillText(it.t, xx, base + dy);
+        if (it.rp.u && !/^\s+$/.test(it.t)){ ctx2.fillRect(xx, base + it.tam * 0.12, it.w, Math.max(1, it.tam / 16)); }
+        if (it.rp.tachado){ ctx2.fillRect(xx, base - it.tam * 0.3, it.w, Math.max(1, it.tam / 16)); }
+        xx += it.w;
+      }
+      yy += ln.h + (ln.despues || 0);
+    }
+  }
+
+  // patrón → diseño → diapositiva
+  const mostrarPatron = (d) => !d || rutaX(d.documentElement, 'cSld') && d.documentElement.getAttribute('showMasterSp') !== '0';
+  if (mas && mostrarPatron(sl) && mostrarPatron(lay)) await arbol(rutaX(mas.documentElement, 'cSld', 'spTree'), rutaM, true);
+  if (lay && mostrarPatron(sl)) await arbol(rutaX(lay.documentElement, 'cSld', 'spTree'), rutaL, true);
+  await arbol(rutaX(sl.documentElement, 'cSld', 'spTree'), ruta, false);
+
+  // notas del orador
+  let notas = '';
+  const relN = Object.values(slR).find(r => r.tipo === 'notesSlide');
+  if (relN){
+    const nd = await P.xml(relN.ruta);
+    if (nd) for (const sp of nd.getElementsByTagNameNS('*', 'sp')){
+      const ph = phDe(sp); if (!ph || ph.getAttribute('type') !== 'body') continue;
+      notas = hijosX(hijoX(sp, 'txBody'), 'p').map(p => [...p.getElementsByTagNameNS('*', 't')].map(t => t.textContent).join('')).join('\n').trim();
+    }
+  }
+  return { lienzo, notas, oculta:sl.documentElement.getAttribute('show') === '0' };
+}
+
+/* ---------- entrada pública ---------- */
+// devuelve [{ blob, notas, oculta, numero }] ; alAvanzar(hechas, total)
+async function leerDiapositivas(file, alAvanzar = () => {}){
+  const nombre = (file.name || '').toLowerCase();
+  if (/\.pdf$/.test(nombre) || file.type === 'application/pdf') return leerPaginasPDF(file, alAvanzar);
+  if (/\.ppt$/.test(nombre)) throw new Error('Ese es el formato viejo de PowerPoint (.ppt). Ábrelo en PowerPoint y guárdalo como .pptx (o como PDF) y vuelve a subirlo.');
+  if (/\.key$/.test(nombre)) throw new Error('Los archivos de Keynote no se pueden abrir aquí. En Keynote: Archivo → Exportar a → PDF (o PowerPoint) y súbelo.');
+  if (!/\.(pptx|ppsx|potx)$/.test(nombre)) throw new Error('Sube un PowerPoint (.pptx) o un PDF.');
+  const P = await abrirPPTX(file), out = [];
+  if (!P.rutas.length) throw new Error('El PowerPoint no tiene diapositivas');
+  for (let i = 0; i < P.rutas.length; i++){
+    alAvanzar(i, P.rutas.length);
+    const r = await dibujarDiapositivaPPTX(P, P.rutas[i], i + 1);
+    const blob = await new Promise(ok => r.lienzo.toBlob(ok, 'image/png'));
+    out.push({ blob, notas:r.notas, oculta:r.oculta, numero:i + 1, w:r.lienzo.width, h:r.lienzo.height });
+    await new Promise(ok => setTimeout(ok, 0));
+  }
+  alAvanzar(P.rutas.length, P.rutas.length);
+  return out;
+}
+async function leerPaginasPDF(file, alAvanzar = () => {}){
+  if (!window.pdfjsLib) await scriptUna(URL_PDFJS);
+  pdfjsLib.GlobalWorkerOptions.workerSrc = URL_PDFJS_W;
+  const doc = await pdfjsLib.getDocument({ data:new Uint8Array(await file.arrayBuffer()) }).promise, out = [];
+  for (let i = 1; i <= doc.numPages; i++){
+    alAvanzar(i - 1, doc.numPages);
+    const pg = await doc.getPage(i), v0 = pg.getViewport({ scale:1 }), esc = ANCHO_DIAPO / Math.max(v0.width, v0.height) * (v0.width >= v0.height ? 1 : 1);
+    const v = pg.getViewport({ scale:esc }), cv = document.createElement('canvas'); cv.width = Math.round(v.width); cv.height = Math.round(v.height);
+    const cx2 = cv.getContext('2d'); cx2.fillStyle = '#fff'; cx2.fillRect(0, 0, cv.width, cv.height);
+    await pg.render({ canvasContext:cx2, viewport:v }).promise;
+    const blob = await new Promise(ok => cv.toBlob(ok, 'image/png'));
+    out.push({ blob, notas:'', oculta:false, numero:i, w:cv.width, h:cv.height });
+  }
+  alAvanzar(doc.numPages, doc.numPages);
+  return out;
+}
+/* =========================================================
+   QUITAR RUIDO DE FONDO (v96)
+   Todo en el navegador, sin internet:
+   1) Se buscan los momentos más silenciosos de la grabación (cuando no
+      hablas) y ahí se «aprende» cómo suena el ruido (ventilador, zumbido,
+      tráfico, aire acondicionado…).
+   2) Ese ruido se resta de todo el audio, frecuencia por frecuencia
+      (resta espectral), suavizando para que la voz no suene «robótica».
+   3) Se quitan también los retumbos graves (menos de 75 Hz).
+   El sonido limpio se guarda aparte: el original no se pierde y se puede
+   volver a él (o comparar) cuando quieras.
+   ========================================================= */
+const FUERZAS_RUIDO = {
+  suave:  { n:'Suave',  alfa:1.4, piso:0.14 },
+  normal: { n:'Normal', alfa:2.0, piso:0.07 },
+  fuerte: { n:'Fuerte', alfa:3.0, piso:0.035 }
+};
+// FFT compleja, en el lugar (tamaño potencia de 2)
+function fftRuido(re, im, inversa){
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++){
+    let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit;
+    if (i < j){ let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+  }
+  for (let len = 2; len <= n; len <<= 1){
+    const ang = 2 * Math.PI / len * (inversa ? 1 : -1), wr = Math.cos(ang), wi = Math.sin(ang), mitad = len >> 1;
+    for (let i = 0; i < n; i += len){
+      let cr = 1, ci = 0;
+      for (let j = 0; j < mitad; j++){
+        const a = i + j, b = a + mitad;
+        const xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
+        const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t;
+      }
+    }
+  }
+  if (inversa) for (let i = 0; i < n; i++){ re[i] /= n; im[i] /= n; }
+}
+// señal mono (Float32Array) → señal limpia
+async function restarRuido(x, sr, fuerza = 'normal', alAvanzar = () => {}){
+  const F = FUERZAS_RUIDO[fuerza] || FUERZAS_RUIDO.normal;
+  const N = sr > 32000 ? 2048 : 1024, hop = N / 4, bins = N / 2 + 1;
+  const ven = new Float32Array(N); for (let i = 0; i < N; i++) ven[i] = Math.sqrt(0.5 - 0.5 * Math.cos(2 * Math.PI * i / N));   // raíz de Hann (análisis y síntesis)
+  const tramos = Math.max(1, Math.ceil((x.length + N) / hop));
+  const leer = (t, re) => { const ini = t * hop - N; for (let i = 0; i < N; i++){ const k = ini + i; re[i] = k >= 0 && k < x.length ? x[k] * ven[i] : 0; } };
+  // 1) energía de cada tramo → los más silenciosos (10 %) son el «ruido»
+  const energia = new Float32Array(tramos);
+  for (let t = 0; t < tramos; t++){ const ini = t * hop - N; let e = 0; for (let i = 0; i < N; i += 4){ const k = ini + i; if (k >= 0 && k < x.length) e += x[k] * x[k]; } energia[t] = e; }
+  const orden = [...energia.keys()].filter(t => t * hop - N >= 0 && t * hop < x.length).sort((a, b) => energia[a] - energia[b]);
+  const cuantos = Math.max(8, Math.round(orden.length * 0.1)), elegidos = orden.slice(0, cuantos);
+  const ruido = new Float32Array(bins), re = new Float32Array(N), im = new Float32Array(N);
+  for (const t of elegidos){ leer(t, re); im.fill(0); fftRuido(re, im, false); for (let b = 0; b < bins; b++) ruido[b] += Math.hypot(re[b], im[b]); }
+  for (let b = 0; b < bins; b++) ruido[b] /= elegidos.length || 1;
+  // 2) restar el ruido tramo por tramo
+  const y = new Float32Array(x.length + 2 * N), gAnt = new Float32Array(bins).fill(1), g = new Float32Array(bins), gs = new Float32Array(bins);
+  const corteGrave = Math.ceil(75 / (sr / N));
+  for (let t = 0; t < tramos; t++){
+    leer(t, re); im.fill(0); fftRuido(re, im, false);
+    for (let b = 0; b < bins; b++){
+      const mag = Math.hypot(re[b], im[b]) + 1e-12;
+      let gg = 1 - F.alfa * ruido[b] / mag;
+      if (gg < F.piso) gg = F.piso;
+      if (b < corteGrave) gg = Math.min(gg, 0.02);
+      g[b] = gg;
+    }
+    // suavizado entre frecuencias vecinas y en el tiempo (evita el sonido «de burbujas»)
+    for (let b = 0; b < bins; b++){ const a = g[Math.max(0, b - 1)], c = g[Math.min(bins - 1, b + 1)]; gs[b] = (a + 2 * g[b] + c) / 4; }
+    for (let b = 0; b < bins; b++){ const v = gs[b] < gAnt[b] ? 0.55 * gAnt[b] + 0.45 * gs[b] : gs[b]; gAnt[b] = v; gs[b] = v; }
+    for (let b = 0; b < bins; b++){ re[b] *= gs[b]; im[b] *= gs[b]; if (b > 0 && b < N / 2){ re[N - b] = re[b]; im[N - b] = -im[b]; } }
+    fftRuido(re, im, true);
+    const ini = t * hop;   // y está desplazada N muestras
+    for (let i = 0; i < N; i++) y[ini + i] += re[i] * ven[i] * 0.5;   // raíz de Hann² con 75 % de traslape suma 2
+    if (t % 1500 === 0){ alAvanzar(t / tramos); await new Promise(ok => setTimeout(ok, 0)); }
+  }
+  alAvanzar(1);
+  return y.subarray(N, N + x.length);   // y va adelantada N muestras
+}
+function wavMono(y, sr){
+  const n = y.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const s = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  s(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); s(8, 'WAVE'); s(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); s(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++){ const c = Math.max(-1, Math.min(1, y[i])); v.setInt16(44 + i * 2, c < 0 ? c * 0x8000 : c * 0x7fff, true); }
+  return new Blob([buf], { type:'audio/wav' });
+}
+// archivo (video o audio) → { blob wav limpio, dur }
+async function limpiarRuidoArchivo(blob, fuerza, alAvanzar){
+  let datos;
+  try { datos = await audioEV().decodeAudioData(await blob.arrayBuffer()); }
+  catch (e) { throw new Error('Este clip no tiene sonido (o el navegador no pudo leerlo)'); }
+  const n = datos.length, mono = new Float32Array(n);
+  for (let c = 0; c < datos.numberOfChannels; c++){ const ch = datos.getChannelData(c); for (let i = 0; i < n; i++) mono[i] += ch[i] / datos.numberOfChannels; }
+  let pico = 0; for (let i = 0; i < n; i += 8) pico = Math.max(pico, Math.abs(mono[i]));
+  if (pico < 1e-4) throw new Error('Este clip está en silencio: no hay nada que limpiar');
+  const y = await restarRuido(mono, datos.sampleRate, fuerza, alAvanzar);
+  return { blob:wavMono(y, datos.sampleRate), dur:n / datos.sampleRate };
+}
+const VOCES_LIMPIAS = new Set(JSON.parse(leerLS('disenador_voces_limpias') || '[]'));
+const recordarVoz = id => { VOCES_LIMPIAS.add(id); guardarLS('disenador_voces_limpias', JSON.stringify([...VOCES_LIMPIAS].slice(-300))); };
+const fuenteSonidoClip = c => (c.cam && c.cam.conAudio) ? { id:c.cam.blob, deCam:true } : (c.tipo === 'video' ? { id:c.blob, deCam:false } : null);
+async function quitarRuidoClipEV(c, fuerza = 'normal', callado){
+  const f = fuenteSonidoClip(c); if (!f) return !callado && toast('Este clip no tiene sonido');
+  const aviso = callado ? null : $('evRuidoAviso');
+  try {
+    if (!callado) cargando(true);
+    const d = await leerMedioEV(f.id); if (!d) throw new Error('No encontré el archivo del clip');
+    const r = await limpiarRuidoArchivo(d.blob, fuerza, p => { if (aviso) aviso.textContent = 'Quitando ruido… ' + Math.round(p * 100) + ' %'; });
+    const id = nid();
+    await guardarMedioEV(id, { blob:r.blob, nombre:(c.nombre || 'Clip') + ' (voz limpia)', tipo:'audio', dur:r.dur });
+    recordarVoz(id);
+    await cargarMedioEV(id);
+    c.vozLimpia = { blob:id, deCam:f.deCam, fuerza, activa:true };
+    guardarProyectoEV(); verEnEV(EV.t);
+    if (EV.sel && EV.sel.tipo === 'clip' && EV.sel.id === c.id) pintarInspectorEV();
+    if (!callado) toast('🎧 Listo: ruido de fondo quitado. Dale ▶ para escucharlo.');
+    return true;
+  } catch (e) { if (!callado) toast(e.message); return false; }
+  finally { if (!callado) cargando(false); }
+}
+
+/* --- reproducir y exportar con la voz limpia (la original se silencia) --- */
+{ const antes = sincronizarEV;
+  sincronizarEV = function(r, reproduciendo){
+    antes.apply(this, arguments);
+    const c = r && r.c, vz = c && c.vozLimpia && c.vozLimpia.activa !== false ? c.vozLimpia : null;
+    Object.keys(EV.medios).forEach(id => { if (VOCES_LIMPIAS.has(id) && (!vz || vz.blob !== id)){ const m = EV.medios[id]; if (m.el && m.el.pause) m.el.pause(); } });
+    if (!vz) return;
+    const mv = EV.medios[vz.blob];
+    if (!mv || !mv.el){ cargarMedioEV(vz.blob).catch(() => {}); return; }
+    const fuente = EV.medios[vz.deCam ? c.cam.blob : c.blob];
+    if (fuente && fuente.el && fuente.el._gain) fuente.el._gain.gain.value = 0;
+    const el = mv.el, quiero = Math.max(0, c.ini + r.local * (c.vel || 1) - (vz.deCam ? (c.cam.desfase || 0) : 0));
+    el.playbackRate = c.vel || 1;
+    if (el._gain) el._gain.gain.value = c.mute ? 0 : (c.vol ?? 1);
+    if (reproduciendo){
+      if (Math.abs(el.currentTime - quiero) > 0.35 || el.paused){ try { el.currentTime = quiero; } catch (e) {} }
+      if (el.paused) el.play().catch(() => {});
+    } else { el.pause(); try { if (Math.abs(el.currentTime - quiero) > 0.03) el.currentTime = quiero; } catch (e) {} }
+  };
+}
+// las voces limpias no salen en «Mis archivos»
+{ const antes = pintarBibliotecaEV;
+  pintarBibliotecaEV = async function(){
+    await antes.apply(this, arguments);
+    const b = $('evBiblio'); if (!b) return;
+    b.querySelectorAll('.evMedio').forEach(x => { if (VOCES_LIMPIAS.has(x.dataset.id)) x.remove(); });
+    if (!b.querySelector('.evMedio')) b.innerHTML = '<p class="hint">Aquí aparecen tus grabaciones y archivos.</p>';
+  };
+}
+/* --- panel Editar: botón para quitar el ruido --- */
+{ const antes = pintarInspectorEV;
+  pintarInspectorEV = function(){
+    antes.apply(this, arguments);
+    const s = EV.sel, box = $('evInspector'); if (!box || !s || s.tipo !== 'clip') return;
+    const c = EV.p.clips.find(x => x.id === s.id); if (!c || !fuenteSonidoClip(c)) return;
+    const vz = c.vozLimpia, opc = f => Object.entries(FUERZAS_RUIDO).map(([k, v]) => `<option value="${k}"${k === f ? ' selected' : ''}>${v.n}</option>`).join('');
+    const sec = document.createElement('div'); sec.className = 'evRuidoSec';
+    sec.innerHTML = `<h4>🎧 Ruido de fondo</h4>
+      <p class="hint" style="margin-top:0">Quita ventilador, zumbidos, tráfico o eco de cuarto. Tu voz se queda.</p>
+      ${vz ? `<label class="filaCheck"><input type="checkbox" id="evRuidoActivo"${vz.activa !== false ? ' checked' : ''}> ✓ Usar el sonido limpio</label><p class="hint" style="margin-top:0">Quítale la palomita para escuchar el original y comparar.</p>` : ''}
+      <label class="fila"><span>Fuerza</span><select id="evRuidoFuerza">${opc(vz ? vz.fuerza : 'normal')}</select></label>
+      <button class="bigbtn" id="evRuidoQuitar">🎧 ${vz ? 'Volver a limpiar con esta fuerza' : 'Quitar ruido de fondo'}</button>
+      <p class="hint" id="evRuidoAviso"></p>
+      ${EV.p.clips.filter(x => fuenteSonidoClip(x)).length > 1 ? '<button class="pb" id="evRuidoTodos">Quitar ruido en todos los clips</button>' : ''}`;
+    const ultima = box.querySelector('.filaPop:last-of-type');
+    ultima ? box.insertBefore(sec, ultima) : box.appendChild(sec);
+    $('evRuidoQuitar').onclick = () => quitarRuidoClipEV(c, $('evRuidoFuerza').value);
+    if ($('evRuidoActivo')) $('evRuidoActivo').onchange = e => { c.vozLimpia.activa = e.target.checked; guardarProyectoEV(); verEnEV(EV.t); };
+    if ($('evRuidoTodos')) $('evRuidoTodos').onclick = async () => {
+      const lista = EV.p.clips.filter(x => fuenteSonidoClip(x)), fz = $('evRuidoFuerza').value;
+      cargando(true); let ok = 0;
+      try { for (let i = 0; i < lista.length; i++){ const av = $('evRuidoAviso'); if (av) av.textContent = `Limpiando clip ${i + 1} de ${lista.length}…`; if (await quitarRuidoClipEV(lista[i], fz, true)) ok++; } }
+      finally { cargando(false); }
+      pintarInspectorEV(); toast(`🎧 Ruido quitado en ${ok} clip${ok === 1 ? '' : 's'}`);
+    };
+  };
+}
+/* --- casilla al grabar --- */
+(() => {
+  const mic = $('evMic'); if (!mic || $('evQuitarRuido')) return;
+  const l = document.createElement('label'); l.className = 'filaCheck';
+  l.innerHTML = `<input type="checkbox" id="evQuitarRuido"> 🎧 Quitar ruido de fondo al terminar <small class="hint">(ventilador, zumbidos, tráfico)</small>`;
+  mic.closest('label').after(l);
+  const cb = l.querySelector('input'); cb.checked = leerLS('disenador_quitarRuido') !== '0';
+  cb.onchange = () => guardarLS('disenador_quitarRuido', cb.checked ? '1' : '0');
+})();
+// lo llama la grabación cuando termina cada parte
+function despuesDeGrabarEV(c){
+  if (!c || !$('evQuitarRuido') || !$('evQuitarRuido').checked || !fuenteSonidoClip(c)) return;
+  toast('🎧 Quitando el ruido de fondo de tu grabación…');
+  quitarRuidoClipEV(c, 'normal', true).then(ok => { if (ok) toast('🎧 Ruido de fondo quitado. Si quieres comparar, búscalo en ✎ Editar.'); });
+}
+/* =========================================================
+   GRABAR POR DIAPOSITIVAS (v96)
+   Sube tu PowerPoint o PDF (o usa las páginas de tu diseño) y graba
+   diapositiva por diapositiva:
+   - ● Grabar esta diapositiva → hablas (con tu cámara en una burbuja o solo tu voz).
+   - ❚❚ Pausa / ● Seguir cuando quieras.
+   - ▶ Siguiente: termina esa parte y sigue grabando la siguiente sin parar
+     (o ■ Terminar parte para descansar y seguir después).
+   - ↺ Repetir: borra lo que llevas de esa diapositiva y la vuelves a empezar.
+   - Si vuelves a grabar una diapositiva, se reemplaza su parte (las demás no se tocan).
+   - Tus notas del orador salen a un lado como apuntador.
+   Cada diapositiva queda como un clip en la línea de tiempo, en orden.
+   Teclas: → o AvPág = siguiente · ← o RePág = anterior · Espacio = pausa ·
+   Enter = grabar · Esc = terminar parte / cerrar. Sirve con presentadores (clickers).
+   ========================================================= */
+const DS = { slides:[], i:0, stream:null, rec:null, partes:[], seg:0, pausado:false, grabando:false, reloj:0, quiereCam:true, nombre:'' };
+const estaAbiertoDS = () => { const d = $('evDiapos'); return !!d && !d.hidden; };
+(() => {
+  const est = $('estudioVideo'); if (!est || $('evDiapos')) return;
+  const d = document.createElement('div'); d.id = 'evDiapos'; d.hidden = true;
+  d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Grabar por diapositivas');
+  d.innerHTML = `
+    <header class="edCab">
+      <b class="edTitulo">📑 Grabar por diapositivas</b>
+      <span class="edFuente"><button class="pb" id="edSubir">⬆ Subir PowerPoint o PDF</button><button class="pb" id="edDiseno">🖼 Usar las páginas de mi diseño</button></span>
+      <button class="btnP" id="edListo">✓ Listo, ver mi video</button>
+    </header>
+    <div class="edCuerpo">
+      <div class="edEscenario" id="edEscenario">
+        <canvas id="edLienzo" width="1280" height="720"></canvas>
+        <video id="edCam" autoplay muted playsinline hidden></video>
+        <div id="edVacio"><span>📑</span><b>Sube tu presentación</b><small>PowerPoint (.pptx) o PDF. También puedes usar las páginas de tu diseño.</small><button class="btnP" id="edSubir2">⬆ Elegir archivo</button><small class="edLeyendo" id="edLeyendo"></small></div>
+        <div id="edEnVivo" hidden><span class="punto"></span><b id="edTiempo">0:00</b><span id="edEstado">Grabando</span></div>
+        <div id="edCuenta" hidden></div>
+      </div>
+      <aside class="edLado">
+        <div class="edNum" id="edNum"></div>
+        <div class="edNotasCaja"><h5>📝 Tus notas</h5><div id="edNotas" class="edNotas"></div></div>
+        <div class="edOpc">
+          <label class="filaCheck"><input type="checkbox" id="edConCam" checked> 📷 Mostrar mi cámara</label>
+          <label class="filaCheck"><input type="checkbox" id="edRuido"> 🎧 Quitar ruido de fondo</label>
+          <label class="filaCheck"><input type="checkbox" id="edCuentaChk" checked> Cuenta regresiva al empezar</label>
+          <div class="edNivel" title="Tu voz (micrófono)">🎤 <span class="pistaNivel"><i id="edNivelMic"></i></span></div>
+        </div>
+        <p class="hint edTeclas">Teclas: <b>→</b> siguiente · <b>←</b> anterior · <b>Espacio</b> pausa · <b>Enter</b> grabar · <b>Esc</b> terminar. Funciona con presentadores (clickers).</p>
+      </aside>
+    </div>
+    <div class="edControles" id="edControles">
+      <button class="pb edFlecha" id="edAnt" aria-label="Diapositiva anterior">◀</button>
+      <span class="edBotones" id="edBotones"></span>
+      <button class="pb edFlecha" id="edSig" aria-label="Diapositiva siguiente">▶</button>
+    </div>
+    <div class="edTira" id="edTira" role="list" aria-label="Diapositivas"></div>
+    <input type="file" id="edArchivo" accept=".pptx,.ppsx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>`;
+  est.appendChild(d);
+  $('edSubir').onclick = $('edSubir2').onclick = () => $('edArchivo').click();
+  $('edArchivo').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) await cargarDiaposDeArchivo(f); };
+  $('edDiseno').onclick = () => cargarDiaposDeDiseno();
+  $('edListo').onclick = () => cerrarDiaposEV();
+  $('edAnt').onclick = () => irDiapo(DS.i - 1);
+  $('edSig').onclick = () => DS.grabando ? terminarParteDS(true) : irDiapo(DS.i + 1);
+  $('edConCam').onchange = async e => { DS.quiereCam = e.target.checked; if (!DS.grabando){ await soltarStreamDS(); await prepararStreamDS(); } };
+  $('edRuido').onchange = e => { const cb = $('evQuitarRuido'); if (cb){ cb.checked = e.target.checked; cb.dispatchEvent(new Event('change')); } };
+  // arrastrar el archivo a la ventana
+  d.addEventListener('dragover', e => { if ([...(e.dataTransfer.types || [])].includes('Files')){ e.preventDefault(); e.stopPropagation(); } });
+  d.addEventListener('drop', async e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); e.stopPropagation(); await cargarDiaposDeArchivo(e.dataTransfer.files[0]); });
+  // teclado (antes que el del estudio)
+  window.addEventListener('keydown', e => {
+    if (!estaAbiertoDS()) return;
+    const tag = (document.activeElement || {}).tagName;
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) && document.activeElement.type !== 'checkbox') return;
+    const k = e.key; let ok = true;
+    if (k === 'ArrowRight' || k === 'PageDown') DS.grabando ? terminarParteDS(true) : irDiapo(DS.i + 1);
+    else if (k === 'ArrowLeft' || k === 'PageUp'){ if (!DS.grabando) irDiapo(DS.i - 1); }
+    else if (k === ' '){ DS.grabando ? pausarDS() : grabarParteDS(); }
+    else if ((k === 'p' || k === 'P') && DS.grabando) pausarDS();
+    else if (k === 'Enter' || k === 'r' || k === 'R'){ if (!DS.grabando) grabarParteDS(); }
+    else if (k === 'Escape'){ DS.grabando ? terminarParteDS(false) : cerrarDiaposEV(); }
+    else ok = false;
+    if (ok){ e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+  window.addEventListener('resize', () => { if (estaAbiertoDS()) pintarDiapoDS(); });
+  // entradas: tarjeta en «Grabar», botón en «Subir» y en «Mi diseño»
+  const modos = est.querySelector('.evModos');
+  if (modos){
+    const b = document.createElement('button'); b.className = 'evModo'; b.dataset.m = 'diapositivas'; b.id = 'evModoDiapos';
+    b.innerHTML = '<span>📑📷</span><b>Mis diapositivas + cámara</b><small>Sube tu PowerPoint o PDF y graba diapositiva por diapositiva</small>';
+    b.onclick = () => abrirDiaposEV();
+    modos.prepend(b);
+  }
+  const subir = $('evSubirBtn');
+  if (subir){ const b = document.createElement('button'); b.className = 'bigbtn'; b.id = 'evSubirPpt'; b.innerHTML = '📑 Subir PowerPoint o PDF para grabar mi voz'; b.onclick = () => { abrirDiaposEV(); $('edArchivo').click(); }; subir.after(b); }
+  const pag = $('evTodasPag');
+  if (pag){ const b = document.createElement('button'); b.className = 'bigbtn'; b.id = 'evDisenoVoz'; b.innerHTML = '🎙 Grabar mi voz página por página'; b.onclick = async () => { await abrirDiaposEV(); cargarDiaposDeDiseno(); }; pag.parentElement.insertBefore(b, pag); }
+  // un PowerPoint o PDF subido por «Subir» o arrastrado al estudio abre esta ventana
+  const antesAgregar = agregarArchivoEV;
+  agregarArchivoEV = async function(file){
+    if (/\.(pptx|ppsx|ppt|pdf|key)$/i.test(file.name || '') || file.type === 'application/pdf'){ await abrirDiaposEV(); return cargarDiaposDeArchivo(file); }
+    return antesAgregar.apply(this, arguments);
+  };
+  const inp = $('evArchivo'); if (inp && !/pptx/.test(inp.accept || '')) inp.accept = (inp.accept ? inp.accept + ',' : '') + '.pptx,.ppsx,.pdf,application/pdf';
+})();
+
+async function abrirDiaposEV(){
+  if (!$('estudioVideo').classList.contains('abierto')) await abrirEstudioVideo();
+  if (GR) return toast('Primero termina la grabación que tienes abierta');
+  $('evDiapos').hidden = false;
+  $('edRuido').checked = !!($('evQuitarRuido') && $('evQuitarRuido').checked);
+  // retomar las diapositivas de este proyecto
+  if (!DS.slides.length && EV.p.diapos && EV.p.diapos.items && EV.p.diapos.items.length){
+    try {
+      for (const it of EV.p.diapos.items) await cargarMedioEV(it.img);
+      DS.slides = EV.p.diapos.items.map(it => ({ ...it })); DS.nombre = EV.p.diapos.nombre || ''; DS.i = 0;
+    } catch (e) { DS.slides = []; }
+  }
+  pintarTodoDS();
+  await prepararStreamDS();
+}
+async function cerrarDiaposEV(){
+  if (DS.grabando) await terminarParteDS(false);
+  await soltarStreamDS();
+  $('evDiapos').hidden = true;
+  const primero = DS.slides.map(s => s.clip).find(id => EV.p.clips.some(c => c.id === id));
+  if (primero){ EV.sel = { tipo:'clip', id:primero }; verEnEV(inicioClipEV(primero)); }
+  pintarTodoEV();
+}
+/* ---------- cargar diapositivas ---------- */
+async function guardarDiaposDS(lista, nombre){
+  DS.slides = []; DS.i = 0; DS.nombre = nombre;
+  for (const x of lista){
+    const id = nid();
+    await guardarMedioEV(id, { blob:x.blob, nombre:nombre + ' · diapositiva ' + x.numero, tipo:'imagen' });
+    await cargarMedioEV(id);
+    DS.slides.push({ img:id, notas:x.notas || '', numero:x.numero, oculta:!!x.oculta, clip:null });
+  }
+  EV.p.diapos = { nombre, items:DS.slides };
+  // si el video está vacío, se usa el formato de las diapositivas
+  if (!EV.p.clips.length && lista[0]){
+    const r = lista[0].w / lista[0].h;
+    EV.p.formato = r > 1.2 ? '16:9' : r < 0.7 ? '9:16' : r < 0.9 ? '4:5' : '1:1'; $('evFormato').value = EV.p.formato; ajustarLienzoEV();
+  }
+  guardarProyectoEV(); pintarTodoDS();
+}
+async function cargarDiaposDeArchivo(file){
+  if (DS.grabando) return toast('Termina la parte que estás grabando');
+  const ley = $('edLeyendo'); $('edVacio').hidden = false;
+  try {
+    ley.textContent = 'Abriendo ' + file.name + '…';
+    const lista = await leerDiapositivas(file, (h, t) => { ley.textContent = h < t ? `Leyendo diapositiva ${h + 1} de ${t}…` : 'Casi listo…'; });
+    const visibles = lista.filter(x => !x.oculta);
+    ley.textContent = '';
+    await guardarDiaposDS(visibles.length ? visibles : lista, file.name.replace(/\.[^.]+$/, '').slice(0, 50));
+    toast(`📑 ${DS.slides.length} diapositiva${DS.slides.length === 1 ? '' : 's'} lista${DS.slides.length === 1 ? '' : 's'}.` + (/\.pdf$/i.test(file.name) ? '' : ' Si alguna no se ve igual que en PowerPoint, guárdalo como PDF y súbelo así.'));
+  } catch (e) { ley.textContent = ''; toast('⚠ ' + e.message); pintarTodoDS(); }
+}
+async function cargarDiaposDeDiseno(){
+  if (DS.grabando) return toast('Termina la parte que estás grabando');
+  cargando(true);
+  try {
+    guardarPaginaActual();
+    const k = Math.min(2, 1920 / Math.max(W, H)), lista = [];
+    for (let i = 0; i < paginas.length; i++){
+      const el = document.createElement('canvas'), sc = new fabric.StaticCanvas(el, { width:Math.round(W * k), height:Math.round(H * k), enableRetinaScaling:false });
+      await new Promise(ok => sc.loadFromJSON(paginas[i] || PAGINA_VACIA(), ok)); sc.setZoom(k); sc.renderAll();
+      lista.push({ blob:await new Promise(ok => el.toBlob(ok, 'image/png')), numero:i + 1, notas:(paginas[i] && paginas[i].notas) || '', w:el.width, h:el.height });
+      sc.dispose();
+    }
+    await guardarDiaposDS(lista, ($('nombreDiseno').value || 'Mi diseño').slice(0, 50));
+    toast(`🖼 ${lista.length} página${lista.length === 1 ? '' : 's'} de tu diseño lista${lista.length === 1 ? '' : 's'} para grabar`);
+  } catch (e) { toast('No se pudieron usar las páginas: ' + e.message); } finally { cargando(false); }
+}
+/* ---------- cámara y micrófono ---------- */
+async function prepararStreamDS(){
+  if (DS.stream || !navigator.mediaDevices) return;
+  const quiereCam = $('edConCam').checked;
+  try {
+    DS.stream = await navigator.mediaDevices.getUserMedia({
+      video:quiereCam ? { width:{ ideal:1280 }, height:{ ideal:720 }, facingMode:'user' } : false,
+      audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true } });
+  } catch (e) {
+    if (quiereCam){ try { DS.stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true } }); $('edConCam').checked = false; toast('📷 No encontré tu cámara: se grabará solo tu voz.'); } catch (e2) {} }
+    if (!DS.stream) return toast(/NotAllowed|Permission/i.test(e.name + e.message) ? 'Necesito permiso para usar tu micrófono (y cámara) para grabar.' : 'No pude usar el micrófono: ' + e.message);
+  }
+  const v = $('edCam'); v.srcObject = DS.stream; v.hidden = !DS.stream.getVideoTracks().length;
+  // medidor de la voz
+  try {
+    const ctx = audioEV(), an = ctx.createAnalyser(); an.fftSize = 512; ctx.createMediaStreamSource(DS.stream).connect(an);
+    const buf = new Uint8Array(an.fftSize), barra = $('edNivelMic');
+    const medir = () => { if (!DS.stream) return; an.getByteTimeDomainData(buf); let m = 0; for (const x of buf) m = Math.max(m, Math.abs(x - 128)); barra.style.width = Math.min(100, m / 128 * 160) + '%'; DS.rafNivel = requestAnimationFrame(medir); };
+    medir();
+  } catch (e) {}
+}
+async function soltarStreamDS(){
+  cancelAnimationFrame(DS.rafNivel);
+  if (DS.stream) DS.stream.getTracks().forEach(t => t.stop());
+  DS.stream = null; const v = $('edCam'); if (v){ v.srcObject = null; v.hidden = true; }
+}
+/* ---------- grabar ---------- */
+function cuentaDS(){
+  return new Promise(ok => {
+    const c = $('edCuenta'); c.hidden = false; let n = 3; c.textContent = n;
+    const iv = setInterval(() => { n--; if (n <= 0){ clearInterval(iv); c.hidden = true; ok(); } else c.textContent = n; }, 1000);
+  });
+}
+async function grabarParteDS(sinCuenta){
+  if (DS.grabando || DS.preparando) return;
+  if (!DS.slides.length) return toast('Primero sube tu PowerPoint o PDF');
+  if (!window.MediaRecorder) return toast('Este navegador no puede grabar. Usa Chrome o Edge.');
+  DS.preparando = true;
+  try {
+    await prepararStreamDS(); if (!DS.stream) return;
+    if (!sinCuenta && $('edCuentaChk').checked) await cuentaDS();
+    const conVideo = DS.stream.getVideoTracks().length > 0;
+    const tipos = conVideo ? tiposGrabacion : ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg'];
+    const mime = tipos.find(x => MediaRecorder.isTypeSupported(x)) || '';
+    DS.rec = new MediaRecorder(DS.stream, mime ? { mimeType:mime, videoBitsPerSecond:2.5e6, audioBitsPerSecond:128000 } : {});
+    DS.partes = []; DS.rec.ondataavailable = e => e.data.size && DS.partes.push(e.data);
+    DS.rec.start(1000);
+    DS.conVideo = conVideo; DS.idxGrab = DS.i; DS.seg = 0; DS.pausado = false; DS.grabando = true;
+    let ult = performance.now();
+    clearInterval(DS.reloj);
+    DS.reloj = setInterval(() => { const ahora = performance.now(); if (!DS.pausado) DS.seg += (ahora - ult) / 1000; ult = ahora; $('edTiempo').textContent = fmtT(DS.seg).replace(/\.\d$/, ''); }, 200);
+    pintarTodoDS();
+  } finally { DS.preparando = false; }
+}
+function pausarDS(){
+  if (!DS.grabando || !DS.rec) return;
+  DS.pausado = !DS.pausado;
+  try { DS.pausado ? DS.rec.pause() : DS.rec.resume(); } catch (e) {}
+  pintarBotonesDS();
+}
+async function pararRecDS(){
+  clearInterval(DS.reloj);
+  const r = DS.rec; DS.rec = null;
+  await new Promise(ok => { if (!r || r.state === 'inactive') return ok(); r.onstop = ok; try { r.stop(); } catch (e) { ok(); } });
+  return r;
+}
+// guarda la parte de la diapositiva que se está grabando; seguir = pasar a la siguiente y seguir grabando
+async function terminarParteDS(seguir){
+  if (!DS.grabando || DS.terminando) return;
+  DS.terminando = true;
+  try {
+    const r = await pararRecDS(), partes = DS.partes, dur = DS.seg, idx = DS.idxGrab, conVideo = DS.conVideo;
+    DS.grabando = false;
+    const hayMas = DS.i < DS.slides.length - 1;
+    if (seguir && hayMas){ DS.i++; pintarTodoDS(); grabarParteDS(true); }   // la siguiente empieza ya, sin esperar a guardar
+    else pintarTodoDS();
+    if (!partes.length || dur < 0.4) return toast('Esa parte quedó vacía');
+    await guardarParteDS(idx, new Blob(partes, { type:(r && r.mimeType || 'video/webm').split(';')[0] }), dur, conVideo);
+    if (seguir && !hayMas) toast('🎉 Esa era la última diapositiva. Toca «✓ Listo» para ver tu video.');
+  } catch (e) { toast('No se pudo guardar la parte: ' + e.message); }
+  finally { DS.terminando = false; }
+}
+async function repetirParteDS(){
+  if (!DS.grabando) return;
+  await pararRecDS(); DS.grabando = false; DS.partes = [];
+  toast('↺ Se borró. Vuelve a empezar esta diapositiva.');
+  grabarParteDS(true);
+}
+async function guardarParteDS(idx, blob, dur, conVideo){
+  const sl = DS.slides[idx]; if (!sl) return;
+  const idv = nid();
+  await guardarMedioEV(idv, { blob, nombre:`Voz · ${DS.nombre} · diapositiva ${sl.numero}`, tipo:conVideo ? 'video' : 'audio', dur });
+  await cargarMedioEV(idv);
+  const mImg = await cargarMedioEV(sl.img);
+  const prev = sl.clip && EV.p.clips.find(c => c.id === sl.clip);
+  const cam = { blob:idv, x:prev && prev.cam ? prev.cam.x : 0.86, y:prev && prev.cam ? prev.cam.y : 0.8, tam:prev && prev.cam ? prev.cam.tam : 0.26, forma:prev && prev.cam ? prev.cam.forma : 'circulo', visible:conVideo, conAudio:true };
+  let c;
+  if (prev){ c = prev; c.ini = 0; c.fin = dur; c.cam = cam; delete c.vozLimpia; }
+  else {
+    c = agregarClipEV(sl.img, mImg, { fin:dur, ajuste:'encajar', cam, nombre:'Diapositiva ' + sl.numero });
+    // en orden: después de la diapositiva grabada anterior (o antes de la siguiente)
+    EV.p.clips.splice(EV.p.clips.indexOf(c), 1);
+    const conClip = DS.slides.map((s, j) => [j, s.clip && EV.p.clips.findIndex(x => x.id === s.clip)]).filter(([, p]) => p != null && p >= 0);
+    const antes = conClip.filter(([j]) => j < idx).pop(), despues = conClip.find(([j]) => j > idx);
+    if (antes) EV.p.clips.splice(antes[1] + 1, 0, c); else if (despues) EV.p.clips.splice(despues[1], 0, c); else EV.p.clips.push(c);
+  }
+  sl.clip = c.id; sl.dur = dur;
+  EV.p.diapos = { nombre:DS.nombre, items:DS.slides };
+  guardarProyectoEV(); pintarTodoEV(); pintarTiraDS();
+  if (typeof despuesDeGrabarEV === 'function') despuesDeGrabarEV(c);
+  toast(`✓ Diapositiva ${sl.numero} guardada (${fmtT(dur).replace(/\.\d$/, '')})`);
+}
+/* ---------- pintar ---------- */
+function irDiapo(i){ if (DS.grabando || !DS.slides.length) return; DS.i = Math.max(0, Math.min(DS.slides.length - 1, i)); pintarTodoDS(); }
+function pintarTodoDS(){ pintarDiapoDS(); pintarBotonesDS(); pintarTiraDS(); }
+function pintarDiapoDS(){
+  const cv = $('edLienzo'), esc = $('edEscenario'); if (!cv || !esc) return;
+  const hay = DS.slides.length > 0; $('edVacio').hidden = hay && !$('edLeyendo').textContent;
+  const sl = DS.slides[DS.i], m = sl && EV.medios[sl.img];
+  const r = esc.getBoundingClientRect(), mw = Math.max(200, r.width), mh = Math.max(120, r.height);
+  const iw = m && m.w || 16, ih = m && m.h || 9, k = Math.min(mw / iw, mh / ih);
+  cv.style.width = Math.round(iw * k) + 'px'; cv.style.height = Math.round(ih * k) + 'px';
+  cv.width = Math.round(iw * k * (window.devicePixelRatio || 1)); cv.height = Math.round(ih * k * (window.devicePixelRatio || 1));
+  const x = cv.getContext('2d'); x.fillStyle = '#111'; x.fillRect(0, 0, cv.width, cv.height);
+  if (m && m.el) x.drawImage(m.el, 0, 0, cv.width, cv.height);
+  // la burbuja de la cámara, donde quedará en el video
+  const v = $('edCam'), prev = sl && sl.clip && EV.p.clips.find(c => c.id === sl.clip), cam = prev && prev.cam;
+  const lado = Math.min(iw * k, ih * k) * (cam ? cam.tam : 0.26);
+  v.style.width = v.style.height = lado + 'px';
+  v.style.left = (r.width - iw * k) / 2 + iw * k * (cam ? cam.x : 0.86) - lado / 2 + 'px';
+  v.style.top = (r.height - ih * k) / 2 + ih * k * (cam ? cam.y : 0.8) - lado / 2 + 'px';
+  v.style.borderRadius = cam && cam.forma === 'cuadro' ? '12%' : '50%';
+  $('edNum').innerHTML = hay ? `Diapositiva <b>${DS.i + 1}</b> de ${DS.slides.length}` : '';
+  const notas = sl && sl.notas ? sl.notas : '';
+  $('edNotas').textContent = notas || (hay ? 'Esta diapositiva no tiene notas. (En PowerPoint se escriben abajo de cada diapositiva.)' : '');
+  $('edNotas').classList.toggle('vacias', !notas);
+}
+function pintarBotonesDS(){
+  const b = $('edBotones'); if (!b) return;
+  const sl = DS.slides[DS.i], grabada = sl && sl.clip && EV.p.clips.some(c => c.id === sl.clip);
+  $('evDiapos').classList.toggle('grabando', DS.grabando);
+  $('edEnVivo').hidden = !DS.grabando;
+  $('edEstado').textContent = DS.pausado ? 'En pausa' : 'Grabando';
+  $('edEnVivo').classList.toggle('pausa', DS.pausado);
+  $('edAnt').disabled = DS.grabando || DS.i === 0;
+  $('edSig').disabled = !DS.slides.length || (!DS.grabando && DS.i >= DS.slides.length - 1);
+  ['edSubir', 'edDiseno', 'edConCam'].forEach(id => $(id).disabled = DS.grabando);
+  const ultima = DS.i >= DS.slides.length - 1;
+  b.innerHTML = !DS.slides.length ? '' : !DS.grabando
+    ? `<button class="edGrabar" id="edGrabarBtn"><span class="punto"></span> ${grabada ? 'Volver a grabar esta diapositiva' : 'Grabar esta diapositiva'}</button>`
+    : `<button class="pb" id="edPausaBtn">${DS.pausado ? '● Seguir' : '❚❚ Pausa'}</button>
+       <button class="pb" id="edRepetirBtn" title="Borra lo que llevas de esta diapositiva y vuelve a empezarla">↺ Repetir</button>
+       <button class="pb" id="edTerminarBtn" title="Guarda esta parte y deja de grabar">■ Terminar parte</button>
+       <button class="btnP" id="edSeguirBtn" title="Guarda esta parte y sigue grabando la siguiente">${ultima ? '✓ Terminar' : 'Siguiente diapositiva ▶'}</button>`;
+  if ($('edGrabarBtn')) $('edGrabarBtn').onclick = () => grabarParteDS();
+  if ($('edPausaBtn')) $('edPausaBtn').onclick = pausarDS;
+  if ($('edRepetirBtn')) $('edRepetirBtn').onclick = repetirParteDS;
+  if ($('edTerminarBtn')) $('edTerminarBtn').onclick = () => terminarParteDS(false);
+  if ($('edSeguirBtn')) $('edSeguirBtn').onclick = () => terminarParteDS(true);
+}
+function pintarTiraDS(){
+  const t = $('edTira'); if (!t) return;
+  t.innerHTML = DS.slides.map((s, j) => {
+    const m = EV.medios[s.img] || {}, c = s.clip && EV.p.clips.find(x => x.id === s.clip);
+    const dur = c ? fmtT(largoClip(c)).replace(/\.\d$/, '') : '';
+    return `<button class="edMini${j === DS.i ? ' actual' : ''}${c ? ' lista' : ''}" data-j="${j}" role="listitem" aria-label="Diapositiva ${j + 1}${c ? ', grabada' : ''}"><img src="${m.url || ''}" alt=""><span class="edMiniNum">${j + 1}</span>${c ? `<span class="edMiniOk">✓ ${dur}</span>` : ''}</button>`;
+  }).join('');
+  t.querySelectorAll('.edMini').forEach(b => b.onclick = () => irDiapo(+b.dataset.j));
+  const a = t.querySelector('.actual'); if (a) a.scrollIntoView({ block:'nearest', inline:'nearest' });
+}
 /* =========================================================
    PLANTILLAS «NEÓN Y TECNOLOGÍA» (posts para redes)
    Fondos azul-morado, textos con brillo y degradado, pantallas en líneas (wireframes),

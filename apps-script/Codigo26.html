@@ -2,609 +2,600 @@
 /*@parte Codigo26*/ (window.__partes = window.__partes || {})['Codigo26'] = true;
 
 /* =========================================================
-   DESCARGAR EN UN PASO: «¿Para qué lo quieres?»
-   En lugar de hablar de PNG, JPG, PDF o escalas, se pregunta para qué es y se elige todo solo.
-   «Más opciones» abre la ventana completa de siempre (para quien ya sabe lo que quiere).
+   CARTEL DE LOGROS CON FOTOS (rendición de cuentas de la escuela)
+   Encabezado con logos, franja con escena escolar, título con píldora y seis recuadros
+   de colores con pestaña, fotos (marcos donde se suelta la foto) y texto. Todo se puede editar.
    ========================================================= */
-function escalaPara(ladoMax){ return Math.max(0.25, Math.min(3, ladoMax / Math.max(W, H))); }
-async function blobDePagina(it, fmt, escala, transp){ return (await fetch(await renderPagina(it.p, fmt, escala, transp))).blob(); }
-function paginasElegidasDF(){
-  const todas = document.querySelector('#mDescargaFacil [name="dfPag"]:checked');
-  $('ePaginas').value = todas && todas.value === 'todas' ? 'todas' : 'actual';
-  return paginasAExportar();
+// achica la letra hasta que el texto quepa en sus renglones (sin que se parta una palabra a otro renglón)
+function CABE(t){
+  const n = t.text.split('\n').length;
+  while (t.textLines.length > n && t.fontSize > 12){ t.set('fontSize', t.fontSize - 2); t.initDimensions(); }
+  return t;
 }
-const OPCIONES_DESCARGA = [
-  { id:'compartir', ico:'📱', t:'Para compartir', d:'WhatsApp, redes sociales o correo', async f(){
-      const lista = paginasElegidasDF(), esc = escalaPara(1600), archivos = [];
-      for (const it of lista){ const b = await blobDePagina(it, 'jpeg', esc, false); archivos.push(new File([b], nombreArchivo() + (lista.length > 1 ? '-' + (it.i + 1) : '') + '.jpg', { type:'image/jpeg' })); }
-      if (navigator.canShare && navigator.canShare({ files:archivos })){
-        try { await navigator.share({ files:archivos, title:nombreArchivo() }); return 'Listo para compartir'; }
-        catch (e) { if (e && e.name === 'AbortError') return ''; }
-      }
-      for (const f of archivos){ bajarBlob(f, f.name); await new Promise(r => setTimeout(r, 400)); }
-      return 'Imagen descargada: ya la puedes mandar por WhatsApp o subir a tus redes';
-    } },
-  { id:'imprimir', ico:'🖨', t:'Para imprimir', d:'PDF con buena calidad, listo para la impresora', async f(){
-      const lista = paginasElegidasDF(), pdf = await crearPDF(lista, escalaPara(3300));
-      bajarBlob(pdf.output('blob'), nombreArchivo() + '.pdf'); return 'PDF descargado: ábrelo y elige «Imprimir»';
-    } },
-  { id:'entregar', ico:'🎓', t:'Para entregar una tarea', d:'Un PDF ligero para subir a la plataforma', async f(){
-      const lista = paginasElegidasDF(), pdf = await crearPDF(lista, escalaPara(2000));
-      bajarBlob(pdf.output('blob'), nombreArchivo() + '.pdf'); return 'PDF descargado: ya lo puedes subir o mandar a tu maestro';
-    } },
-  { id:'calidad', ico:'🖼', t:'Imagen en alta calidad', d:'PNG nítido, para editar o usar en otro lado', async f(){
-      const lista = paginasElegidasDF(), esc = escalaPara(3000);
-      for (const it of lista){ bajarBlob(await blobDePagina(it, 'png', esc, false), nombreArchivo() + (lista.length > 1 ? '-' + (it.i + 1) : '') + '.png'); await new Promise(r => setTimeout(r, 400)); }
-      return 'Imagen descargada';
-    } },
-  { id:'presentar', ico:'📊', t:'Para presentar', d:'PowerPoint que se puede editar', soloVarias:true, async f(){
-      const lista = paginasElegidasDF(), pptx = await crearPPTX(lista, 1, true);
-      bajarBlob(await pptx.write({ outputType:'blob' }), nombreArchivo() + '.pptx'); return 'PowerPoint descargado';
-    } },
-  { id:'video', ico:'🎬', t:'Video', d:'MP4 con las animaciones, para reels o estados', async f(){
-      paginasElegidasDF(); $('eFormato').value = 'video';
-      const v = await obtenerVideo(); bajarBlob(v.blob, nombreArchivo() + '.' + v.ext); return avisoVideo(v);
-    } },
-  { id:'imprenta', ico:'🏭', t:'Para la imprenta', d:'Lona o sublimación a medida real (PDF, TIFF, PSD…)', soloMedida:true, async f(){
-      cerrarModal('mDescargaFacil'); abrirModal.directo('mExportar'); $('eFormato').value = 'imprenta'; $('eFormato').dispatchEvent(new Event('change')); return '';
-    } }
-];
-(function(){
-  const m = document.createElement('div'); m.className = 'modal'; m.id = 'mDescargaFacil';
-  m.innerHTML = `<div class="caja" role="dialog" aria-modal="true" aria-labelledby="dfTitulo">
-    <h3 id="dfTitulo">⬇ ¿Para qué lo quieres?</h3>
-    <div class="dfPaginas" id="dfPaginas" role="radiogroup" aria-label="Qué páginas">
-      <label><input type="radio" name="dfPag" value="actual"><span>Solo esta página</span></label>
-      <label><input type="radio" name="dfPag" value="todas" checked><span>Todas las páginas (<b id="dfNum"></b>)</span></label>
-    </div>
-    <div class="dfOpciones" id="dfOpciones"></div>
-    <div class="acciones"><button class="btnS" id="dfMas">⚙ Más opciones</button><button class="btnS" id="dfCerrar">Cerrar</button></div>
-  </div>`;
-  document.body.appendChild(m);
-  m.addEventListener('click', e => { if (e.target === m) cerrarModal('mDescargaFacil'); });
-  $('dfCerrar').onclick = () => cerrarModal('mDescargaFacil');
-  $('dfMas').onclick = () => { cerrarModal('mDescargaFacil'); abrirModal.directo('mExportar'); };
-})();
-function abrirDescargaFacil(){
-  canvas.discardActiveObject(); canvas.requestRenderAll();
-  const varias = paginas.length > 1;
-  $('dfPaginas').hidden = !varias; $('dfNum').textContent = paginas.length;
-  const cont = $('dfOpciones'); cont.innerHTML = '';
-  OPCIONES_DESCARGA.filter(o => (!o.soloVarias || varias) && (!o.soloMedida || (typeof medidaReal !== 'undefined' && medidaReal))).forEach(o => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'dfOpcion';
-    b.innerHTML = `<span class="dfIco" aria-hidden="true">${o.ico}</span><span><b>${esc(o.t)}</b><small>${esc(o.d)}</small></span>`;
-    b.onclick = async () => {
-      if (b.disabled) return;
-      cont.querySelectorAll('button').forEach(x => x.disabled = true); b.classList.add('trabajando');
-      const det = b.querySelector('small'), antes = det.textContent; det.textContent = 'Preparando…';
-      try { const msj = await o.f(); if (msj){ toast('✓ ' + msj); cerrarModal('mDescargaFacil'); if (typeof hechoPP === 'function') hechoPP('exportar'); } }
-      catch (e) { console.error(e); toast('No se pudo descargar: ' + ((e && e.message) || e)); }
-      finally { det.textContent = antes; b.classList.remove('trabajando'); cont.querySelectorAll('button').forEach(x => x.disabled = false); }
-    };
-    cont.appendChild(b);
+// texto de varios colores: partes = [[texto, color], ...]
+function T_COLORES(partes, x, y, o = {}){
+  const t = T(partes.map(p => p[0]).join(''), x, y, o);
+  let i = 0;
+  partes.forEach(([txt, col]) => { t.setSelectionStyles({ fill:col }, i, i + txt.length); i += txt.length; });
+  t.name = o.nombre || 'Texto';
+  return CABE(t);
+}
+// recuadro con pestaña de título, fotos y texto de abajo
+function RECUADRO_LOGRO(x, y, w, h, titulo, borde, pestana, fotos, texto, o = {}){
+  RECT(x, y, w, h, '#ffffff', { r:22, stroke:borde, sw:9, nombre:'Recuadro: ' + titulo });
+  const tw = o.tw || w - 40, th = 74;
+  RECT(x + (w - tw) / 2, y - th / 2 - 4, tw, th, pestana, { r:18, nombre:'Pestaña: ' + titulo });
+  CABE(T(titulo, x + w / 2, y - 4, { f:'Oswald', s:o.ts || 54, b:'700', c:'#111111', w:tw - 10 })).name = 'Título: ' + titulo;
+  fotos.forEach(([fx, fy, fw, fh]) => { FOTO(x + fx, y + fy, fw, fh, 'rect').name = 'Foto: ' + titulo; });
+  CABE(T(texto, x + w / 2, o.yt, { f:'Oswald', s:o.s || 44, b:'700', c:'#111111', w:w - 40, lh:1.05 })).name = 'Texto: ' + titulo;
+}
+function ESCENA_ESCUELA(y0, alto){
+  const N = n => ({ nombre:'Escena: ' + n });
+  [[150, y0 + 70, 1], [610, y0 + 50, 0.8], [1180, y0 + 60, 1.1]].forEach(([cx, cy, k]) => {
+    FIG(circD(cx, cy, 34 * k) + circD(cx + 40 * k, cy - 14 * k, 42 * k) + circD(cx + 84 * k, cy, 32 * k), '#ffffff', { op:0.95, ...N('Nube') });
   });
-  abrirModal.directo('mDescargaFacil');
-  setTimeout(() => { const f = cont.querySelector('button'); f && f.focus(); }, 30);
+  FIG(`M0 ${y0 + alto - 120}Q350 ${y0 + alto - 190} 700 ${y0 + alto - 130}T1374 ${y0 + alto - 150}V${y0 + alto}H0Z`, '#6cc04a', N('Pasto'));
+  FIG(`M0 ${y0 + alto - 70}Q500 ${y0 + alto - 120} 1000 ${y0 + alto - 80}T1374 ${y0 + alto - 90}V${y0 + alto}H0Z`, '#4fa83a', N('Pasto'));
+  // árboles
+  [[200, 0.85], [1160, 0.95]].forEach(([cx, k]) => {
+    RECT(cx - 12 * k, y0 + alto - 170 * k, 24 * k, 110 * k, '#8b5a2b', { ...N('Tronco') });
+    FIG(circD(cx, y0 + alto - 200 * k, 62 * k) + circD(cx - 45 * k, y0 + alto - 160 * k, 46 * k) + circD(cx + 45 * k, y0 + alto - 160 * k, 46 * k), '#2f9e44', N('Árbol'));
+  });
+  // escuela
+  const ex = 687, eb = y0 + alto - 40, ew = 300, eh = 120;
+  RECT(ex - ew / 2, eb - eh, ew, eh, '#fbbf24', { stroke:'#b45309', sw:4, ...N('Escuela') });
+  FIG(`M${ex - ew / 2 - 25} ${eb - eh}L${ex} ${eb - eh - 70}L${ex + ew / 2 + 25} ${eb - eh}Z`, '#ef4444', N('Techo'));
+  CIRC(ex, eb - eh - 30, 24, '#ffffff', { stroke:'#7f1d1d', sw:4, nombre:'Escena: Reloj' });
+  N_P(`M${ex} ${eb - eh - 70}V${eb - eh - 110}`, { stroke:'#7f1d1d', sw:4, nombre:'Escena: Asta' });
+  FIG(`M${ex} ${eb - eh - 110}h44l-10 13l10 13h-44Z`, '#ef4444', N('Bandera'));
+  [[-120, -100], [-120, -50], [90, -100], [90, -50]].forEach(([dx, dy]) => RECT(ex + dx, eb + dy, 30, 36, '#7dd3fc', { stroke:'#b45309', sw:3, ...N('Ventana') }));
+  RECT(ex - 34, eb - 64, 68, 64, '#38bdf8', { stroke:'#b45309', sw:4, ...N('Puerta') });
+  T('ESCUELA', ex, eb - eh + 22, { f:'Oswald', s:24, b:'700', c:'#7c2d12', w:200 }).name = 'Escena: Letrero';
 }
-// «Exportar» (botón, Ctrl+E y buscador) abre primero esta ventana; «Más opciones» abre la completa
-{ const orig = abrirModal;
-  abrirModal = function(id){ if (id === 'mExportar') return abrirDescargaFacil(); return orig.apply(this, arguments); };
-  abrirModal.directo = orig;
+function crearCartelLogros(){
+  FONDO('#ffffff');
+  // encabezado: tres lugares para logos y el texto del programa a la derecha
+  FOTO(36, 10, 320, 96, 'rect').name = 'Logo 1';
+  N_P('M380 24V96', { stroke:'#c5c1b5', sw:3, nombre:'Divisor' });
+  FOTO(400, 10, 330, 96, 'rect').name = 'Logo 2';
+  N_P('M752 24V96', { stroke:'#c5c1b5', sw:3, nombre:'Divisor' });
+  FOTO(772, 10, 140, 96, 'rect').name = 'Logo 3';
+  T('Programa La Escuela es Nuestra\n(LEEN)\nRecurso 2026', 1100, 58, { f:'Oswald', s:30, b:'700', c:'#111111', w:420, al:'right', lh:1.05 }).name = 'Programa';
+  // franja con escena
+  RECT(0, 116, 1374, 344, '#b1edf5', { nombre:'Franja del encabezado' });
+  ESCENA_ESCUELA(116, 344);
+  T_COLORES([['¡LA ESCUELA ', '#c8202a'], ['ES NUESTRA ', '#13315c'], ['- LEEN', '#6e1f3b']], 690, 162, { f:'Oswald', s:70, b:'700', w:1300, nombre:'Título del programa' });
+  T('Ciclo Escolar / Recurso 2026', 702, 442, { f:'Oswald', s:30, b:'400', c:'#1f2937', w:420 }).name = 'Ciclo escolar';
+  // título
+  CABE(T('Logros y Mejoras en Nuestra', 548, 518, { f:'Oswald', s:84, b:'700', c:'#111111', w:790, al:'right' })).name = 'Título';
+  RECT(966, 476, 356, 84, '#a8835a', { r:42, nombre:'Píldora' });
+  T_COLORES([['Recurso ', '#2b1d10'], ['2026', '#ffffff']], 1144, 518, { f:'Oswald', s:56, b:'700', w:310, nombre:'Texto de la píldora' });
+  // columna izquierda
+  RECUADRO_LOGRO(74, 600, 600, 430, 'Mantenimiento y Limpieza', '#1d81b3', '#cff4fd',
+    [[24, 140], [170, 110], [286, 160], [452, 124]].flatMap(([cx, cw]) => [[cx, 50, cw - 4, 100], [cx, 154, cw - 4, 122]]), 'Se compró material de\nmantenimiento, limpieza y\ndidáctico', { yt:958, tw:560, s:40 });
+  RECUADRO_LOGRO(74, 1080, 600, 440, 'Juegos Infantiles', '#dfaa1c', '#ffe38f',
+    [[22, 46, 272, 122], [22, 176, 272, 140], [302, 46, 276, 270]], 'Se realizaron juegos\nrecreativos para los niños', { yt:1440, tw:440 });
+  RECUADRO_LOGRO(74, 1580, 600, 430, 'Mejora de Aulas', '#bf1a20', '#ffb0ac',
+    [[20, 46, 274, 264], [304, 46, 278, 264]], 'Se arregló el piso para los salones\nde 1°, 2°, 3° y la biblioteca', { yt:1946, tw:430, s:42 });
+  // columna derecha
+  RECUADRO_LOGRO(710, 610, 600, 460, 'Área para Comer', '#2e9426', '#b5e486',
+    [[22, 44, 304, 294], [334, 44, 246, 294]], 'Rehabilitación del área\npara comer', { yt:1000, tw:440 });
+  RECUADRO_LOGRO(710, 1136, 600, 464, 'Mobiliario Escolar', '#248bb8', '#a1d9ea',
+    [[22, 44, 282, 286], [312, 44, 268, 286]], 'Se compraron muebles\npara los salones', { yt:1528, tw:490 });
+  RECT(710, 1630, 600, 380, '#ffffff', { r:22, stroke:'#70203b', sw:9, nombre:'Recuadro final' });
+  CABE(T('...¡Y muchas cosas más\npara el bienestar de\nnuestros niños!', 1010, 1810, { f:'Oswald', s:60, b:'700', c:'#111111', w:560, lh:1.12 })).name = 'Mensaje final';
+  FOTO(1236, 1922, 128, 84, 'rect').name = 'Logo pequeño';
+  // pie
+  RECT(0, 2016, 1374, 32, '#b89055', { nombre:'Barra del pie' });
+  T('Fecha del Recurso: Año 2026', 687, 2032, { f:'Montserrat', s:24, b:'700', c:'#ffffff', w:800 }).name = 'Fecha';
 }
+CATALOGO.push({ nombre:'Logros de la escuela con fotos', cat:CAT_CART, tam:[1374, 2048], crear:crearCartelLogros,
+  usar:() => usarPlantillaCC({ nombre:'Logros de la escuela con fotos', tam:[1374, 2048], crear:crearCartelLogros }) });
+if (!FUENTES_CC.includes('Oswald')) FUENTES_CC.push('Oswald');
 /* =========================================================
-   INVITACIONES, DIPLOMAS Y TARJETAS
-   Diploma, reconocimiento escolar, constancia, invitaciones (cumpleaños infantil, XV años,
-   boda, junta escolar) y tarjeta del Día del Maestro. Todo es editable.
+   BÚSQUEDA RÁPIDA DE HERRAMIENTAS Y ACCIONES
    ========================================================= */
-const CAT_FIESTA = 'Invitaciones, diplomas y tarjetas';
-['Dancing Script', 'Pacifico', 'Oswald'].forEach(f => { if (!FUENTES_CC.includes(f)) FUENTES_CC.push(f); });
-// marco doble con esquinas adornadas
-function MARCO_DOBLE(m, col, col2){
-  RECT(m, m, W - 2 * m, H - 2 * m, 'rgba(0,0,0,0)', { stroke:col, sw:10, nombre:'Marco' });
-  RECT(m + 22, m + 22, W - 2 * m - 44, H - 2 * m - 44, 'rgba(0,0,0,0)', { stroke:col2 || col, sw:3, nombre:'Marco interior' });
-  [[m + 22, m + 22, 1, 1], [W - m - 22, m + 22, -1, 1], [m + 22, H - m - 22, 1, -1], [W - m - 22, H - m - 22, -1, -1]].forEach(([x, y, sx, sy]) => {
-    N_P(`M${x} ${y + sy * 90}Q${x} ${y} ${x + sx * 90} ${y}M${x + sx * 30} ${y + sy * 60}Q${x + sx * 30} ${y + sy * 30} ${x + sx * 60} ${y + sy * 30}`, { stroke:col, sw:4, nombre:'Adorno' });
-    CIRC(x + sx * 14, y + sy * 14, 7, col, { nombre:'Adorno' });
-  });
-}
-// sello con estrella y listones
-function SELLO(x, y, r, col, col2, texto){
-  FIG(`M${x - r * 0.55} ${y + r * 0.6}l${-r * 0.25} ${r * 1.1}l${r * 0.32} ${-r * 0.22}l${r * 0.18} ${r * 0.34}l${r * 0.2} ${-r * 1.05}Z`, col2, { nombre:'Listón' });
-  FIG(`M${x + r * 0.55} ${y + r * 0.6}l${r * 0.25} ${r * 1.1}l${-r * 0.32} ${-r * 0.22}l${-r * 0.18} ${r * 0.34}l${-r * 0.2} ${-r * 1.05}Z`, col2, { nombre:'Listón' });
-  let d = ''; const n = 24;
-  for (let i = 0; i <= n * 2; i++){ const a = i / (n * 2) * Math.PI * 2, rr2 = i % 2 ? r : r * 0.9; d += (i ? 'L' : 'M') + (x + Math.cos(a) * rr2).toFixed(1) + ' ' + (y + Math.sin(a) * rr2).toFixed(1); }
-  FIG(d + 'Z', col, { nombre:'Sello' });
-  CIRC(x, y, r * 0.74, 'rgba(0,0,0,0)', { stroke:'#fff', sw:3, nombre:'Sello' });
-  DECO('estrella', x, y - (texto ? r * 0.12 : 0), r * 0.62, { c:'#fff' });
-  if (texto) T(texto, x, y + r * 0.42, { f:'Montserrat', s:r * 0.17, b:'800', c:'#fff', w:r * 1.3, cs:120 }).name = 'Texto del sello';
-}
-function FIRMA(x, y, nombre, cargo, col){
-  N_P(`M${x - 180} ${y}H${x + 180}`, { stroke:col, sw:2, nombre:'Línea de firma' });
-  T(nombre, x, y + 30, { f:'Poppins', s:24, b:'600', c:col, w:380 }).name = 'Nombre de quien firma';
-  T(cargo, x, y + 62, { f:'Poppins', s:19, c:col, w:380 }).name = 'Cargo';
-}
-function GLOBO_F(x, y, r, col){
-  N_P(`M${x} ${y + r * 1.15}C${x - r * 0.3} ${y + r * 1.8} ${x + r * 0.35} ${y + r * 2.3} ${x} ${y + r * 3}`, { stroke:'#94a3b8', sw:3, nombre:'Hilo del globo' });
-  FIG(`M${x} ${y - r * 1.15}C${x + r * 1.05} ${y - r * 1.15} ${x + r * 1.05} ${y + r * 0.55} ${x} ${y + r * 1.12}C${x - r * 1.05} ${y + r * 0.55} ${x - r * 1.05} ${y - r * 1.15} ${x} ${y - r * 1.15}Z`, col, { nombre:'Globo' });
-  FIG(`M${x - r * 0.14} ${y + r * 1.1}h${r * 0.28}l${-r * 0.14} ${r * 0.16}Z`, col, { nombre:'Nudo' });
-  FIG(`M${x - r * 0.45} ${y - r * 0.55}q${r * 0.12} ${-r * 0.32} ${r * 0.42} ${-r * 0.4}`, null, { stroke:'rgba(255,255,255,.7)', sw:r * 0.12, nombre:'Brillo' });
-}
-function CONFETI_F(n, cols, zona){
-  let s = 7;
-  const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
-  for (let i = 0; i < n; i++){
-    const x = zona[0] + rnd() * (zona[2] - zona[0]), y = zona[1] + rnd() * (zona[3] - zona[1]), c = cols[i % cols.length];
-    if (i % 3 === 0) CIRC(x, y, 6 + rnd() * 6, c, { nombre:'Confeti' });
-    else RECT(x, y, 10 + rnd() * 10, 22 + rnd() * 10, c, { ang:rnd() * 180, r:3, nombre:'Confeti' });
-  }
-}
-function DATO_FIESTA(icono, texto, x, y, col, w = 760){
-  T(icono, x - w / 2 + 30, y, { s:38, w:60 }).name = 'Ícono';
-  TL(texto, x - w / 2 + 70, y, { f:'Poppins', s:34, b:'600', c:col, w:w - 80 });
-}
-function HOJAS(x, y, k, col, espejo){
-  const s = espejo ? -1 : 1;
-  N_P(`M${x} ${y}C${x + s * 60 * k} ${y - 40 * k} ${x + s * 120 * k} ${y - 30 * k} ${x + s * 170 * k} ${y - 90 * k}`, { stroke:col, sw:4, nombre:'Rama' });
-  [[0.35, -0.3], [0.6, -0.42], [0.85, -0.62]].forEach(([t, a], i) => {
-    const px = x + s * 170 * k * t, py = y - 90 * k * t * 0.8;
-    FIG(`M${px} ${py}q${s * 18 * k} ${-46 * k} ${s * 4 * k} ${-74 * k}q${-s * 30 * k} ${30 * k} ${-s * 4 * k} ${74 * k}Z`, col, { nombre:'Hoja' });
-    FIG(`M${px} ${py}q${s * 40 * k} ${18 * k} ${s * 74 * k} ${4 * k}q${-s * 30 * k} ${-28 * k} ${-s * 74 * k} ${-4 * k}Z`, col, { nombre:'Hoja', op:0.8 });
-  });
-}
-const PLANTILLAS_FIESTA = [
-  { nombre:'Diploma clásico', tam:[1650, 1275], crear(){
-    FONDO('#fffdf6'); MARCO_DOBLE(40, '#b8860b', '#d4af37');
-    T('DIPLOMA', W / 2, 230, { f:'Playfair Display', s:120, b:'700', c:'#1e293b', w:1200, cs:300 }).name = 'Título';
-    T('se otorga el presente a', W / 2, 360, { f:'Poppins', s:30, c:'#475569', w:900 }).name = 'Texto';
-    T('Nombre del Alumno', W / 2, 480, { f:'Dancing Script', s:118, b:'700', c:'#7c5a10', w:1300 }).name = 'Nombre';
-    N_P(`M${W / 2 - 480} 560H${W / 2 + 480}`, { stroke:'#d4af37', sw:3, nombre:'Línea' });
-    T('Por haber concluido satisfactoriamente sus estudios de Educación Primaria\ncon dedicación, esfuerzo y excelencia.', W / 2, 660, { f:'Poppins', s:30, c:'#334155', w:1150, lh:1.4 }).name = 'Motivo';
-    T('Ciudad de México, a 10 de julio de 2027', W / 2, 790, { f:'Poppins', s:26, it:true, c:'#475569', w:900 }).name = 'Lugar y fecha';
-    FIRMA(420, 1010, 'Nombre del Director(a)', 'Director(a)', '#334155'); FIRMA(W - 420, 1010, 'Nombre del Maestro(a)', 'Maestro(a) de grupo', '#334155');
-    SELLO(W / 2, 1000, 95, '#c9a227', '#9a7b16', 'EXCELENCIA');
-  } },
-  { nombre:'Reconocimiento escolar (colorido)', tam:[1650, 1275], crear(){
-    FONDO('#fff7ed');
-    FIG(`M0 0H${W}V180Q${W * 0.75} 260 ${W / 2} 190T0 210Z`, null, { grad:['#f97316', '#ec4899'], gradAng:0, nombre:'Franja' });
-    FIG(`M0 ${H}H${W}V${H - 150}Q${W * 0.7} ${H - 230} ${W * 0.4} ${H - 160}T0 ${H - 190}Z`, null, { grad:['#06b6d4', '#8b5cf6'], gradAng:0, nombre:'Franja' });
-    CONFETI_F(36, ['#facc15', '#22c55e', '#3b82f6', '#ec4899'], [60, 230, W - 60, 330]);
-    T('¡RECONOCIMIENTO!', W / 2, 110, { f:'Fredoka', s:96, b:'700', c:'#fff', w:1400 }).name = 'Título';
-    T('Para', W / 2, 400, { f:'Fredoka', s:40, b:'600', c:'#9a3412', w:600 }).name = 'Texto';
-    T('Nombre del Alumno', W / 2, 500, { f:'Pacifico', s:100, c:'#db2777', w:1300 }).name = 'Nombre';
-    T('por ser el mejor lector del grupo 3°B', W / 2, 640, { f:'Fredoka', s:46, b:'600', c:'#1e293b', w:1200 }).name = 'Motivo';
-    // trofeo
-    const tx = W / 2, ty = 820;
-    FIG(`M${tx - 80} ${ty - 70}H${tx + 80}V${ty - 10}Q${tx + 80} ${ty + 60} ${tx} ${ty + 70}Q${tx - 80} ${ty + 60} ${tx - 80} ${ty - 10}Z`, '#facc15', { nombre:'Trofeo' });
-    N_P(`M${tx - 80} ${ty - 50}Q${tx - 140} ${ty - 50} ${tx - 125} ${ty}Q${tx - 110} ${ty + 30} ${tx - 70} ${ty + 25}M${tx + 80} ${ty - 50}Q${tx + 140} ${ty - 50} ${tx + 125} ${ty}Q${tx + 110} ${ty + 30} ${tx + 70} ${ty + 25}`, { stroke:'#eab308', sw:12, nombre:'Asas' });
-    RECT(tx - 16, ty + 70, 32, 40, '#eab308', { nombre:'Trofeo' }); RECT(tx - 70, ty + 108, 140, 30, '#a16207', { r:6, nombre:'Base' });
-    DECO('estrella', tx, ty - 5, 60, { c:'#fff' });
-    FIRMA(380, 1010, 'Nombre del Maestro(a)', 'Maestro(a) de grupo', '#334155'); FIRMA(W - 380, 1010, 'Fecha', 'Junio 2027', '#334155');
-  } },
-  { nombre:'Constancia de participación', tam:[1275, 1650], crear(){
-    FONDO('#ffffff');
-    RECT(0, 0, W, 26, '#1e3a8a', { nombre:'Franja' }); RECT(0, H - 26, W, 26, '#1e3a8a', { nombre:'Franja' });
-    RECT(60, 70, 160, 160, '#e2e8f0', { r:80, nombre:'Lugar del logo' }); T('LOGO', 140, 150, { f:'Montserrat', s:28, b:'700', c:'#94a3b8', w:150 }).name = 'Logo';
-    TL('Nombre de la escuela o institución', 250, 130, { f:'Montserrat', s:34, b:'700', c:'#1e3a8a', w:950 });
-    TL('Clave 09DPR0000X · Ciudad de México', 250, 180, { f:'Poppins', s:24, c:'#64748b', w:950 });
-    N_P(`M60 270H${W - 60}`, { stroke:'#cbd5e1', sw:2, nombre:'Línea' });
-    T('CONSTANCIA', W / 2, 400, { f:'Playfair Display', s:96, b:'700', c:'#0f172a', w:1100, cs:200 }).name = 'Título';
-    T('La institución hace constar que', W / 2, 520, { f:'Poppins', s:30, c:'#475569', w:1000 }).name = 'Texto';
-    T('Nombre Completo', W / 2, 630, { f:'Dancing Script', s:100, b:'700', c:'#1e3a8a', w:1100 }).name = 'Nombre';
-    N_P(`M${W / 2 - 420} 700H${W / 2 + 420}`, { stroke:'#1e3a8a', sw:2, nombre:'Línea' });
-    T('participó en el Taller de Lectura y Redacción, con una duración de 20 horas, realizado del 3 al 28 de mayo de 2027.', W / 2, 820, { f:'Poppins', s:30, c:'#334155', w:1000, lh:1.45 }).name = 'Motivo';
-    T('Se extiende la presente para los fines que al interesado convengan.', W / 2, 960, { f:'Poppins', s:26, it:true, c:'#64748b', w:1000 }).name = 'Texto';
-    FIRMA(W / 2, 1330, 'Nombre de quien firma', 'Cargo', '#0f172a');
-    SELLO(W - 190, 1300, 80, '#1e3a8a', '#1e40af', '');
-  } },
-  { nombre:'Invitación de cumpleaños infantil', tam:[1080, 1350], crear(){
-    DEGRADADO('#fef3c7', '#fce7f3');
-    CONFETI_F(40, ['#f43f5e', '#3b82f6', '#22c55e', '#f59e0b', '#a855f7'], [40, 40, W - 40, 300]);
-    GLOBO_F(150, 230, 85, '#f43f5e'); GLOBO_F(285, 170, 70, '#3b82f6'); GLOBO_F(W - 150, 230, 85, '#22c55e'); GLOBO_F(W - 285, 170, 70, '#f59e0b');
-    T('¡Estás invitado a mi', W / 2, 470, { f:'Fredoka', s:58, b:'600', c:'#7c2d12', w:900 }).name = 'Texto';
-    T('CUMPLEAÑOS!', W / 2, 560, { f:'Fredoka', s:110, b:'700', c:'#db2777', w:1000 }).name = 'Título';
-    CIRC(W / 2, 740, 105, '#8b5cf6', { nombre:'Círculo de la edad' });
-    T('6', W / 2, 735, { f:'Fredoka', s:150, b:'700', c:'#fff', w:200 }).name = 'Edad';
-    T('Sofía', W / 2, 905, { f:'Pacifico', s:96, c:'#7c3aed', w:900 }).name = 'Nombre';
-    RECT(110, 990, W - 220, 280, 'rgba(255,255,255,.75)', { r:30, nombre:'Recuadro de datos' });
-    DATO_FIESTA('📅', 'Sábado 20 de marzo', W / 2, 1045, '#1e293b');
-    DATO_FIESTA('🕓', '4:00 p.m.', W / 2, 1125, '#1e293b');
-    DATO_FIESTA('📍', 'Salón de fiestas Arcoíris', W / 2, 1205, '#1e293b');
-  } },
-  { nombre:'Invitación de XV años', tam:[1080, 1350], crear(){
-    DEGRADADO('#2e1065', '#581c87');
-    MARCO_DOBLE(36, '#e9c46a', '#f5deb3');
-    CONFETI_F(18, ['#f5deb3', '#e9c46a'], [80, 80, W - 80, 260]);
-    T('Mis', W / 2, 250, { f:'Dancing Script', s:90, b:'700', c:'#f5deb3', w:600 }).name = 'Texto';
-    T('XV', W / 2, 400, { f:'Playfair Display', s:230, b:'700', c:'#e9c46a', w:700 }).name = 'Título';
-    T('años', W / 2, 545, { f:'Dancing Script', s:90, b:'700', c:'#f5deb3', w:600 }).name = 'Texto';
-    T('Valentina', W / 2, 700, { f:'Dancing Script', s:120, b:'700', c:'#ffffff', w:950 }).name = 'Nombre';
-    N_P(`M${W / 2 - 250} 790H${W / 2 - 30}M${W / 2 + 30} 790H${W / 2 + 250}`, { stroke:'#e9c46a', sw:3, nombre:'Adorno' });
-    DECO('estrella', W / 2, 790, 30, { c:'#e9c46a' });
-    T('Con la bendición de Dios y el amor de mis padres, te invito a celebrar conmigo este día tan especial.', W / 2, 890, { f:'Poppins', s:28, c:'#ede9fe', w:820, lh:1.45 }).name = 'Texto';
-    T('SÁBADO 15 DE MAYO · 8:00 P.M.', W / 2, 1030, { f:'Montserrat', s:32, b:'700', c:'#e9c46a', w:900, cs:100 }).name = 'Fecha';
-    T('Salón Jardín Real · Av. Principal 123', W / 2, 1090, { f:'Poppins', s:28, c:'#ffffff', w:900 }).name = 'Lugar';
-    T('Confirma tu asistencia: 55 1234 5678', W / 2, 1180, { f:'Poppins', s:24, it:true, c:'#d8b4fe', w:900 }).name = 'Confirmación';
-  } },
-  { nombre:'Invitación de boda', tam:[1080, 1350], crear(){
-    FONDO('#fbf8f3');
-    HOJAS(120, 300, 1.4, '#86a789'); HOJAS(W - 120, 300, 1.4, '#86a789', true); HOJAS(140, H - 140, 1.1, '#b5c99a'); HOJAS(W - 140, H - 140, 1.1, '#b5c99a', true);
-    T('NOS CASAMOS', W / 2, 330, { f:'Montserrat', s:34, b:'600', c:'#6b705c', w:800, cs:500 }).name = 'Texto';
-    T('Ana', W / 2, 470, { f:'Dancing Script', s:150, b:'700', c:'#3f4238', w:800 }).name = 'Nombre';
-    T('&', W / 2, 590, { f:'Playfair Display', s:80, it:true, c:'#a5a58d', w:300 }).name = 'Y';
-    T('Luis', W / 2, 700, { f:'Dancing Script', s:150, b:'700', c:'#3f4238', w:800 }).name = 'Nombre';
-    N_P(`M${W / 2 - 160} 820H${W / 2 + 160}`, { stroke:'#a5a58d', sw:2, nombre:'Línea' });
-    T('Tenemos el honor de invitarte a celebrar nuestra unión', W / 2, 890, { f:'Playfair Display', s:32, it:true, c:'#6b705c', w:820 }).name = 'Texto';
-    T('SÁBADO 12 · JUNIO · 2027', W / 2, 1000, { f:'Montserrat', s:34, b:'700', c:'#3f4238', w:900, cs:150 }).name = 'Fecha';
-    T('Ceremonia 5:00 p.m. · Hacienda Los Olivos', W / 2, 1060, { f:'Poppins', s:28, c:'#6b705c', w:900 }).name = 'Lugar';
-  } },
-  { nombre:'Invitación a junta de padres', tam:[1080, 1350], crear(){
-    FONDO('#f8fafc');
-    RECT(0, 0, W, 330, '#1d4ed8', { nombre:'Encabezado' });
-    FIG(`M0 330Q${W / 2} 420 ${W} 330V300H0Z`, '#1d4ed8', { nombre:'Curva' });
-    T('Nombre de la escuela', W / 2, 90, { f:'Montserrat', s:34, b:'700', c:'#bfdbfe', w:950 }).name = 'Escuela';
-    T('INVITACIÓN', W / 2, 190, { f:'Bebas Neue', s:120, c:'#ffffff', w:950, cs:80 }).name = 'Título';
-    T('Junta de padres de familia', W / 2, 270, { f:'Poppins', s:38, b:'600', c:'#dbeafe', w:950 }).name = 'Subtítulo';
-    T('Estimados padres y madres de familia del grupo 4°A: los invitamos a la reunión informativa del segundo trimestre.', W / 2, 520, { f:'Poppins', s:32, c:'#1e293b', w:880, lh:1.45 }).name = 'Texto';
-    [['📅', 'Fecha', 'Viernes 7 de febrero'], ['🕗', 'Hora', '8:00 a.m.'], ['📍', 'Lugar', 'Salón de usos múltiples']].forEach(([ic, et, v], i) => {
-      const y = 700 + i * 150;
-      RECT(110, y - 60, W - 220, 120, '#ffffff', { r:22, stroke:'#dbeafe', sw:3, nombre:'Recuadro' });
-      T(ic, 190, y, { s:52, w:90 }).name = 'Ícono';
-      TL(et, 260, y - 22, { f:'Poppins', s:24, b:'600', c:'#64748b', w:600 });
-      TL(v, 260, y + 18, { f:'Poppins', s:36, b:'700', c:'#1e3a8a', w:650 });
-    });
-    T('¡Su asistencia es muy importante!', W / 2, 1200, { f:'Fredoka', s:44, b:'600', c:'#1d4ed8', w:900 }).name = 'Cierre';
-  } },
-  { nombre:'Tarjeta: ¡Feliz Día del Maestro!', tam:[1080, 1080], crear(){
-    DEGRADADO('#ecfeff', '#fef9c3');
-    CONFETI_F(16, ['#06b6d4', '#f59e0b', '#ec4899', '#22c55e'], [40, 40, W - 40, 150]); CONFETI_F(10, ['#22c55e', '#ec4899', '#f59e0b'], [40, H - 80, W - 40, H - 30]);
-    CIRC(W / 2, 360, 190, '#ffffff', { nombre:'Círculo' });
-    // manzana
-    FIG(`M${W / 2} 300C${W / 2 - 60} 250 ${W / 2 - 150} 290 ${W / 2 - 140} 380C${W / 2 - 130} 470 ${W / 2 - 60} 500 ${W / 2} 470C${W / 2 + 60} 500 ${W / 2 + 130} 470 ${W / 2 + 140} 380C${W / 2 + 150} 290 ${W / 2 + 60} 250 ${W / 2} 300Z`, '#ef4444', { nombre:'Manzana' });
-    N_P(`M${W / 2} 300Q${W / 2 + 5} 260 ${W / 2 + 25} 235`, { stroke:'#78350f', sw:10, nombre:'Rabito' });
-    FIG(`M${W / 2 + 22} 262q40 -50 85 -30q-40 50 -85 30Z`, '#22c55e', { nombre:'Hoja' });
-    T('¡Feliz Día', W / 2, 640, { f:'Fredoka', s:96, b:'700', c:'#0e7490', w:1000 }).name = 'Título';
-    T('del Maestro!', W / 2, 740, { f:'Fredoka', s:96, b:'700', c:'#db2777', w:1000 }).name = 'Título';
-    T('Gracias por enseñarnos con paciencia y cariño todos los días.', W / 2, 870, { f:'Poppins', s:32, c:'#334155', w:820, lh:1.4 }).name = 'Mensaje';
-    T('— Tus alumnos de 2°C', W / 2, 960, { f:'Pacifico', s:38, c:'#7c3aed', w:800 }).name = 'Firma';
-  } }
-];
-PLANTILLAS_FIESTA.forEach(p => CATALOGO.push({ nombre:p.nombre, cat:CAT_FIESTA, tam:p.tam, crear:p.crear, usar:() => usarPlantillaCC(p) }));
-CATEGORIAS.splice(Math.max(0, CATEGORIAS.indexOf(CAT_CART) + 1), 0, CAT_FIESTA);
-ALIAS_CATALOGO[CAT_FIESTA] = 'invitación invitacion invitaciones fiesta cumpleaños cumple boda xv quince años diploma diplomas reconocimiento reconocimientos constancia certificado tarjeta felicitación felicitacion día del maestro graduación junta';
-(function(){
-  const despues = [...document.querySelectorAll('#chipsCat .chip')].find(x => x.textContent.includes('Carteles'));
-  const c = document.createElement('button'); c.className = 'chip'; c.setAttribute('aria-pressed', 'false'); c.textContent = '🎉 Invitaciones y diplomas';
-  c.onclick = () => { catActiva = CAT_FIESTA; document.querySelectorAll('#chipsCat .chip').forEach(x => { const a = x === c; x.classList.toggle('on', a); x.setAttribute('aria-pressed', a ? 'true' : 'false'); }); renderCatalogo(); };
-  if (despues) despues.after(c); else $('chipsCat').appendChild(c);
-})();
-if (typeof INICIO_CATS !== 'undefined') INICIO_CATS.splice(2, 0, [CAT_FIESTA, '🎉']);
-/* =========================================================
-   REGLAS, HISTORIAL DE CAMBIOS, CARPETAS DE CAPAS, WEBP Y ZIP
-   ========================================================= */
-EXTRA.push('carpeta');
+const ALIAS_HERRAMIENTAS = {
+  tPlantillas:'diseños tareas portadas carteles publicaciones redes presentaciones',
+  tTexto:'escribir título subtítulo letras tipografía fuente',
+  tFormas:'cuadros círculos líneas flechas figuras nube globo diálogo estrella rombo corazón',
+  tElementos:'iconos íconos stickers qr código barras adornos',
+  tDibujar:'pluma dibujo a mano trazo firma',
+  tImagenes:'fotos imágenes quitar fondo recortar banco fotos libres',
+  tDiagramas:'mapa mental mapas mentales conceptos organigrama flujo cronología',
+  tFondo:'colores textura color fondo página',
+  tMarca:'logo marca colores identidad visual',
+  tWeb:'página sitio web app aplicación celular sistema interfaz'
+};
+const normalizarBusquedaHerramienta = texto => sinAcentos(String(texto || '')).replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+const PUENTE_BUSQUEDA_HERRAMIENTA = new Set(['de','del','para','con','por','el','la','las','los','y','un','una','mi','en','hacer','haz','crear','crea','diseñar','diseña','quiero','necesito']);
+let focoAntesBuscarHerramienta = null;
 
-/* ---------- WEBP y ZIP al descargar ---------- */
-const URL_JSZIP = ['https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'];
-let cargaJSZip = null;
-function cargarJSZip(){
-  if (window.JSZip) return Promise.resolve(window.JSZip);
-  if (!cargaJSZip) cargaJSZip = (async () => {
-    for (const u of URL_JSZIP){
-      try { await new Promise((ok, mal) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = mal; document.head.appendChild(s); }); if (window.JSZip) return window.JSZip; } catch (e) {}
+function listarHerramientasBuscables(){
+  const items = [...document.querySelectorAll('#pestanas button[data-tab]')].map(b => {
+    const panel = $(b.dataset.tab); if (!panel) return null;
+    const detalle = [...panel.querySelectorAll('h4,button')].map(x => (x.textContent || x.title || '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+    return { tipo:'panel', id:b.dataset.tab, titulo:(b.getAttribute('aria-label') || b.textContent).replace(/\s+/g, ' ').trim(),
+      detalle, buscar:normalizarBusquedaHerramienta([b.title, b.getAttribute('aria-label'), panel.textContent, ALIAS_HERRAMIENTAS[b.dataset.tab] || ''].join(' ')), boton:b };
+  }).filter(Boolean);
+  const agregar = (titulo, detalle, buscar, ejecutar) => items.push({ tipo:'acción', titulo, detalle, buscar:normalizarBusquedaHerramienta(titulo + ' ' + detalle + ' ' + buscar), ejecutar });
+  agregar('Exportar o descargar', 'PNG, JPG, PDF, PowerPoint y video MP4', 'guardar imprimir bajar archivo', () => abrirModal('mExportar'));
+  agregar('Quitar fondo de una foto', 'Abre la herramienta para borrar el fondo de una imagen', 'quitar fondo fotos imagen transparente recortar', () => { const boton = document.querySelector('#pestanas [data-tab="tImagenes"]'); if (boton) boton.click(); });
+  agregar('Presentar o proyectar', 'Muestra tus diapositivas en pantalla completa', 'exposición exposición diapositivas clase', () => abrirModal('mPresentar'));
+  agregar('Buscar texto en el diseño', 'Encuentra y reemplaza palabras', 'buscar reemplazar texto', () => abrirBuscar());
+  if (typeof abrirEscuela === 'function') agregar('Modo escuela', 'Grupos, tareas, actividades y entregas', 'maestro alumno clase escolar', () => abrirEscuela());
+  if (typeof abrirHistorial === 'function') agregar('Historial de cambios', 'Ver los últimos pasos y regresar a cualquiera', 'historial deshacer pasos versiones regresar volver atras cambios', () => abrirHistorial());
+  if ($('bReglas')) agregar('Mostrar u ocultar las reglas', 'Reglas en px o cm en el borde del lienzo', 'reglas regla medidas centimetros cm pixeles medir', () => $('bReglas').click());
+  if (typeof abrirElegirIA === 'function') agregar('Elegir mi IA', 'Chrome, Gemini, Ollama, LM Studio, OpenRouter, Groq, ChatGPT o Claude', 'ia modelo ollama lm studio chatgpt openai claude anthropic gemini groq openrouter nemotron llama local clave api', () => abrirElegirIA());
+  if (typeof abrirDisenoIA === 'function') agregar('Diseño con IA', 'Describe lo que necesitas y la IA arma el diseño', 'ia inteligencia artificial generar crear automático cartel invitación publicación gemini', () => abrirDisenoIA());
+  if (typeof abrirPreguntas === 'function') agregar('Preguntas frecuentes', 'Dudas comunes con su respuesta', 'ayuda duda pregunta cómo no sé no entiendo tutorial', () => abrirPreguntas());
+  if (typeof abrirReporte === 'function') agregar('Reportar un problema', 'Cuéntanos qué falló o qué te gustaría', 'error falla problema bug sugerencia idea queja reporte', () => abrirReporte());
+  if (typeof abrirPlanRedes === 'function') agregar('Calendario de contenido', 'Organiza campañas, ideas y publicaciones por red social', 'community manager calendario editorial campaña redes programar contenido social', () => abrirPlanRedes());
+  if (typeof nuevaCarpeta === 'function') agregar('Nueva carpeta de capas', 'Junta en una carpeta lo que tengas seleccionado', 'carpeta capas agrupar ordenar organizar', () => nuevaCarpeta());
+  if (typeof abrirEditorFoto === 'function') agregar('Editar foto', 'Ajustes, filtros, pinceles y fondo con IA (toca una foto primero)', 'photoshop retocar foto filtro brillo borrar mancha desenfocar pixelar ocultar cara mejorar fondo borroso', () => abrirEditorFoto());
+  if (typeof abrirReducirPDF === 'function') agregar('Reducir el peso de un PDF', 'Hazlo más ligero sin cambiar las letras', 'comprimir pdf pesado ligero whatsapp correo tamaño archivo bajar peso optimizar', () => abrirReducirPDF());
+  if (typeof irAlEstudioEV === 'function') agregar('Estudio de video', 'Graba, edita y prepara videos', 'cámara grabar música reels mp4', () => irAlEstudioEV());
+  return items;
+}
+
+function cerrarBuscarHerramienta(devolverFoco = true){
+  cerrarModal('mHerramientas');
+  const foco = focoAntesBuscarHerramienta; focoAntesBuscarHerramienta = null;
+  if (devolverFoco && foco && foco.isConnected && foco.focus) foco.focus();
+}
+function abrirBuscarHerramienta(consulta = ''){
+  focoAntesBuscarHerramienta = document.activeElement;
+  abrirModal('mHerramientas');
+  const input = $('buscarHerramienta'); input.value = consulta; pintarResultadosHerramientas();
+  requestAnimationFrame(() => input.focus());
+}
+function ejecutarHerramientaBuscada(item){
+  cerrarBuscarHerramienta(false);
+  if (item.ejecutar){ item.ejecutar(); return; }
+  const app = $('app');
+  if (item.boton.classList.contains('activa')){
+    if (window.innerWidth <= 820 && typeof abrirLateral === 'function') abrirLateral(true);
+    else if (app.classList.contains('sinLateral') && typeof ponerLateral === 'function') ponerLateral(true);
+    return;
+  }
+  item.boton.click();
+}
+function pintarResultadosHerramientas(){
+  const consulta = normalizarBusquedaHerramienta($('buscarHerramienta').value);
+  const palabras = consulta.split(' ').filter(p => p && !PUENTE_BUSQUEDA_HERRAMIENTA.has(p));
+  const items = listarHerramientasBuscables().filter(x => !palabras.length || palabras.every(p => x.buscar.includes(p)))
+    .map((item, orden) => ({ item, orden, titulo:normalizarBusquedaHerramienta(item.titulo) }))
+    .sort((a, b) => {
+      const puntaje = x => palabras.reduce((n, p) => n + (x.titulo.includes(p) ? 2 : 0), 0);
+      return puntaje(b) - puntaje(a) || a.orden - b.orden;
+    }).map(x => x.item);
+  const lista = $('resultadoHerramientas'); lista.replaceChildren();
+  const visibles = items.slice(0, consulta ? 8 : 6);
+  if (!visibles.length){ const p = document.createElement('p'); p.className = 'hint'; p.textContent = 'No encontramos esa herramienta. Prueba con “foto”, “mapa”, “video” o “descargar”.'; lista.appendChild(p); return; }
+  visibles.forEach(item => {
+    const relevantes = Array.isArray(item.detalle) ? item.detalle.filter(t => palabras.some(p => normalizarBusquedaHerramienta(t).includes(p))).slice(0, 2) : [];
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'bigbtn toolResultado';
+    const nombre = document.createElement('span'); nombre.textContent = item.titulo; b.appendChild(nombre);
+    const detalle = document.createElement('small');
+    detalle.textContent = Array.isArray(item.detalle)
+      ? relevantes.join(' · ') || item.detalle.slice(0, 3).join(' · ') || 'Abre esta herramienta'
+      : item.detalle || 'Abre esta herramienta';
+    b.appendChild(detalle); b.setAttribute('aria-label', item.titulo + (detalle.textContent ? ': ' + detalle.textContent : ''));
+    b.onclick = () => ejecutarHerramientaBuscada(item); lista.appendChild(b);
+  });
+}
+$('buscarHerramienta').addEventListener('input', pintarResultadosHerramientas);
+$('bBuscarHerramienta').onclick = () => abrirBuscarHerramienta();
+$('mHerramientas').addEventListener('click', e => { if (e.target === $('mHerramientas')) cerrarBuscarHerramienta(); });
+document.addEventListener('keydown', e => {
+  if (!$('mHerramientas').classList.contains('abierto')) return;
+  if (e.key === 'Escape'){ e.preventDefault(); cerrarBuscarHerramienta(); }
+  else if (e.key === 'Tab'){
+    const focables = [...$('mHerramientas').querySelectorAll('input:not([disabled]),button:not([disabled])')].filter(x => !x.closest('[hidden]'));
+    if (!focables.length) return;
+    const primero = focables[0], ultimo = focables[focables.length - 1];
+    if (e.shiftKey && (e.target === primero || !focables.includes(e.target))){ e.preventDefault(); ultimo.focus(); }
+    else if (!e.shiftKey && e.target === ultimo){ e.preventDefault(); primero.focus(); }
+  }
+  else if (e.key === 'ArrowDown' && e.target === $('buscarHerramienta')){
+    const primero = $('resultadoHerramientas').querySelector('button'); if (primero){ e.preventDefault(); primero.focus(); }
+  } else if (e.key === 'Enter' && e.target === $('buscarHerramienta')){
+    const primero = $('resultadoHerramientas').querySelector('button'); if (primero){ e.preventDefault(); primero.click(); }
+  }
+}, true);
+/* =========================================================
+   PÁGINA DE INICIO (antes de entrar al diseñador)
+   Una página completa, no una ventana encima del editor: buscar escribiendo o con la voz,
+   todas las plantillas con su vista previa por categoría, tamaños en blanco y lo más usado.
+   ========================================================= */
+const INICIO_IDEAS = ['Tarea', 'Mapa mental', 'Cartel escolar', 'Invitación', 'Diploma', 'Línea del tiempo', 'Presentación', 'Portada', 'Menú', 'Lona'];
+const INICIO_RUTAS = [
+  { id:'escuela', ico:'📚', nombre:'Tarea o escuela', detalle:'Cartel, mapa o exposición', cats:['Carteles escolares','Actividades escolares','Mapas conceptuales y mentales'] },
+  { id:'redes', ico:'📱', nombre:'Redes o negocio', detalle:'Publicación, historia o promoción', cats:['Negocio y redes','Portadas, carteles y redes','Logos y tarjetas'] },
+  { id:'evento', ico:'🎉', nombre:'Invitación o evento', detalle:'Cumpleaños, reunión o aviso', cats:['Invitaciones, diplomas y tarjetas','Carteles escolares'] },
+  { id:'presentacion', ico:'🖥️', nombre:'Presentación', detalle:'Exposición o diapositivas', cats:['Presentaciones','Mapas conceptuales y mentales'] }
+];
+// [título, detalle, ancho, alto, tipo de medida real o null (píxeles)]
+const INICIO_FORMATOS = [
+  ['Publicación', '1080 × 1080', 1080, 1080, null],
+  ['Historia o reel', '1080 × 1920', 1080, 1920, null],
+  ['Presentación', '16:9', 1920, 1080, null],
+  ['Hoja carta', 'Tareas e impresos', 21.59, 27.94, 'impresion'],
+  ['Lona 2 × 1 m', 'Para imprenta', 200, 100, 'lona'],
+  ['Taza 11 oz', 'Sublimación', 20, 9.5, 'impresion']
+];
+const INICIO_ATAJOS = [
+  ['🧠', 'Mapa mental', () => abrirInicioPestana('tDiagramas')],
+  ['🪄', 'Quitar fondo', () => abrirInicioPestana('tImagenes')],
+  ['🔳', 'Código QR', () => abrirInicioPestana('tElementos')],
+  ['🎬', 'Video', () => { if (typeof irAlEstudioEV === 'function') irAlEstudioEV(); }],
+  ['📉', 'Reducir un PDF', () => abrirReducirPDF()],
+  ['🗓️', 'Calendario de contenido', () => abrirPlanRedes()]
+];
+// orden y nombre con dibujito de cada categoría en la página de inicio
+const INICIO_CATS = [
+  ['Mis plantillas', '★'], ['Carteles escolares', '📣'], ['Actividades escolares', '📚'], ['Presentaciones', '▶'], ['Mapas conceptuales y mentales', '🧠'],
+  ['Esquemas y líneas de tiempo', '🕒'], ['Ciencias y matemáticas', '🔬'], ['Portadas, carteles y redes', '🖼'], ['Infografías y fotos', '📌'],
+  ['Lonas y sublimación', '🖨'], ['Negocio y redes', '🛍'], ['Logos y tarjetas', '🪪'], ['Derecho', '⚖'], ['Tablas y cuadros', '📊'],
+  ['Procesos y análisis', '🔁'], ['Neón y tecnología', '✨'], ['Web, apps y sistemas', '🖥']
+];
+function categoriasInicio(){
+  const conocidas = INICIO_CATS.map(c => c[0]);
+  return [...INICIO_CATS.filter(([c]) => CATEGORIAS.includes(c)), ...CATEGORIAS.filter(c => !conocidas.includes(c)).map(c => [c, '•'])]
+    .filter(([c]) => CATALOGO.some(it => it.cat === c));
+}
+function abrirInicioPestana(id){
+  const b = document.querySelector(`#pestanas button[data-tab="${id}"]`);
+  if (!b) return;
+  if (!b.classList.contains('activa') || !$('lateral').classList.contains('abierto')) b.click();
+}
+function inicioSilueta(w, h){
+  const k = 40 / Math.max(w, h);
+  return `<span class="inSil" aria-hidden="true"><i style="width:${Math.max(9, Math.round(w * k))}px;height:${Math.max(9, Math.round(h * k))}px"></i></span>`;
+}
+function hayDisenoInicio(){ return canvas.getObjects().length > 0 || paginas.length > 1; }
+// deja el diseño en blanco sin preguntar (ya se preguntó antes)
+function disenoEnBlanco(){
+  enDrive = false; setTimeout(() => indicadorGuardado('nuevo'), 50);
+  restaurando = true; canvas.clear(); canvas.backgroundColor = '#ffffff'; restaurando = false;
+  $('nombreDiseno').value = 'Mi diseño'; historial = []; hi = -1;
+  paginas = [null]; actual = 0; miniaturas = []; notaPagina = ''; mostrarNotas();
+  medidaReal = null; if (typeof pintarMedida === 'function') pintarMedida();
+  canvas.requestRenderAll(); renderCapas(); actualizarPanel(); guardarEstado();
+}
+function empezarNuevoInicio(que){
+  if (!hayDisenoInicio()) return true;
+  const nom = ($('nombreDiseno').value || 'Mi diseño').trim();
+  if (!confirm(`Vas a empezar ${que}.\n\nTu diseño «${nom}» se va a cambiar. Si lo quieres conservar, toca «Cancelar», luego «Seguir con mi diseño» y guárdalo.`)) return false;
+  disenoEnBlanco(); return true;
+}
+(function(){
+  const d = document.createElement('div'); d.id = 'inicioApp'; d.hidden = true;
+  d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'inTitulo');
+  const voz = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  const logo = document.querySelector('#barra .logoImg');
+  d.innerHTML = `<header class="inCab">
+      <div class="inMarca">${logo ? `<img src="${logo.src}" alt="">` : ''}<span><b>Diseñador</b><small>APIK-DESING</small></span></div>
+      <div class="inModos" role="group" aria-label="Cómo quieres ver el Diseñador">
+        <button type="button" data-modo="sencillo" title="Lo básico, botones grandes y ayuda paso a paso">😊 <span>Sencillo</span></button>
+        <button type="button" data-modo="completo" title="Todas las herramientas, para quien ya diseña">🎨 <span>Completo</span></button>
+      </div>
+      <nav class="inNav" aria-label="Accesos">
+        <button type="button" id="inAbrir">📂 <span>Abrir</span></button>
+        <button type="button" id="inEscuela" hidden>🎓 <span>Mi escuela</span></button>
+        <button type="button" class="inEntrar" id="inEntrar">Ir al diseñador →</button>
+      </nav>
+    </header>
+    <main class="inCuerpo">
+      <section class="inHeroe">
+        <div class="inHeroeTxt">
+          <h1 id="inTitulo">¿Qué quieres crear hoy?</h1>
+          <p>Escribe ${voz ? 'o dicta ' : ''}lo que necesitas y elige un diseño listo para cambiar a tu gusto.</p>
+          <form class="inBusca" id="inForm" role="search">
+            <input id="inTexto" type="search" placeholder="Ej.: tarea de ciencias, línea del tiempo, menú…" aria-label="¿Qué quieres crear?" autocomplete="off" enterkeyhint="search">
+            ${voz ? '<button type="button" class="inVoz" id="inVoz" aria-label="Dictar con la voz" title="Dictar con la voz">🎙</button>' : ''}
+            <button type="submit" class="inIr">Buscar</button>
+          </form>
+          <div class="inIdeas" aria-label="Ideas">${INICIO_IDEAS.map(t => `<button type="button" data-idea="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+        </div>
+        <div class="inSeguir" id="inSeguir" hidden>
+          <span class="inEtq">Tu último diseño</span>
+          <div class="inSeguirMini"><img id="inSeguirImg" alt=""></div>
+          <b id="inSeguirNom"></b>
+          <button type="button" class="inEntrar" id="inSeguirBtn">✏ Seguir con mi diseño</button>
+        </div>
+      </section>
+      <section class="inFacil" id="inFacil" aria-labelledby="inFacilTitulo"></section>
+      <ul class="inVentajas" aria-label="Por qué el Diseñador">
+        <li title="Sin plan Pro, sin coronitas de pago y sin subidas de precio">💸 Gratis de verdad</li>
+        <li title="Se guardan en tu equipo, salvo que tú los subas a la nube">🔒 Tus diseños se quedan en tu equipo</li>
+        <li title="Instálalo como app y sigue diseñando sin internet (la escuela, la nube y la IA sí lo necesitan)">📶 Funciona sin internet</li>
+        <li title="No vendemos tus datos ni mostramos publicidad">🚫 Sin anuncios</li>
+        <li><a href="inicio.html#diferente" target="_blank" rel="noopener">¿Por qué es diferente? →</a></li>
+      </ul>
+      <section class="inFila" aria-labelledby="inTitTam">
+        <h2 id="inTitTam">Empieza en blanco</h2>
+        <div class="inFormatos">${INICIO_FORMATOS.map(([t, s, w, h], i) => `<button type="button" class="inFormato" data-fmt="${i}">${inicioSilueta(w, h)}<span><b>${esc(t)}</b><small>${esc(s)}</small></span></button>`).join('')}
+          <button type="button" class="inFormato" id="inOtro"><span class="inSil" aria-hidden="true"><i class="otro">⋯</i></span><span><b>Otro tamaño</b><small>Tú eliges</small></span></button></div>
+        <div class="inAtajos"><span>O ve directo a:</span>${INICIO_ATAJOS.map(([ico, t], i) => `<button type="button" data-at="${i}">${ico} ${esc(t)}</button>`).join('')}</div>
+      </section>
+      <section class="inGaleria" aria-labelledby="inTitPl">
+        <div class="inGalCab">
+          <h2 id="inTitPl">Plantillas</h2>
+          <span id="inCuenta" class="inCuenta" aria-live="polite"></span>
+          <button type="button" class="inVolverRutas" id="inRegresarFacil" hidden>← Volver a opciones fáciles</button>
+        </div>
+        <div class="inCats" id="inCats" role="group" aria-label="Categorías"></div>
+        <div id="inLista"></div>
+      </section>
+      <footer class="inPie">
+        <button type="button" class="inLink" id="inPasos">🚀 ¿Primera vez? Te guío paso a paso</button>
+        <button type="button" class="inLink" id="inLetras" aria-pressed="false">Aa Letras grandes</button>
+      </footer>
+    </main>`;
+  document.body.appendChild(d);
+  const texto = $('inTexto');
+  let cat = 'Todas', consulta = '', rutaFacil = '';
+  // ---------- galería ----------
+  const tarjeta = it => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'inTpl'; b.title = it.nombre;
+    const [w, h] = it.tam || [1080, 1080];
+    b.innerHTML = `<span class="inTplMini" style="--ar:${(w / h).toFixed(3)}">${it.vista ? `<img src="${it.vista}" alt="" loading="lazy">` : '<i class="inCargando" aria-hidden="true"></i>'}</span><span class="inTplNom">${esc(it.nombre)}</span>`;
+    b.onclick = () => usarPlantillaInicio(it);
+    if (!it.vista){ it.botonInicio = b; pedirVista(it, b); }
+    return b;
+  };
+  function pintarFacil(){
+    const seccion=$('inFacil'); if(!seccion)return;
+    seccion.hidden=!modoSencillo()||!!consulta||d.classList.contains('mostrarTodo');
+    d.classList.toggle('modoFacil',modoSencillo());
+    if(seccion.hidden)return;
+    const ruta=INICIO_RUTAS.find(x=>x.id===rutaFacil);
+    if(!ruta){
+      seccion.innerHTML=`<h2 id="inFacilTitulo">Elige lo que quieres hacer</h2><p class="inFacilIntro">Te enseñamos unos diseños listos. Después podrás cambiar las palabras, colores y fotos.</p><div class="inRutas">${INICIO_RUTAS.map(x=>`<button type="button" class="inRuta" data-ruta="${x.id}"><span aria-hidden="true">${x.ico}</span><b>${x.nombre}</b><small>${x.detalle}</small></button>`).join('')}</div><button type="button" class="inExplorar" id="inExplorarTodo">Quiero ver todas las opciones</button>`;
+      seccion.querySelectorAll('[data-ruta]').forEach(b=>b.onclick=()=>{rutaFacil=b.dataset.ruta;pintarFacil();seccion.scrollIntoView({block:'start',behavior:'smooth'});});
+      $('inExplorarTodo').onclick=()=>{d.classList.add('mostrarTodo');seccion.hidden=true;pintarGaleria();};
+      return;
     }
-    cargaJSZip = null; throw new Error('No se pudo cargar la herramienta para hacer el ZIP. Revisa tu internet.');
-  })();
-  return cargaJSZip;
-}
-(function(){
-  const sel = $('eFormato'); if (!sel) return;
-  const jpg = sel.querySelector('option[value="jpeg"]');
-  const o = document.createElement('option'); o.value = 'webp'; o.textContent = 'WEBP (ligera, para páginas web)';
-  if (jpg) jpg.after(o); else sel.appendChild(o);
-  // «juntar en un ZIP» cuando se descargan varias páginas como imagen
-  const filaPag = $('ePaginas') && $('ePaginas').closest('.fila');
-  if (filaPag){
-    const f = document.createElement('div'); f.className = 'fila'; f.id = 'filaZip'; f.hidden = true;
-    f.innerHTML = '<label for="eZip">Juntar en un ZIP</label><input type="checkbox" id="eZip" checked><span class="hint" style="font-size:11px">un solo archivo con todas las páginas</span>';
-    filaPag.after(f);
-    const ver = () => { f.hidden = !($('ePaginas').value === 'todas' && paginas.length > 1 && ['png', 'jpeg', 'webp'].includes(sel.value)); };
-    sel.addEventListener('change', ver); $('ePaginas').addEventListener('change', ver);
-    { const orig = abrirModal.directo || abrirModal; const pon = function(id){ const r = orig.apply(this, arguments); if (id === 'mExportar') setTimeout(ver, 0); return r; };
-      if (abrirModal.directo) abrirModal.directo = pon; }
-    setInterval(() => { if ($('mExportar').classList.contains('abierto')) ver(); }, 800);
+    const grupos=ruta.cats.map(nombre=>({nombre,items:CATALOGO.filter(it=>it.cat===nombre).slice(0,2)})).filter(g=>g.items.length);
+    seccion.innerHTML=`<div class="inFacilPaso"><button type="button" class="inVolverRutas" id="inVolverRutas">← Cambiar de opción</button><span>PASO 2 DE 2</span></div><h2 id="inFacilTitulo">Elige un diseño para ${ruta.nombre.toLowerCase()}</h2><p class="inFacilIntro">Toca el ejemplo que te guste. No te preocupes: todo se puede cambiar después.</p><div class="inRutasPlantillas">${grupos.map(g=>`<section><h3>${esc(g.nombre)}</h3><div class="inRejilla inFacilRejilla"></div></section>`).join('')}</div><p class="inFacilTip">💡 ¿No te convence? Puedes regresar y elegir otro camino.</p><button type="button" class="inExplorar" id="inExplorarTodo">Ver todas las plantillas</button>`;
+    seccion.querySelectorAll('.inRutasPlantillas section').forEach((grupo,i)=>grupos[i].items.forEach(it=>grupo.querySelector('.inRejilla').appendChild(tarjeta(it))));
+    $('inVolverRutas').onclick=()=>{rutaFacil='';pintarFacil();};
+    $('inExplorarTodo').onclick=()=>{d.classList.add('mostrarTodo');seccion.hidden=true;pintarGaleria();};
   }
-  // la transparencia también vale para WEBP
-  const t = $('eTransp'); if (t){ const fila = t.closest('.fila'); const ver = () => { if (fila && ['png', 'webp'].includes(sel.value)) fila.style.display = ''; }; sel.addEventListener('change', ver); }
-})();
-
-/* ---------- carpetas de capas ---------- */
-const carpetasAbiertas = new Set();
-function seleccionarVarios(objs){
-  const v = objs.filter(x => x.visible && x.selectable !== false && !x.esFondo);
-  canvas.discardActiveObject();
-  if (v.length === 1) canvas.setActiveObject(v[0]);
-  else if (v.length > 1) canvas.setActiveObject(new fabric.ActiveSelection(v, { canvas }));
-  canvas.requestRenderAll();
-}
-function filaCarpeta(nombre, miembros, sel){
-  const li = document.createElement('li'); li.className = 'carpetaCapa' + (miembros.some(m => sel.has(m)) ? ' conSel' : '');
-  const abierta = carpetasAbiertas.has(nombre) || miembros.some(m => sel.has(m));
-  const visible = miembros.some(m => m.visible), bloq = miembros.length && miembros.every(m => m.bloqueado);
-  li.innerHTML = `<button class="flecha" title="${abierta ? 'Cerrar' : 'Abrir'} la carpeta" aria-expanded="${abierta}">${abierta ? '▾' : '▸'}</button>
-    <span class="ic">📁</span><span class="cn" title="Clic para seleccionar todo · doble clic para renombrar">${esc(nombre)} <small>(${miembros.length})</small></span>
-    <button title="Mostrar / ocultar la carpeta">${visible ? '👁' : '◌'}</button>
-    <button title="Bloquear / desbloquear la carpeta">${bloq ? '🔒' : '🔓'}</button>
-    <button title="Deshacer la carpeta (las capas se quedan)">✕</button>`;
-  const [bf, bv, bl, bx] = li.querySelectorAll('button');
-  const todos = () => miembros.flatMap(m => miembrosCapa(m));
-  bf.onclick = e => { e.stopPropagation(); if (carpetasAbiertas.has(nombre)) carpetasAbiertas.delete(nombre); else carpetasAbiertas.add(nombre); renderCapas(); };
-  li.querySelector('.cn').onclick = () => { seleccionarVarios(miembros.filter(m => !m.tabla)); };
-  li.querySelector('.cn').ondblclick = () => {
-    const n = prompt('Nombre de la carpeta:', nombre); if (n === null || !n.trim() || n.trim() === nombre) return;
-    todos().forEach(x => x.carpeta = n.trim()); if (carpetasAbiertas.delete(nombre)) carpetasAbiertas.add(n.trim());
-    accionHist = 'Renombrar carpeta'; renderCapas(); guardarEstado();
-  };
-  bv.onclick = e => { e.stopPropagation(); const v = !visible; todos().forEach(x => x.visible = v); if (!v) canvas.discardActiveObject(); accionHist = (v ? 'Mostrar' : 'Ocultar') + ' carpeta «' + nombre + '»'; canvas.requestRenderAll(); renderCapas(); guardarEstado(); };
-  bl.onclick = e => { e.stopPropagation(); const v = !bloq; todos().forEach(x => bloquear(x, v)); canvas.discardActiveObject(); accionHist = (v ? 'Bloquear' : 'Desbloquear') + ' carpeta «' + nombre + '»'; canvas.requestRenderAll(); renderCapas(); actualizarPanel(); guardarEstado(); };
-  bx.onclick = e => { e.stopPropagation(); todos().forEach(x => { delete x.carpeta; }); accionHist = 'Deshacer carpeta «' + nombre + '»'; renderCapas(); guardarEstado(); };
-  // soltar una capa encima de la carpeta la mete en ella
-  li.addEventListener('dragover', e => { e.preventDefault(); li.classList.add('destino'); });
-  li.addEventListener('dragleave', () => li.classList.remove('destino'));
-  li.addEventListener('drop', e => {
-    e.preventDefault(); li.classList.remove('destino');
-    const mov = porId(e.dataTransfer.getData('text/plain')); if (!mov || mov.carpeta === nombre) return;
-    miembrosCapa(mov).forEach(x => x.carpeta = nombre); accionHist = 'Meter a la carpeta «' + nombre + '»';
-    if (miembros[0]) moverCapaSobre(mov, miembros[miembros.length - 1]); else { renderCapas(); guardarEstado(); }
-  });
-  return li;
-}
-function nuevaCarpeta(){
-  const sel = canvas.getActiveObjects().map(nodoBase).filter(o => o && !o.esFondo);
-  if (!sel.length) return toast('Primero selecciona las capas que quieres juntar (con Shift o arrastrando un recuadro)');
-  const usados = new Set(canvas.getObjects().map(o => o.carpeta).filter(Boolean));
-  let n = 1; while (usados.has('Carpeta ' + n)) n++;
-  const nombre = prompt('Nombre de la carpeta:', 'Carpeta ' + n); if (nombre === null || !nombre.trim()) return;
-  sel.forEach(o => (o.tabla ? celdasDe(o.tabla).flatMap(c => [c, porId(c.formaTexto)].filter(Boolean)) : miembrosCapa(o)).forEach(x => x.carpeta = nombre.trim()));
-  carpetasAbiertas.add(nombre.trim()); accionHist = 'Nueva carpeta «' + nombre.trim() + '»';
-  renderCapas(); guardarEstado(); toast('📁 Carpeta creada. Arrastra más capas encima para meterlas.');
-}
-(function(){
-  const ul = $('capas'); if (!ul) return;
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'pb bCarpeta'; b.id = 'bNuevaCarpeta';
-  b.innerHTML = '📁 Nueva carpeta con lo seleccionado'; b.onclick = nuevaCarpeta;
-  ul.before(b);
-})();
-
-/* ---------- historial de cambios ---------- */
-const nombreCorto = o => {
-  if (!o) return 'algo';
-  if (esTexto(o)) return 'texto «' + (o.text || '').replace(/\s+/g, ' ').trim().slice(0, 18) + ((o.text || '').length > 18 ? '…' : '') + '»';
-  if (o.type === 'image') return 'imagen'; if (o.type === 'activeSelection') return 'varios elementos'; if (o.type === 'group') return 'grupo';
-  if (o.tabla) return 'tabla'; if (o.type === 'conector') return 'conector'; if (o.trazoLibre) return 'dibujo';
-  return o.name && !/^(rect|circle|path|polygon|triangle|ellipse|line)$/i.test(o.name) ? o.name.toLowerCase() : 'figura';
-};
-let agregadosHist = 0;
-// estos avisos tienen que llegar antes que los que guardan el paso en el historial
-const alPrincipio = (ev, fn) => { canvas.on(ev, fn); const l = canvas.__eventListeners && canvas.__eventListeners[ev]; if (l && l[l.length - 1] === fn){ l.pop(); l.unshift(fn); } };
-alPrincipio('object:added', e => { if (restaurando || generandoVista) return; agregadosHist++; accionHist = agregadosHist > 3 ? 'Agregar varios elementos' : 'Agregar ' + nombreCorto(e.target); });
-alPrincipio('object:removed', e => { if (restaurando || generandoVista) return; accionHist = 'Borrar ' + nombreCorto(e.target); });
-alPrincipio('object:modified', e => {
-  const a = (e.action || (e.transform && e.transform.action) || '');
-  accionHist = (/rotate/.test(a) ? 'Girar ' : /scale|resiz/.test(a) ? 'Cambiar el tamaño de ' : /drag/.test(a) ? 'Mover ' : 'Cambiar ') + nombreCorto(e.target);
-});
-alPrincipio('text:editing:exited', e => { accionHist = 'Escribir en ' + nombreCorto(e.target); });
-{ const orig = guardarEstado; guardarEstado = function(){ const r = orig.apply(this, arguments); agregadosHist = 0; if ($('mHistorial') && $('mHistorial').classList.contains('abierto')) pintarHistorial(); return r; }; }
-function haceCuanto(t){
-  if (!t) return ''; const s = Math.round((Date.now() - t) / 1000);
-  if (s < 10) return 'ahora'; if (s < 60) return 'hace ' + s + ' s'; if (s < 3600) return 'hace ' + Math.round(s / 60) + ' min';
-  return new Date(t).toLocaleTimeString('es-MX', { hour:'numeric', minute:'2-digit' });
-}
-function pintarHistorial(){
-  const ul = $('histLista'); if (!ul) return;
-  if (historialInfo.length !== historial.length) historialInfo = historial.map((_, i) => historialInfo[i] || { t:null, txt:'Cambio' });
-  ul.innerHTML = '';
-  for (let i = historial.length - 1; i >= 0; i--){
-    const inf = historialInfo[i] || {}, li = document.createElement('li');
-    const txt = i === 0 ? 'Así empezó (lo más antiguo que se guardó)' : inf.txt || 'Cambio';
-    li.innerHTML = `<button type="button" class="${i === hi ? 'actual' : i > hi ? 'futuro' : ''}" ${i === hi ? 'aria-current="step"' : ''}><span class="hNum">${i + 1}</span><span class="hTxt">${esc(txt)}</span><span class="hT">${i === hi ? 'estás aquí' : haceCuanto(inf.t)}</span></button>`;
-    li.querySelector('button').onclick = () => { if (i === hi) return; hi = i; cargarJSON(historial[i], false, () => { pintarHistorial(); }); };
-    ul.appendChild(li);
-  }
-  $('histInfo').textContent = `${historial.length} ${historial.length === 1 ? 'paso guardado' : 'pasos guardados'}. Toca uno para regresar a ese momento; después puedes ir hacia adelante otra vez mientras no hagas un cambio nuevo.`;
-}
-(function(){
-  const m = document.createElement('div'); m.className = 'modal'; m.id = 'mHistorial';
-  m.innerHTML = `<div class="caja" role="dialog" aria-modal="true" aria-labelledby="histTitulo">
-    <h3 id="histTitulo">🕘 Historial de cambios</h3>
-    <p class="hint" id="histInfo" style="padding-top:0"></p>
-    <ul class="histLista" id="histLista"></ul>
-    <div class="acciones"><button class="btnS" onclick="cerrarModal('mHistorial')">Cerrar</button></div>
-  </div>`;
-  document.body.appendChild(m);
-  m.addEventListener('click', e => { if (e.target === m) cerrarModal('mHistorial'); });
-  const vista = $('maVista');
-  if (vista){ const b = document.createElement('button'); b.className = 'tb'; b.type = 'button'; b.textContent = '🕘 Historial de cambios'; b.onclick = () => abrirHistorial(); vista.appendChild(b); }
-})();
-function abrirHistorial(){ pintarHistorial(); abrirModal('mHistorial'); }
-
-/* ---------- reglas en el borde del lienzo ---------- */
-function reglasActivas(){
-  try { const v = localStorage.getItem('disenador_reglas'); if (v) return v === '1'; } catch (e) {}
-  return !(typeof modoSencillo === 'function' && modoSencillo());
-}
-(function(){
-  const area = $('area'); if (!area) return;
-  const mk = cls => { const c = document.createElement('canvas'); c.className = 'regla ' + cls; c.setAttribute('aria-hidden', 'true'); document.body.appendChild(c); return c; };
-  const rh = mk('reglaH'), rv = mk('reglaV'), esq = document.createElement('button');
-  esq.className = 'reglaEsq'; esq.type = 'button'; esq.title = 'Cambiar unidad de las reglas (px / cm)'; esq.setAttribute('aria-label', esq.title); document.body.appendChild(esq);
-  let unidad = 'auto', raton = null, raf = 0;
-  try { unidad = localStorage.getItem('disenador_reglasUnidad') || 'auto'; } catch (e) {}
-  const GROSOR = 20;
-  const unidadReal = () => unidad === 'auto' ? (typeof medidaReal !== 'undefined' && medidaReal ? 'cm' : 'px') : unidad;
-  const pxPorUnidad = () => unidadReal() === 'cm' ? ((typeof medidaReal !== 'undefined' && medidaReal && medidaReal.pxcm) || (96 / 2.54)) : 1;   // sin medida real: 96 px por pulgada, como en pantalla
-  function paso(pxPantallaPorUnidad){
-    for (const p of [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000]) if (p * pxPantallaPorUnidad >= 48) return p;
-    return 10000;
-  }
-  function dibujar(){
-    raf = 0;
-    const on = reglasActivas() && !matchMedia('(max-width: 820px)').matches && !document.documentElement.classList.contains('enfoque') && !document.body.classList.contains('conInicio');
-    [rh, rv, esq].forEach(x => x.hidden = !on); if (!on) return;
-    const a = area.getBoundingClientRect(), env = $('envoltura').getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
-    const css = getComputedStyle(document.documentElement), fondo = css.getPropertyValue('--panel').trim() || '#fff', linea = css.getPropertyValue('--suave').trim() || '#888', borde = css.getPropertyValue('--borde').trim() || '#ddd', acento = css.getPropertyValue('--morado').trim() || '#0a7';
-    const u = pxPorUnidad(), k = zoom * u, p = paso(k), sub = p / (p % 5 === 0 ? 5 : p % 2 === 0 ? 2 : 1);
-    esq.style.cssText = `left:${a.left}px;top:${a.top}px;width:${GROSOR}px;height:${GROSOR}px`; esq.textContent = unidadReal();
-    [[rh, a.left + GROSOR, a.top, a.width - GROSOR, GROSOR, true], [rv, a.left, a.top + GROSOR, GROSOR, a.height - GROSOR, false]].forEach(([c, x, y, w, h, hor]) => {
-      c.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
-      if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)){ c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
-      const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-      g.fillStyle = fondo; g.fillRect(0, 0, w, h);
-      const o0 = hor ? env.left - x : env.top - y, largo = hor ? w : h, total = (hor ? W : H) / u;
-      // la parte que corresponde a la hoja se marca un poco
-      g.fillStyle = 'rgba(127,127,127,.10)'; if (hor) g.fillRect(o0, 0, total * k, h); else g.fillRect(0, o0, w, total * k);
-      g.strokeStyle = linea; g.fillStyle = linea; g.lineWidth = 1; g.font = '600 9.5px Inter, system-ui, sans-serif'; g.textBaseline = 'top';
-      const ini = Math.floor(-o0 / k / sub) * sub, fin = (largo - o0) / k;
-      g.beginPath();
-      for (let v = ini; v <= fin; v += sub){
-        const pos = Math.round(o0 + v * k) + 0.5, mayor = Math.abs(v / p - Math.round(v / p)) < 1e-6;
-        const l = mayor ? GROSOR : (Math.abs(v / (p / 2) - Math.round(v / (p / 2))) < 1e-6 ? 8 : 5);
-        if (hor){ g.moveTo(pos, GROSOR); g.lineTo(pos, GROSOR - l); } else { g.moveTo(GROSOR, pos); g.lineTo(GROSOR - l, pos); }
-        if (mayor){
-          const t = String(Math.round(v * 100) / 100);
-          if (hor) g.fillText(t, pos + 3, 2);
-          else { g.save(); g.translate(2, pos + 3); g.rotate(Math.PI / 2); g.fillText(t, 0, -9); g.restore(); }
-        }
-      }
-      g.stroke();
-      g.strokeStyle = borde; g.beginPath(); if (hor){ g.moveTo(0, h - 0.5); g.lineTo(w, h - 0.5); } else { g.moveTo(w - 0.5, 0); g.lineTo(w - 0.5, h); } g.stroke();
-      // dónde está el ratón y lo seleccionado
-      const o = activo();
-      if (o){ const b = o.getBoundingRect(true, true); g.fillStyle = 'rgba(14,165,233,.22)';
-        if (hor) g.fillRect(o0 + b.left * zoom, 0, b.width * zoom, h); else g.fillRect(0, o0 + b.top * zoom, w, b.height * zoom); }
-      if (raton){ g.strokeStyle = acento; g.beginPath(); const pp = Math.round(o0 + (hor ? raton.x : raton.y) * zoom) + 0.5; if (hor){ g.moveTo(pp, 0); g.lineTo(pp, h); } else { g.moveTo(0, pp); g.lineTo(w, pp); } g.stroke(); }
-    });
-  }
-  const pedir = () => { if (!raf) raf = requestAnimationFrame(dibujar); };
-  window.repintarReglas = pedir;
-  area.addEventListener('scroll', pedir, { passive:true }); addEventListener('resize', pedir);
-  if (window.ResizeObserver) new ResizeObserver(pedir).observe(area);
-  ['after:render', 'selection:cleared'].forEach(ev => canvas.on(ev, pedir));
-  canvas.on('mouse:move', e => { const p = canvas.getPointer(e.e); raton = p; pedir(); });
-  canvas.on('mouse:out', () => { raton = null; pedir(); });
-  { const orig = acomodarLienzo; acomodarLienzo = function(){ const r = orig.apply(this, arguments); pedir(); return r; }; }
-  esq.onclick = () => { unidad = unidadReal() === 'px' ? 'cm' : 'px'; try { localStorage.setItem('disenador_reglasUnidad', unidad); } catch (e) {} pedir(); toast('Reglas en ' + (unidad === 'cm' ? 'centímetros' : 'píxeles')); };
-  new MutationObserver(pedir).observe(document.documentElement, { attributes:true, attributeFilter:['class'] });
-  new MutationObserver(pedir).observe(document.body, { attributes:true, attributeFilter:['class'] });
-  const vista = $('maVista');
-  if (vista){ const b = document.createElement('button'); b.className = 'tb'; b.type = 'button'; b.id = 'bReglas';
-    const etq = () => b.textContent = (reglasActivas() ? '📏 Ocultar reglas' : '📏 Mostrar reglas');
-    b.onclick = () => { try { localStorage.setItem('disenador_reglas', reglasActivas() ? '0' : '1'); } catch (e) {} etq(); pedir(); };
-    etq(); vista.appendChild(b); new MutationObserver(etq).observe(document.documentElement, { attributes:true, attributeFilter:['class'] }); }
-  setTimeout(pedir, 300);
-})();
-/* =========================================================
-   ÍCONOS DIBUJADOS TAMBIÉN EN LA PÁGINA DE INICIO, LA DESCARGA Y EL EDITOR DE FOTOS
-   Los emojis se ven distintos en cada celular (y en equipos viejos salen como cuadritos).
-   Aquí se cambian por dibujos del mismo estilo que los de la barra (`ICONOS_UI` de 68-…).
-   Solo se tocan los textos de estas ventanas; lo que está dentro de los diseños no cambia.
-   ========================================================= */
-Object.assign(ICONOS_UI, {
-  cerebro:'M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V6a2 2 0 0 0-3-2zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1',
-  varita:'M4 20 16 8M15 3v3M21 9h-3M19.5 4.5l-2 2M13 6l5 5',
-  qr:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 20h2M20 14v2',
-  video:'M3 6h12v12H3zM15 10l6-3v10l-6-3',
-  reducir:'M6 3h8l4 4v14H6zM14 3v4h4M12 10v7M9 14l3 3 3-3',
-  megafono:'M3 10v4h3l8 5V5l-8 5zM18 9a4 4 0 0 1 0 6M6 14l1 6h3l-1-5',
-  libros:'M4 19V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h13',
-  reloj:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3 2',
-  microscopio:'M6 21h12M9 17h6M12 17v-3M10 3l4 2-3 6-4-2zM14 9a5 5 0 0 1-1 9',
-  pin:'M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11zM12 8a2 2 0 1 0 0 4a2 2 0 1 0 0-4z',
-  impresora:'M7 8V3h10v5M7 17H4v-7h16v7h-3M7 14h10v7H7z',
-  bolsa:'M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2',
-  credencial:'M3 5h18v14H3zM7 10a2 2 0 1 0 4 0a2 2 0 1 0-4 0M6 16c1-2 5-2 6 0M14 9h4M14 13h4',
-  balanza:'M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z',
-  grafica:'M4 4v16h16M8 16v-5M12 16V8M16 16v-3',
-  ciclo:'M20 11a8 8 0 0 0-14-5L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4',
-  carita:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01',
-  paleta:'M12 3a9 9 0 0 0 0 18c1.5 0 2-1 2-2 0-1.5-1-2 0-3 .7-.7 2-.5 3-.5a4 4 0 0 0 4-4c0-4.5-4-8.5-9-8.5zM7.5 11h.01M10 7h.01M15 7.5h.01',
-  birrete:'M2 9l10-5 10 5-10 5zM6 11v5c3 2.5 9 2.5 12 0v-5M22 9v5',
-  microfono:'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
-  dinero:'M3 6h18v12H3zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM6 9h.01M18 15h.01',
-  candado:'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4', candadoAbierto:'M5 11h14v10H5zM8 11V7a4 4 0 0 1 7.5-2',
-  senal:'M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M12 20h.01',
-  prohibido:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM5.6 5.6l12.8 12.8',
-  cohete:'M12 15l-3-3c1-5 4-8 10-9-1 6-4 9-7 12zM9 12l-4 1-2 3 4 1M12 15l-1 4 3 2 1-4M5 19l2-2',
-  casa:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
-  mano:'M9 11V4a1.5 1.5 0 0 1 3 0v6M12 10V8.5a1.5 1.5 0 0 1 3 0V11M15 10.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-3l-2-4a1.5 1.5 0 0 1 2.5-1.5L9 15',
-  flechaAbajo:'M12 4v16M6 14l6 6 6-6', flechaIzq:'M20 12H4M10 6l-6 6 6 6',
-  foco:'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z',
-  teclado:'M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10',
-  personas:'M9 11a3 3 0 1 0 0-6a3 3 0 1 0 0 6zM3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M17 14a5 5 0 0 1 4 6',
-  documento:'M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6',
-  gota:'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z',
-  borrador:'M16 3l5 5-11 11H5l-3-3zM9 10l5 5M10 21h11',
-  curita:'M4.5 14.5l10-10a3.5 3.5 0 0 1 5 5l-10 10a3.5 3.5 0 0 1-5-5zM9 9l6 6M11 12h.01M13 11h.01',
-  ojo:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z',
-  deslizador:'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M16 4v4M10 10v4M18 16v4',
-  pincel:'M18 3l3 3-9 9-3-3zM9 12c-3 0-5 2-5 5 0 1-1 2-2 2 2 2 7 2 9-1 1-1.5 1-3 1-3',
-  tijeras:'M6 3a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM6 15a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM8.5 7.5 20 19M8.5 16.5 20 5',
-  girar:'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5',
-  celular:'M7 2h10v20H7zM11 18h2',
-  fabrica:'M3 21V10l6 4V10l6 4V4h5v17zM7 17h2M13 17h2',
-  engrane:'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1',
-  calendario:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',
-  fiesta:'M4 20l4-12 8 8zM14 4v2M19 9h2M17 4l-1 2M20 13l-2-1M10 3c.5 2 0 3-1 4',
-  regla:'M3 16 16 3l5 5L8 21zM7 12l2 2M10 9l2 2M13 6l2 2'
-});
-const EMOJI_ICONO = {
-  '🧠':'cerebro', '🪄':'varita', '🔳':'qr', '🎬':'video', '📉':'reducir', '★':'marca', '⭐':'marca', '📣':'megafono', '📚':'libros',
-  '▶':'play', '🕒':'reloj', '🕓':'reloj', '🕗':'reloj', '🕘':'reloj', '🔬':'microscopio', '🖼':'imagen', '📌':'pin', '📍':'pin',
-  '🖨':'impresora', '🛍':'bolsa', '🪪':'credencial', '⚖':'balanza', '📊':'grafica', '🔁':'ciclo', '✨':'elementos', '🖥':'monitor',
-  '😊':'carita', '🎨':'paleta', '📂':'carpeta', '📁':'carpeta', '🎓':'birrete', '🎙':'microfono', '✏':'lapiz', '🖍':'lapiz',
-  '💸':'dinero', '🔒':'candado', '🔓':'candadoAbierto', '📶':'senal', '🚫':'prohibido', '🚀':'cohete', '🏠':'casa', '👆':'mano',
-  '👇':'flechaAbajo', '👈':'flechaIzq', '💡':'foco', '⌨':'teclado', '👥':'personas', '📄':'documento', '💧':'gota', '🧽':'borrador',
-  '🩹':'curita', '👁':'ojo', '🎚':'deslizador', '🖌':'pincel', '✂':'tijeras', '↺':'girar', '↩':'girar', '📱':'celular', '🏭':'fabrica',
-  '⚙':'engrane', '📅':'calendario', '🎉':'fiesta', '📏':'regla', '⬇':'descargar', '✓':'listo', '✕':'cerrar', '↶':'deshacer', '↷':'rehacer',
-  '▦':'plantillas', '🗑':'basura', '🔍':'buscar', '🗓':'calendario', '🔗':'unir'
-};
-const ZONAS_EMOJI = ['#inicioApp', '#mDescargaFacil', '#editorFoto', '#mReducirPDF', '#mHistorial', '#ayudaS', '#bModo'];
-const RX_EMOJI = new RegExp('(' + Object.keys(EMOJI_ICONO).sort((a, b) => b.length - a.length).join('|') + ')️?', 'gu');
-function iconizarEmojis(raiz){
-  if (!raiz || raiz.nodeType !== 1 || raiz.closest('svg, canvas, textarea, [contenteditable="true"]')) return;
-  const tw = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, { acceptNode: n =>
-    !RX_EMOJI.test(n.data) ? NodeFilter.FILTER_REJECT
-      : (RX_EMOJI.lastIndex = 0, n.parentElement.closest('svg, script, style, textarea, option, [contenteditable="true"]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
-  const lista = []; for (let n; (n = tw.nextNode());) lista.push(n);
-  RX_EMOJI.lastIndex = 0;
-  lista.forEach(n => {
-    const frag = document.createDocumentFragment(); let ult = 0;
-    n.data.replace(RX_EMOJI, (m, g, pos) => {
-      if (pos > ult) frag.appendChild(document.createTextNode(n.data.slice(ult, pos)));
-      const sp = document.createElement('span'); sp.className = 'icoCaja icoE'; sp.innerHTML = svgIcono(EMOJI_ICONO[g]);
-      frag.appendChild(sp); ult = pos + m.length; return m;
-    });
-    if (ult < n.data.length) frag.appendChild(document.createTextNode(n.data.slice(ult)));
-    n.parentNode.replaceChild(frag, n);
-  });
-}
-(function(){
-  const vistas = new WeakSet();
-  const vigilar = el => {
-    if (!el || vistas.has(el)) return; vistas.add(el);
-    iconizarEmojis(el);
-    let pend = new Set(), prog = false;
-    new MutationObserver(muts => {
-      muts.forEach(m => {
-        if (m.type === 'characterData'){ if (m.target.parentElement) pend.add(m.target.parentElement); return; }
-        m.addedNodes.forEach(x => pend.add(x.nodeType === 1 ? x : x.parentElement));
+  function pintarGaleria(){
+    const lista = $('inLista'); lista.innerHTML = '';
+    const palabras = palabrasBusquedaCatalogo(consulta);
+    const cats = categoriasInicio();
+    $('inRegresarFacil').hidden=!(modoSencillo()&&d.classList.contains('mostrarTodo'));
+    $('inCats').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.cat === cat ? 'true' : 'false'));
+    if (cat === 'Todas' && !palabras.length){
+      let total = 0;
+      cats.forEach(([c, ico]) => {
+        const items = CATALOGO.filter(it => it.cat === c); if (!items.length) return; total += items.length;
+        const s = document.createElement('div'); s.className = 'inGrupo';
+        s.innerHTML = `<div class="inGrupoCab"><h3>${ico} ${esc(c)}</h3>${items.length > 6 ? `<button type="button" class="inVerTodas">Ver las ${items.length} →</button>` : ''}</div>`;
+        const g = document.createElement('div'); g.className = 'inRejilla inUna'; items.slice(0, 6).forEach(it => g.appendChild(tarjeta(it)));
+        s.appendChild(g); lista.appendChild(s);
+        const v = s.querySelector('.inVerTodas'); if (v) v.onclick = () => { cat = c; pintarGaleria(); $('inCats').scrollIntoView({ block:'start', behavior:'smooth' }); };
       });
-      if (prog) return; prog = true;
-      requestAnimationFrame(() => { const l = [...pend]; pend = new Set(); prog = false; l.forEach(x => x && x.isConnected && iconizarEmojis(x)); });
-    }).observe(el, { childList:true, subtree:true, characterData:true });
+      $('inCuenta').textContent = total + ' diseños para empezar';
+      return;
+    }
+    const items = CATALOGO.filter(it => (cat === 'Todas' || it.cat === cat) && coincideBusquedaCatalogo(it, palabras));
+    $('inCuenta').textContent = consulta ? `${items.length} ${items.length === 1 ? 'resultado' : 'resultados'} para «${consulta}»` : `${items.length} diseños`;
+    if (!items.length){
+      lista.innerHTML = `<div class="inVacio"><p>No encontramos «${esc(consulta)}». Prueba con otra palabra, como <b>tarea</b>, <b>cartel</b> o <b>mapa</b>, o empieza en blanco.</p></div>`;
+      return;
+    }
+    const g = document.createElement('div'); g.className = 'inRejilla'; items.forEach(it => g.appendChild(tarjeta(it))); lista.appendChild(g);
+  }
+  function pintarCats(){
+    const cats = [['Todas', '⭐'], ...categoriasInicio()];
+    $('inCats').innerHTML = cats.map(([c, ico]) => `<button type="button" data-cat="${esc(c)}">${c === 'Todas' ? 'Todas' : ico + ' ' + esc(c)}</button>`).join('');
+    $('inCats').querySelectorAll('button').forEach(x => x.onclick = () => { cat = x.dataset.cat; pintarGaleria(); });
+  }
+  window.repintarInicio = () => { pintarCats(); pintarGaleria(); pintarFacil(); };
+  window.restablecerInicioFacil = () => { cat='Todas';consulta='';rutaFacil='';d.classList.remove('mostrarTodo','buscando');texto.value='';pintarCats();pintarGaleria();pintarFacil(); };
+  const buscar = (q, bajar) => {
+    consulta = String(q || '').trim(); texto.value = consulta; cat = 'Todas'; rutaFacil='';d.classList.toggle('buscando',!!consulta);pintarFacil();pintarGaleria();
+    if (bajar) document.querySelector('#inicioApp .inGaleria').scrollIntoView({ block:'start', behavior:'smooth' });
   };
-  const buscar = () => ZONAS_EMOJI.forEach(s => vigilar(document.querySelector(s)));
-  buscar();
-  // algunas ventanas se crean después (al abrirlas por primera vez)
-  new MutationObserver(buscar).observe(document.body, { childList:true });
+  let espera = 0;
+  texto.addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(() => buscar(texto.value, false), 250); });
+  $('inForm').onsubmit = e => { e.preventDefault(); buscar(texto.value, true); };
+  $('inRegresarFacil').onclick=()=>{window.restablecerInicioFacil();d.scrollTop=0;};
+  d.querySelectorAll('[data-idea]').forEach(b => b.onclick = () => buscar(b.dataset.idea, true));
+  // ---------- en blanco, atajos y botones de arriba ----------
+  d.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => {
+    const [t, , w, h, tipo] = INICIO_FORMATOS[+b.dataset.fmt];
+    if (!empezarNuevoInicio('un diseño en blanco (' + t + ')')) return;
+    cerrarInicio();
+    if (tipo) aplicarTamanoFisico(w, h, tipo);
+    else { aplicarTamano(w, h); toast('Listo: ' + t + ' de ' + w + ' × ' + h + ' px'); }
+    abrirInicioPestana('tTexto');
+  });
+  $('inOtro').onclick = () => { if (!empezarNuevoInicio('un diseño en blanco')) return; cerrarInicio(); abrirModal('mTamano'); };
+  d.querySelectorAll('[data-at]').forEach(b => b.onclick = () => { cerrarInicio(); INICIO_ATAJOS[+b.dataset.at][2](); });
+  $('inAbrir').onclick = () => { cerrarInicio(); abrirModal('mProyectos'); if (typeof listar === 'function') listar(); };
+  $('inEscuela').onclick = () => { cerrarInicio(); if (typeof abrirEscuela === 'function') abrirEscuela(); };
+  $('inEntrar').onclick = $('inSeguirBtn').onclick = () => cerrarInicio();
+  $('inPasos').onclick = () => { cerrarInicio(); iniciarPrimerosPasos(true); };
+  $('inLetras').onclick = () => { const on = !document.documentElement.classList.contains('letraGrande'); ponerLetrasGrandes(on); $('inLetras').setAttribute('aria-pressed', on ? 'true' : 'false'); };
+  d.querySelectorAll('.inModos [data-modo]').forEach(x => x.onclick = () => { if (typeof ponerModo === 'function') ponerModo(x.dataset.modo);d.classList.remove('mostrarTodo','buscando');rutaFacil='';pintarFacil(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !d.hidden && !document.querySelector('.modal.abierto')){ e.preventDefault(); e.stopPropagation(); cerrarInicio(); }
+  }, true);
+  // ---------- dictado con la voz (Chrome, Edge, Safari y la mayoría de celulares) ----------
+  if (voz){
+    let rec = null;
+    $('inVoz').onclick = () => {
+      if (rec){ rec.stop(); return; }
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      rec = new SR(); rec.lang = 'es-MX'; rec.interimResults = true; rec.maxAlternatives = 1;
+      const b = $('inVoz'); b.classList.add('oyendo'); b.setAttribute('aria-label', 'Escuchando… toca para terminar');
+      const ph = texto.placeholder; texto.placeholder = 'Te escucho… di qué quieres crear';
+      let final = '';
+      rec.onresult = e => { final = [...e.results].map(r => r[0].transcript).join(' '); texto.value = final; };
+      rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('Permite el micrófono para dictar, o escribe lo que necesitas'); };
+      rec.onend = () => {
+        rec = null; b.classList.remove('oyendo'); b.setAttribute('aria-label', 'Dictar con la voz'); texto.placeholder = ph;
+        if (final.trim()) buscar(final.replace(/[.¿?¡!]+$/g, ''), true);
+      };
+      try { rec.start(); } catch (e) { rec = null; b.classList.remove('oyendo'); }
+    };
+  }
+  // ---------- «Inicio» en el menú Archivo y al tocar el logo ----------
+  const bi = document.createElement('button'); bi.className = 'tb'; bi.id = 'bInicio'; bi.type = 'button';
+  bi.textContent = '🏠 Inicio'; bi.title = 'Ir a la página de inicio';
+  bi.onclick = () => abrirInicio();
+  const mp = $('maPrincipal'); if (mp) mp.prepend(bi);
+  const lg = document.querySelector('#barra .logo');
+  if (lg){ lg.style.cursor = 'pointer'; lg.title = 'Inicio'; lg.addEventListener('click', () => abrirInicio()); }
 })();
+function usarPlantillaInicio(it){
+  if (!empezarNuevoInicio('un diseño nuevo con «' + it.nombre + '»')) return;
+  const guiar=typeof modoSencillo==='function'&&modoSencillo();
+  cerrarInicio();
+  it.usar();
+  if(guiar) setTimeout(()=>{if(typeof iniciarPrimerosPasos==='function')iniciarPrimerosPasos(true,true);},1800);
+  else if (typeof modoSencillo === 'function' && modoSencillo()) setTimeout(() => toast('👆 Toca lo que quieras cambiar. Toca dos veces un texto para escribir.'), 900);
+}
+let focoAntesInicio = null;
+// «Seguir con mi diseño» si hay algo hecho (el último diseño se carga solo al abrir la app)
+function actualizarSeguirInicio(){
+  const hay = hayDisenoInicio(); $('inSeguir').hidden = !hay;
+  $('inicioApp').classList.toggle('conSeguir', hay);
+  if (!hay) return;
+  $('inSeguirNom').textContent = ($('nombreDiseno').value || 'Mi diseño').trim();
+  try { miniDeJSON(jsonPagina(), u => { $('inSeguirImg').src = u; }); } catch (e) {}
+}
+function abrirInicio(){
+  const d = $('inicioApp'); if (!d || !d.hidden) return;
+  focoAntesInicio = document.activeElement;
+  document.querySelectorAll('.modal.abierto').forEach(m => m.classList.remove('abierto'));
+  if (typeof cerrarMenuArchivo === 'function') cerrarMenuArchivo();
+  $('inTexto').value = '';if(typeof restablecerInicioFacil==='function')restablecerInicioFacil();
+  $('inLetras').setAttribute('aria-pressed', document.documentElement.classList.contains('letraGrande') ? 'true' : 'false');
+  actualizarSeguirInicio();
+  $('inEscuela').hidden = typeof abrirEscuela !== 'function';
+  repintarInicio();d.querySelectorAll('.inModos [data-modo]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.modo===(modoSencillo()?'sencillo':'completo'))));
+  d.hidden = false; d.scrollTop = 0; document.body.classList.add('conInicio', 'inicioVisto');
+  setTimeout(() => (matchMedia('(max-width: 820px)').matches ? $('inEntrar') : $('inTexto')).focus({ preventScroll:true }), 30);
+}
+function cerrarInicio(){
+  const d = $('inicioApp'); if (!d || d.hidden) return;
+  d.hidden = true; document.body.classList.remove('conInicio');
+  try { localStorage.setItem('disenador_recorrido', '1'); } catch (e) {}   // ya no hace falta el aviso de «¿Primera vez aquí?»
+  if (focoAntesInicio && focoAntesInicio.focus && document.contains(focoAntesInicio)) focoAntesInicio.focus({ preventScroll:true });
+}
+// «Nuevo» lleva a la página de inicio para elegir qué crear
+{ const antes = nuevoDiseno; nuevoDiseno = function(){ const r = antes.apply(this, arguments); if (!hayDisenoInicio()) abrirInicio(); return r; }; }
+// la app siempre abre en la página de inicio (salvo si se llegó por un enlace a un diseño, equipo, grupo o aviso)
+setTimeout(() => {
+  if (location.search.length > 1) return;
+  if (document.querySelector('.modal.abierto') || ($('presentacion') && $('presentacion').classList.contains('abierta'))) return;
+  abrirInicio();
+  setTimeout(() => { if (!$('inicioApp').hidden) actualizarSeguirInicio(); }, 2200);
+}, 900);
+/* =========================================================
+   MODO SENCILLO Y MODO COMPLETO (para todas las edades)
+   Sencillo: solo lo básico, botones con su nombre escrito, palabras fáciles y una ayudita que
+   dice qué hacer en cada momento. Completo: todas las herramientas, como siempre.
+   ========================================================= */
+function modoSencillo(){ return document.documentElement.classList.contains('sencillo'); }
+// el modo se elige una vez; quien ya usaba la app sigue en el completo, quien llega nuevo empieza en el sencillo
+function modoGuardado(){
+  try {
+    const m = localStorage.getItem('disenador_modo'); if (m === 'sencillo' || m === 'completo') return m;
+    return localStorage.getItem('disenador_borrador') || localStorage.getItem('disenador_recorrido') === '1' ? 'completo' : 'sencillo';
+  } catch (e) { return 'completo'; }
+}
+// palabras más fáciles en el modo sencillo: [qué buscar, texto normal, texto sencillo]
+const PALABRAS_SENCILLAS = [
+  ['#tabFormas', 'Formas', 'Figuras'], ['#tabImagenes', 'Imágenes', 'Fotos'], ['#tabElementos', 'Íconos', 'Stickers'],
+  ['#barra button[onclick*="mExportar"]', 'Exportar', 'Descargar']
+];
+// nombres que se ven debajo de los botones que solo tienen dibujito
+const ETIQUETAS_BR = { fuente:'Letra', color:'Color', bNegrita:'Negrita', bCursiva:'Cursiva', alinear:'Alinear', voltear:'Voltear', todo:'Más', borde:'Borde' };
+function ponerModo(m, avisar = true){
+  const s = m === 'sencillo';
+  document.documentElement.classList.toggle('sencillo', s);
+  try { localStorage.setItem('disenador_modo', s ? 'sencillo' : 'completo'); } catch (e) {}
+  PALABRAS_SENCILLAS.forEach(([sel, normal, facil]) => {
+    const b = document.querySelector(sel); if (!b) return;
+    const nodo = [...b.childNodes].reverse().find(n => n.nodeType === 3 && n.textContent.trim());
+    if (nodo) nodo.textContent = nodo.textContent.replace(s ? normal : facil, s ? facil : normal);
+  });
+  const b = $('bModo');
+  if (b){ b.innerHTML = s ? '😊<span> Sencillo</span>' : '🎨<span> Completo</span>'; b.title = s ? 'Estás en el modo sencillo. Toca para ver todas las herramientas' : 'Estás en el modo completo. Toca para usar el modo sencillo'; b.setAttribute('aria-pressed', s ? 'true' : 'false'); b.setAttribute('aria-label', b.title); }
+  const archivo = $('bArchivo'); if (archivo) archivo.hidden = !(s || document.documentElement.classList.contains('limpia'));
+  document.querySelectorAll('[data-modo]').forEach(x => x.setAttribute('aria-pressed', x.dataset.modo === (s ? 'sencillo' : 'completo') ? 'true' : 'false'));
+  if (s){                                     // en sencillo no se ven las herramientas escondidas: si estabas en una, vuelves a Plantillas
+    const act = document.querySelector('#pestanas button.activa');
+    if (act && getComputedStyle(act).display === 'none') $('tabPlantillas').click();
+  }
+  if (typeof construirBarraRapida === 'function' && activo()) construirBarraRapida();
+  dispatchEvent(new Event('resize'));
+  pintarAyudaS();
+  if (avisar) toast(s ? '😊 Modo sencillo: solo lo básico y con ayuda. Puedes volver al completo cuando quieras.' : '🎨 Modo completo: todas las herramientas a la vista.');
+}
+(function(){
+  // botón en la barra de arriba (en la compu) y en el menú Archivo
+  const b = document.createElement('button'); b.className = 'tb'; b.id = 'bModo'; b.type = 'button';
+  b.onclick = () => ponerModo(modoSencillo() ? 'completo' : 'sencillo');
+  const nombre = $('nombreDiseno');
+  // El acceso al modo debe seguir disponible en Archivo, también en celulares
+  // donde la barra superior oculta los controles secundarios.
+  const menuVista = $('maVista');
+  if (menuVista) menuVista.appendChild(b); else if (nombre) nombre.after(b);
+  const inicio = document.createElement('button'); inicio.className='tb'; inicio.id='bInicioSimple'; inicio.type='button';
+  inicio.innerHTML='🏠<span> Inicio</span>'; inicio.title='Volver al inicio para elegir qué quieres crear'; inicio.setAttribute('aria-label',inicio.title);
+  inicio.onclick=()=>{if(typeof abrirInicio==='function')abrirInicio();};
+  const archivo=$('bArchivo'); if(archivo)archivo.after(inicio); else if(nombre)nombre.after(inicio);
+  const vista = $('maVista');
+  if (vista){ ['sencillo', 'completo'].forEach(m => { const x = document.createElement('button'); x.className = 'tb'; x.type = 'button'; x.dataset.modo = m;
+    x.textContent = m === 'sencillo' ? '😊 Modo sencillo (lo básico, con ayuda)' : '🎨 Modo completo (todas las herramientas)'; x.onclick = () => ponerModo(m); vista.prepend(x); }); }
+  // nombres escritos en Deshacer / Rehacer y en la barra que aparece al seleccionar
+  [['bDeshacer', 'Deshacer'], ['bRehacer', 'Rehacer']].forEach(([id, t]) => { const x = $(id); if (x){ const s = document.createElement('span'); s.className = 'etqS'; s.textContent = t; x.appendChild(s); } });
+  const sel = $('barraSel');
+  if (sel) sel.querySelectorAll('button[data-acc]').forEach(x => { const s = document.createElement('span'); s.className = 'etqS'; s.textContent = { duplicar:'Copiar', bloquear:'Fijar', eliminar:'Borrar', mas:'Más' }[x.dataset.acc] || ''; x.appendChild(s); });
+  // la barra rápida se arma de nuevo con cada selección: se le ponen sus nombres cada vez
+  const br = $('barraRapida');
+  if (br) new MutationObserver(() => {
+    br.querySelectorAll('button[data-k]').forEach(x => { const t = ETIQUETAS_BR[x.dataset.k]; if (t && !x.querySelector('.etqS')){ const s = document.createElement('span'); s.className = 'etqS'; s.textContent = t; x.appendChild(s); } });
+    const tam = br.querySelector('.tamBR'); if (tam && !tam.querySelector('.etqS')){ const s = document.createElement('span'); s.className = 'etqS'; s.textContent = 'Tamaño'; tam.appendChild(s); }
+  }).observe(br, { childList:true });
+  // la ayudita de abajo
+  const a = document.createElement('div'); a.id = 'ayudaS'; a.setAttribute('role', 'status'); a.setAttribute('aria-live', 'polite');
+  a.innerHTML = '<span id="ayudaSTexto"></span><button type="button" id="ayudaSCerrar" aria-label="Ocultar la ayuda" title="Ocultar la ayuda">✕</button>';
+  const pieN = $('barraNotas'); if (pieN) pieN.prepend(a); else ($('centro') || document.body).appendChild(a);   // abajo, donde no tapa el diseño
+  $('ayudaSCerrar').onclick = () => { try { localStorage.setItem('disenador_ayudaS', 'no'); } catch (e) {} pintarAyudaS(); toast('Ayuda oculta. Vuelve a verla en Archivo → «Mostrar la ayuda de cada paso».'); };
+  if (vista){ const x = document.createElement('button'); x.className = 'tb'; x.type = 'button'; x.id = 'bAyudaS'; x.textContent = '💡 Mostrar la ayuda de cada paso';
+    x.onclick = () => { try { localStorage.removeItem('disenador_ayudaS'); } catch (e) {} pintarAyudaS(); }; vista.appendChild(x); }
+  ['selection:created', 'selection:updated', 'selection:cleared', 'text:editing:entered', 'text:editing:exited', 'object:added', 'object:removed', 'path:created', 'mouse:up']
+    .forEach(ev => canvas.on(ev, () => setTimeout(pintarAyudaS, 0)));
+  ponerModo(modoGuardado(), false);
+})();
+function textoAyudaS(){
+  const o = activo(), tel = matchMedia('(max-width: 820px)').matches;
+  if (canvas.isDrawingMode) return '🖍 Dibuja con el dedo o con el ratón. Cuando acabes, toca otra herramienta de la izquierda.';
+  if (o && o.isEditing) return '⌨️ Escribe tu texto. Cuando termines, toca afuera, en cualquier parte vacía.';
+  if (o){
+    if (o.type === 'activeSelection') return '👥 Elegiste varias cosas: muévelas juntas o toca «Agrupar» para que no se separen.';
+    if (/text/.test(o.type)) return tel ? '✏️ Toca dos veces el texto para escribir. Con «Editar» cambias la letra y el color.' : '✏️ Toca dos veces el texto para escribir. Arrástralo para moverlo y jala una esquina para hacerlo más grande.';
+    if (o.type === 'image') return '🖼 Arrastra la foto para moverla y jala una esquina para cambiar su tamaño. Arriba puedes recortarla o quitarle el fondo.';
+    return '🎨 Arrastra para moverlo y jala una esquina para cambiar su tamaño. Arriba cambias el color.';
+  }
+  if (!canvas.getObjects().length) return tel ? '👇 Para empezar, toca «Plantillas» abajo para elegir un diseño, o «Texto» para escribir.' : '👈 Para empezar, elige una plantilla o toca «Texto» para escribir algo.';
+  return '👆 Toca cualquier cosa de tu diseño para cambiarla. ¿Te equivocaste? Toca «Deshacer». Cuando termines, toca «Descargar».';
+}
+function pintarAyudaS(){
+  const a = $('ayudaS'); if (!a) return;
+  let oculta = false; try { oculta = localStorage.getItem('disenador_ayudaS') === 'no'; } catch (e) {}
+  const ver = modoSencillo() && !oculta && !document.documentElement.classList.contains('enfoque');
+  a.hidden = !ver; const b = $('bAyudaS'); if (b) b.hidden = !modoSencillo() || !oculta;
+  if (!ver) return;
+  const t = textoAyudaS(); if ($('ayudaSTexto').textContent !== t) $('ayudaSTexto').textContent = t;
+}
 </script>

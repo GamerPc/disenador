@@ -159,6 +159,25 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v96: grabar por diapositivas (PowerPoint o PDF), cortar en partes y quitar ruido de fondo
+- **Grabar por diapositivas** (`83c-grabar-por-diapositivas.js`). Se abre desde la tarjeta «Mis diapositivas + cámara» en 🎥 Grabar, desde ⬆ Subir o desde 🖼 Mi diseño:
+  - Sube tu PowerPoint (.pptx) o PDF, o usa las páginas de tu diseño. Las diapositivas ocultas se saltan.
+  - ● Grabar esta diapositiva, ❚❚ Pausa / ● Seguir, ↺ Repetir, ■ Terminar parte y «Siguiente diapositiva ▶». Este último guarda la parte y sigue grabando la siguiente sin parar.
+  - Cada diapositiva queda como un clip, en orden, con tu cámara en una burbuja (o solo tu voz). Si vuelves a grabar una diapositiva, se reemplaza solo esa.
+  - Las notas del orador del PowerPoint (o las notas de tu diseño) salen a un lado como apuntador.
+  - Medidor del micrófono y tira de miniaturas con ✓ y la duración de lo ya grabado.
+  - Teclas: → / AvPág siguiente, ← / RePág anterior, Espacio pausa, Enter grabar, Esc terminar. Funciona con presentadores (clickers).
+- **Lector de PowerPoint y PDF** (`83a-leer-powerpoint-y-pdf.js`), todo en el navegador:
+  - Fondos, patrón y diseño heredados, colores del tema, textos con viñetas y numeración, formas y formas libres, degradados, imágenes con recorte, tablas, grupos, líneas y notas.
+  - El PDF sale idéntico. Si un PowerPoint usa letras o efectos especiales, «Guardar como PDF» da el resultado exacto.
+- **Cortar en partes en cualquier grabación** (pantalla, cámara, pantalla + cámara, presentación):
+  - Nuevos botones ✂ Cortar parte (lo grabado queda como un clip y se sigue grabando) y ↺ Repetir (borra esa parte y vuelve a empezarla) junto a ❚❚ Pausa.
+- **Quitar ruido de fondo** (`83b-quitar-ruido-de-fondo.js`):
+  - Resta espectral: aprende el ruido de los momentos en silencio y lo quita de todo el audio. Quita ventilador, zumbidos y tráfico, y corta los retumbos graves.
+  - Casilla «🎧 Quitar ruido de fondo al terminar» al grabar.
+  - En ✎ Editar: botón con fuerza Suave, Normal o Fuerte, «Quitar ruido en todos los clips» y una casilla para comparar con el original.
+  - El sonido limpio se guarda aparte: el original no se pierde. Se usa al reproducir y al exportar.
+
 ## v95: 50 formas nuevas (108 en total), con más nubes y globos
 - **Nubes y globos (16):** nube larga, nube chica, nube redonda, nube con lluvia, nube con rayo, sol con nube, globo cuadrado, globo con cola a la derecha, globo con cola arriba, pensamiento esponjoso y letrero.
 - **Básicas (27):** triángulo invertido, heptágono, decágono, esquinas cortadas, hoja doblada, cilindro y boleto.

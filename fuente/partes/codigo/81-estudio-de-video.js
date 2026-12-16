@@ -501,7 +501,7 @@ function reproducirEV(v){
     <div class="evPista evPistaMusica" id="evPistaMusica" data-nombre="Música"></div>
     <div class="evCabezal" id="evCabezal"></div>
   </div>
-  <div id="evGrabando" hidden><span class="punto"></span><b id="evGrabTiempo">0:00</b><span class="evNivel" id="evNivelMic" title="Tu voz (micrófono)" hidden>🎤<span class="pistaNivel"><i></i></span></span><span class="evNivel" id="evNivelPc" title="Sonido de la computadora" hidden>🔊<span class="pistaNivel"><i></i></span></span><button class="pb" id="evGrabPausa">❚❚ Pausa</button><button class="btnP" id="evGrabStop">■ Detener</button></div>
+  <div id="evGrabando" hidden><span class="punto"></span><b id="evGrabTiempo">0:00</b><span class="evNivel" id="evNivelMic" title="Tu voz (micrófono)" hidden>🎤<span class="pistaNivel"><i></i></span></span><span class="evNivel" id="evNivelPc" title="Sonido de la computadora" hidden>🔊<span class="pistaNivel"><i></i></span></span><b id="evGrabParte" hidden></b><button class="pb" id="evGrabPausa">❚❚ Pausa</button><button class="pb" id="evGrabCortar" title="Guarda lo que llevas como una parte (un clip) y sigue grabando la siguiente">✂ Cortar parte</button><button class="pb" id="evGrabRepetir" title="Borra lo que llevas de esta parte y vuelve a empezarla">↺ Repetir</button><button class="btnP" id="evGrabStop">■ Detener</button></div>
   <div id="evCuentaAtras" hidden></div>
   <div id="evPregunta" hidden><div class="caja"><h3></h3><div class="evPregCuerpo"></div><label class="filaCheck" hidden><input type="checkbox"> <span></span></label><div class="acciones"></div></div></div>
   <input type="file" id="evReemplazo" accept="video/*,image/*" hidden>
@@ -535,6 +535,7 @@ function reproducirEV(v){
   d.querySelectorAll('.evModo').forEach(b => b.onclick = () => grabarEV(b.dataset.m));
   if (!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia)){ d.querySelectorAll('.evModo[data-m="pantalla"], .evModo[data-m="ambas"], .evModo[data-m="presentacion"]').forEach(b => b.hidden = true); $('evSinPantalla').hidden = false; }
   $('evGrabStop').onclick = () => detenerGrabacionEV(); $('evGrabPausa').onclick = () => pausarGrabacionEV();
+  $('evGrabCortar').onclick = () => cortarParteEV(false); $('evGrabRepetir').onclick = () => cortarParteEV(true);
   // línea de tiempo: clic en la regla o en un espacio vacío mueve la línea roja
   $('evLinea').addEventListener('pointerdown', e => {
     if (e.target.closest('.clipEv, .textoEv, .musicaEv, .transEv')) return;
@@ -1060,7 +1061,7 @@ async function grabarEV(modo, sinGuia){
   const principal = fuenteV ? new MediaStream([...fuenteV.getVideoTracks(), ...(hayAudio ? mezcla.stream.getAudioTracks() : [])]) : null;
   const mime = mimeGrab();
   const crearRec = (stream, bps) => new MediaRecorder(stream, mime ? { mimeType:mime, videoBitsPerSecond:bps } : {});
-  GR = { modo, pistas, partes:[], partesCam:[], recP:principal ? crearRec(principal, 5e6) : null, recC:(pantalla && cam) ? crearRec(new MediaStream(cam.getVideoTracks()), 1.5e6) : null, segundos:0, pausado:false, tel, vozTel };
+  GR = { modo, pistas, partes:[], partesCam:[], recP:principal ? crearRec(principal, 5e6) : null, recC:(pantalla && cam) ? crearRec(new MediaStream(cam.getVideoTracks()), 1.5e6) : null, segundos:0, pausado:false, tel, vozTel, parte:1, bps:{ P:5e6, C:1.5e6 } };
   if (GR.recP) GR.recP.ondataavailable = e => e.data.size && GR.partes.push(e.data);
   if (GR.recC) GR.recC.ondataavailable = e => e.data.size && GR.partesCam.push(e.data);
   // vista en vivo de la cámara (solo cámara)
@@ -1079,7 +1080,8 @@ async function grabarEV(modo, sinGuia){
   const medir = () => { if (!GR) return; GR.medidores.forEach(([i, an, buf]) => { an.getByteTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v - 128)); i.style.width = Math.min(100, m / 128 * 160) + '%'; }); GR.rafNivel = requestAnimationFrame(medir); };
   medir();
   GR.inicio = Date.now();
-  $('evGrabando').hidden = false;
+  $('evGrabando').hidden = false; $('evGrabParte').hidden = true;
+  $('evGrabCortar').hidden = $('evGrabRepetir').hidden = !!tel;   // con el teléfono no se puede cortar en partes
   GR.reloj = setInterval(() => { if (!GR || GR.pausado) return; GR.segundos += 0.5; $('evGrabTiempo').textContent = fmtT(GR.segundos).replace(/\.\d$/, ''); }, 500);
   if (modo === 'presentacion'){
     // se cierra el estudio y empieza la presentación del diseño
@@ -1114,6 +1116,7 @@ async function detenerGrabacionEV(){
   const barra = $('evGrabando'); barra.classList.remove('flotante'); $('estudioVideo').appendChild(barra);
   GR = null;
   if (!$('estudioVideo').classList.contains('abierto')) await abrirEstudioVideo();
+  if (!g.partes.length && !deTel && g.parte > 1) return toast('✓ Listo: tus ' + (g.parte - 1) + ' partes están en la línea de tiempo');
   if (!g.partes.length && !deTel) return toast(g.tel ? 'No llegó el video del teléfono. Guárdalo desde el teléfono con «Guardar en este teléfono» y súbelo en ⬆ Subir.' : 'La grabación quedó vacía');
   cargando(true);
   try {
@@ -1126,23 +1129,53 @@ async function detenerGrabacionEV(){
       return toast('✓ Video del teléfono listo (' + (m.w || '?') + '×' + (m.h || '?') + ', ' + fmtT(m.dur).replace(/\.\d$/, '') + ')');
     }
     if (g.tel && !deTel) toast('⚠ No llegó el video del teléfono: se guardó solo la pantalla. En el teléfono puedes usar «Guardar en este teléfono».');
-    const tipo = (g.recP.mimeType || 'video/webm').split(';')[0];
-    const nombre = { pantalla:'Grabación de pantalla', camara:'Video de cámara', ambas:'Pantalla con cámara', presentacion:'Mi presentación' }[g.modo] + ' ' + new Date().toLocaleTimeString('es-MX', { hour:'2-digit', minute:'2-digit' });
-    const id = nid(), dur = Math.max(0.5, g.segundos);
-    await guardarMedioEV(id, { blob:new Blob(g.partes, { type:tipo }), nombre, tipo:'video', dur });
-    const m = await cargarMedioEV(id);
-    let camExtra = null;
-    if (g.partesCam.length){
-      const idc = nid(); await guardarMedioEV(idc, { blob:new Blob(g.partesCam, { type:tipo }), nombre:nombre + ' (cámara)', tipo:'video', dur });
-      await cargarMedioEV(idc); camExtra = { blob:idc, x:0.86, y:0.8, tam:0.28, forma:'circulo', visible:true };
-    }
-    if (deTel){
-      const idc = nid(); await guardarMedioEV(idc, { blob:deTel.blob, nombre:nombre + ' (teléfono)', tipo:'video', dur:deTel.dur });
-      await cargarMedioEV(idc); camExtra = { blob:idc, x:0.86, y:0.8, tam:0.28, forma:'circulo', visible:true, desfase:g.desfaseTel || 0, conAudio:!!g.vozTel };
-    }
-    agregarClipEV(id, m, { fin:Math.min(m.dur || dur, dur + 0.5) || m.dur, cam:camExtra });
-    toast('✓ Grabación lista en tu línea de tiempo (' + fmtT(dur).replace(/\.\d$/, '') + ').' + (camExtra ? ' Arrastra la burbuja para moverla.' : ''));
+    await guardarGrabacionEV(g, g.partes, g.partesCam, g.segundos, g.parte > 1 ? g.parte : 0, deTel);
   } catch (e) { toast('No se pudo guardar la grabación: ' + e.message); } finally { cargando(false); }
+}
+
+// guarda una grabación (o una parte de ella) como clip en la línea de tiempo
+async function guardarGrabacionEV(g, partes, partesCam, segundos, nParte, deTel){
+  const tipo = (g.recP.mimeType || 'video/webm').split(';')[0];
+  const nombre = { pantalla:'Grabación de pantalla', camara:'Video de cámara', ambas:'Pantalla con cámara', presentacion:'Mi presentación' }[g.modo] + ' ' + new Date().toLocaleTimeString('es-MX', { hour:'2-digit', minute:'2-digit' }) + (nParte ? ' · parte ' + nParte : '');
+  const id = nid(), dur = Math.max(0.5, segundos);
+  await guardarMedioEV(id, { blob:new Blob(partes, { type:tipo }), nombre, tipo:'video', dur });
+  const m = await cargarMedioEV(id);
+  let camExtra = null;
+  if (partesCam.length){
+    const idc = nid(); await guardarMedioEV(idc, { blob:new Blob(partesCam, { type:tipo }), nombre:nombre + ' (cámara)', tipo:'video', dur });
+    await cargarMedioEV(idc); camExtra = { blob:idc, x:0.86, y:0.8, tam:0.28, forma:'circulo', visible:true };
+  }
+  if (deTel){
+    const idc = nid(); await guardarMedioEV(idc, { blob:deTel.blob, nombre:nombre + ' (teléfono)', tipo:'video', dur:deTel.dur });
+    await cargarMedioEV(idc); camExtra = { blob:idc, x:0.86, y:0.8, tam:0.28, forma:'circulo', visible:true, desfase:g.desfaseTel || 0, conAudio:!!g.vozTel };
+  }
+  const c = agregarClipEV(id, m, { fin:Math.min(m.dur || dur, dur + 0.5) || m.dur, cam:camExtra });
+  if (typeof despuesDeGrabarEV === 'function') despuesDeGrabarEV(c);
+  toast('✓ ' + (nParte ? 'Parte ' + nParte + ' lista' : 'Grabación lista') + ' en tu línea de tiempo (' + fmtT(dur).replace(/\.\d$/, '') + ').' + (camExtra && !nParte ? ' Arrastra la burbuja para moverla.' : ''));
+  return c;
+}
+// ✂ cortar: lo grabado hasta aquí queda como un clip y se sigue grabando la parte siguiente
+// ↺ repetir: se borra lo que llevas de esta parte y vuelves a empezarla (sin dejar de grabar)
+async function cortarParteEV(repetir){
+  const g = GR; if (!g || g.parando || g.cortando) return;
+  if (g.tel) return toast('Con la cámara del teléfono no se puede cortar en partes: usa ❚❚ Pausa o ■ Detener');
+  g.cortando = true;
+  const parar = r => new Promise(ok => { if (!r || r.state === 'inactive') return ok(); r.onstop = ok; try { r.stop(); } catch (e) { ok(); } });
+  await Promise.all([parar(g.recP), parar(g.recC)]);
+  const partes = g.partes, partesCam = g.partesCam, seg = g.segundos;
+  const nuevo = (r, bps, destino) => { if (!r) return null; const n = new MediaRecorder(r.stream, r.mimeType ? { mimeType:r.mimeType, videoBitsPerSecond:bps } : {}); n.ondataavailable = e => e.data.size && g[destino].push(e.data); return n; };
+  g.partes = []; g.partesCam = []; g.segundos = 0;
+  g.recP = nuevo(g.recP, g.bps.P, 'partes'); g.recC = nuevo(g.recC, g.bps.C, 'partesCam');
+  if (g.pausado){ g.pausado = false; $('evGrabPausa').textContent = '❚❚ Pausa'; }
+  if (g.recP) g.recP.start(1000); if (g.recC) g.recC.start(1000);
+  $('evGrabTiempo').textContent = '0:00';
+  g.cortando = false;
+  if (repetir) return toast('↺ Se borró esa parte. Vuelve a empezar: ya estás grabando otra vez.');
+  if (!partes.length || seg < 0.4) return toast('Esa parte estaba vacía; sigues grabando.');
+  const n = g.parte++;
+  $('evGrabParte').hidden = false; $('evGrabParte').textContent = 'Parte ' + g.parte;
+  try { await guardarGrabacionEV(g, partes, partesCam, seg, n); toast('✂ Parte ' + n + ' guardada. Sigues grabando la parte ' + g.parte + '.'); }
+  catch (e) { toast('No se pudo guardar la parte: ' + e.message); }
 }
 
 /* ---------- exportar ---------- */

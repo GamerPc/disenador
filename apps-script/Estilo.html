@@ -1487,5 +1487,75 @@ html.sencillo #formasCat .forma svg,#formasCat.buscando .forma svg{width:46%;hei
 #barraSel button[hidden]{display:none!important}
 .puntoFin[data-e]{width:20px;height:20px;margin:-10px 0 0 -10px;cursor:grab;box-shadow:0 0 0 2px rgba(124,58,237,.35),0 2px 6px rgba(0,0,0,.35)}
 .puntoFin[data-e]:hover{transform:scale(1.2)}
+/* v96: grabar por diapositivas, cortar partes y quitar ruido */
+#evDiapos{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;background:var(--fondo);color:var(--texto)}
+#evDiapos[hidden]{display:none}
+#evDiapos .edCab{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#090b10;border-bottom:1px solid var(--borde);flex-wrap:wrap}
+html.claro #evDiapos .edCab{background:#fff}
+#evDiapos .edTitulo{font:800 15px Poppins,Inter,sans-serif;margin-right:auto}
+#evDiapos .edFuente{display:flex;gap:6px;flex-wrap:wrap}
+#evDiapos .edCuerpo{flex:1;display:flex;min-height:0;gap:12px;padding:12px}
+#evDiapos .edEscenario{position:relative;flex:1;min-width:0;display:flex;align-items:center;justify-content:center;background:#05070d;border-radius:14px;overflow:hidden}
+#edLienzo{display:block;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+#edCam{position:absolute;object-fit:cover;transform:scaleX(-1);border:3px solid #fff;box-shadow:0 6px 24px rgba(0,0,0,.45);background:#222;pointer-events:none}
+#edCam[hidden]{display:none}
+#edVacio{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;background:#05070d}
+#edVacio[hidden]{display:none}
+#edVacio > span{font-size:54px}
+#edVacio b{font:800 22px Poppins,Inter,sans-serif;color:#fff}
+#edVacio small{color:#aab;max-width:420px}
+#edVacio .edLeyendo{color:var(--neon);font-weight:600;min-height:1.2em}
+#edEnVivo{position:absolute;left:14px;top:14px;display:flex;align-items:center;gap:8px;background:rgba(20,6,6,.85);color:#fff;border:1px solid #ff3b30;border-radius:999px;padding:6px 14px;font-size:14px}
+#edEnVivo[hidden]{display:none}
+#edEnVivo .punto{width:11px;height:11px;border-radius:50%;background:#ff3b30;animation:evLatido 1s infinite}
+#edEnVivo.pausa{border-color:#f59e0b}
+#edEnVivo.pausa .punto{background:#f59e0b;animation:none}
+#edCuenta{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:900 140px Poppins,sans-serif;color:#fff;background:rgba(0,0,0,.5);text-shadow:0 6px 30px rgba(0,0,0,.6)}
+#edCuenta[hidden]{display:none}
+#evDiapos .edLado{width:290px;flex:none;display:flex;flex-direction:column;gap:10px;overflow:auto}
+#evDiapos .edNum{font:700 15px Poppins,Inter,sans-serif;color:var(--suave)}
+#evDiapos .edNum b{color:var(--texto);font-size:20px}
+#evDiapos .edNotasCaja{background:var(--panel);border:1px solid var(--borde);border-radius:12px;padding:10px 12px;flex:1;min-height:120px;display:flex;flex-direction:column}
+#evDiapos .edNotasCaja h5{margin:0 0 6px;font-size:13px;color:var(--suave)}
+#edNotas{font-size:17px;line-height:1.5;white-space:pre-wrap;overflow:auto;flex:1}
+#edNotas.vacias{font-size:13px;color:var(--suave)}
+#evDiapos .edOpc{background:var(--panel);border:1px solid var(--borde);border-radius:12px;padding:6px 12px}
+#evDiapos .edOpc .filaCheck{display:flex;gap:8px;align-items:center;font-size:13.5px;margin:8px 0;cursor:pointer}
+#evDiapos .edNivel{display:flex;align-items:center;gap:8px;font-size:13px;margin:8px 0}
+#evDiapos .edNivel .pistaNivel{width:120px}
+#evDiapos .edTeclas{margin:0;font-size:12px}
+#evDiapos .edControles{display:flex;align-items:center;justify-content:center;gap:10px;padding:4px 12px 8px;flex-wrap:wrap}
+#evDiapos .edBotones{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#evDiapos .edBotones button{min-height:46px;padding:10px 18px;font-size:15px;border-radius:12px}
+#evDiapos .edFlecha{min-width:46px;min-height:46px;font-size:18px;border-radius:12px}
+#evDiapos .edFlecha:disabled{opacity:.35}
+#evDiapos .edGrabar{display:flex;align-items:center;gap:10px;background:#e11d48;color:#fff;border:0;font-weight:800;cursor:pointer;box-shadow:0 6px 20px rgba(225,29,72,.35)}
+#evDiapos .edGrabar:hover{background:#f43f5e}
+#evDiapos .edGrabar .punto{width:12px;height:12px;border-radius:50%;background:#fff}
+#evDiapos.grabando .edEscenario{outline:3px solid #ff3b30;outline-offset:-3px}
+#evDiapos .edTira{display:flex;gap:8px;overflow-x:auto;padding:4px 12px 12px;flex:none}
+#evDiapos .edMini{position:relative;flex:none;width:132px;aspect-ratio:16/9;border-radius:8px;border:2px solid var(--borde);background:#111;padding:0;overflow:hidden;cursor:pointer}
+#evDiapos .edMini img{width:100%;height:100%;object-fit:contain;display:block}
+#evDiapos .edMini.actual{border-color:var(--neon);box-shadow:0 0 0 2px rgba(25,200,255,.35)}
+#evDiapos .edMini.lista{border-color:#22c55e}
+#evDiapos .edMini.actual.lista{border-color:var(--neon)}
+#evDiapos .edMiniNum{position:absolute;left:4px;top:4px;background:rgba(0,0,0,.7);color:#fff;font-size:11px;font-weight:700;border-radius:5px;padding:1px 6px}
+#evDiapos .edMiniOk{position:absolute;right:4px;bottom:4px;background:#16a34a;color:#fff;font-size:11px;font-weight:700;border-radius:5px;padding:1px 6px}
+#evDiapos.grabando .edMini{pointer-events:none;opacity:.6}
+#evDiapos.grabando .edMini.actual{opacity:1}
+#evGrabParte{font-size:13px;color:#fca5a5}
+#evGrabParte[hidden]{display:none}
+#evGrabando .pb[hidden]{display:none}
+.evRuidoSec{border-top:1px solid var(--borde);margin-top:12px;padding-top:4px}
+@media (max-width:820px){
+  #evDiapos .edCuerpo{flex-direction:column;padding:8px}
+  #evDiapos .edEscenario{min-height:42vh}
+  #evDiapos .edLado{width:auto;flex-direction:row;flex-wrap:wrap}
+  #evDiapos .edNotasCaja{min-height:80px;flex-basis:100%}
+  #evDiapos .edTeclas{display:none}
+  #evDiapos .edBotones button{padding:10px 12px;font-size:14px}
+}
+#evModoDiapos{grid-column:1/-1;min-height:0;border-color:rgba(25,200,255,.55);background:linear-gradient(135deg,rgba(124,58,237,.16),rgba(25,200,255,.12))}
+#evModoDiapos b{font-size:15px}
 
 </style>

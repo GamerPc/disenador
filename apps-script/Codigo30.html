@@ -2,64 +2,575 @@
 /*@parte Codigo30*/ (window.__partes = window.__partes || {})['Codigo30'] = true;
 
 /* =========================================================
-   PESTAÑAS E INICIO
+   FORMAS POR CATEGORÍA + BUSCADOR (v90)
+   - El panel «Formas» se ordena en categorías (Básicas, Estrellas,
+     Flechas, Nubes y globos, Símbolos, Decoración) con botones arriba.
+   - Buscador: «nube», «globo», «flecha», «corazón», «palomita»…
+     acepta sinónimos y palabras sin acento.
+   - Se agregan formas nuevas: nube, globos de diálogo, pensamiento,
+     rombo, óvalo, pentágono, octágono, flechas en 4 direcciones, etc.
    ========================================================= */
-const listaPestanas = $('pestanas');
-const botonesPestanas = [...document.querySelectorAll('#pestanas button[data-tab]')];
-function sincronizarPestanasA11y(){
-  const seleccionada = botonesPestanas.find(b => b.classList.contains('activa'));
-  botonesPestanas.forEach(b => {
-    const activa = b === seleccionada;
-    b.setAttribute('aria-selected', activa ? 'true' : 'false');
-    b.tabIndex = activa ? 0 : -1;
-    const panel = $(b.dataset.tab);
-    if (panel){ panel.setAttribute('role', 'tabpanel'); panel.setAttribute('aria-labelledby', b.id); }
-  });
-  if (listaPestanas) listaPestanas.setAttribute('aria-orientation', matchMedia('(max-width: 820px)').matches ? 'horizontal' : 'vertical');
+const normForma = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+function caminoPoligono(pts){ return 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L') + ' Z'; }
+function caminoEstrella(n, R, r, giro = 0){
+  const pts = [];
+  for (let i = 0; i < n * 2; i++){ const rad = i % 2 ? r : R, a = Math.PI / n * i - Math.PI / 2 + giro; pts.push([50 + rad * Math.cos(a), 50 + rad * Math.sin(a)]); }
+  return caminoPoligono(pts);
 }
-sincronizarPestanasA11y();
-if (listaPestanas){
-  listaPestanas.addEventListener('keydown', e => {
-    const actual = botonesPestanas.indexOf(document.activeElement);
-    if (actual < 0) return;
-    let siguiente = actual;
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') siguiente = (actual + 1) % botonesPestanas.length;
-    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') siguiente = (actual + botonesPestanas.length - 1) % botonesPestanas.length;
-    else if (e.key === 'Home') siguiente = 0;
-    else if (e.key === 'End') siguiente = botonesPestanas.length - 1;
-    else return;
-    e.preventDefault();
-    botonesPestanas[siguiente].focus();
-    botonesPestanas[siguiente].click();
-  });
-  addEventListener('resize', sincronizarPestanasA11y, { passive:true });
+function caminoRegular(n, giro = 0){
+  const pts = [];
+  for (let i = 0; i < n; i++){ const a = 2 * Math.PI / n * i - Math.PI / 2 + giro; pts.push([50 + 50 * Math.cos(a), 50 + 50 * Math.sin(a)]); }
+  return caminoPoligono(pts);
 }
-botonesPestanas.forEach(b => b.onclick = () => {   // solo las pestañas de panel (🎬 Video tiene su propio botón)
-  if (esTel()){
-    const abierto = $('lateral').classList.contains('abierto');
-    if (abierto && b.classList.contains('activa')){ abrirLateral(false); return; }
-    abrirLateral(true);
-  }
-  document.querySelectorAll('#pestanas button').forEach(x => x.classList.remove('activa'));
-  document.querySelectorAll('.panelTab').forEach(x => x.classList.remove('activa'));
-  b.classList.add('activa'); $(b.dataset.tab).classList.add('activa');
-  sincronizarPestanasA11y();
-});
-
-(async function iniciar(){
-  let borrador = null;
-  try { borrador = localStorage.getItem('disenador_borrador'); } catch(e){}
-  // solo se esperan las letras que usa tu último diseño (las demás se bajan cuando se usan): así abre más rápido
-  const usadas = new Set(['Inter']);
-  if (borrador) for (const m of borrador.matchAll(/fontFamily\\*":\\*"([^"\\]+)/g)) usadas.add(m[1].replace(/^'|'$/g, ''));
-  try { await Promise.race([Promise.all([...usadas].filter(f => FUENTES.includes(f) && !['Arial','Georgia','Times New Roman','Courier New','Verdana'].includes(f)).flatMap(f => [document.fonts.load(`400 40px "${f}"`), document.fonts.load(`700 40px "${f}"`)])), new Promise(r => setTimeout(r, 4000))]); } catch(e){}
-  cargarMisPlantillas();
-  if (await abrirCompartidoSiHay()) return;
-  if (borrador){
-    try { $('nombreDiseno').value = localStorage.getItem('disenador_nombre') || 'Mi diseño'; } catch(e){}
-    cargarJSON(borrador, true, () => toast('Se recuperó tu último diseño'));
-  } else {
-    ajustarZoom(); guardarEstado();
-  }
+const circuloCamino = (cx, cy, r) => `M${cx - r} ${cy} A${r} ${r} 0 1 0 ${cx + r} ${cy} A${r} ${r} 0 1 0 ${cx - r} ${cy} Z`;
+const FLECHA_PTS = [[0,30],[58,30],[58,5],[100,50],[58,95],[58,70],[0,70]];
+const flechaHacia = f => caminoPoligono(FLECHA_PTS.map(f));
+const caminoFlor = (() => {
+  let d = '';
+  for (let i = 0; i < 5; i++){ const a = 2 * Math.PI / 5 * i - Math.PI / 2; d += circuloCamino(50 + 29 * Math.cos(a), 50 + 29 * Math.sin(a), 21) + ' '; }
+  return d + circuloCamino(50, 50, 20);
 })();
+
+/* ---- ayudantes para las formas nuevas (v95) ---- */
+// nube de "bolitas": arcos hacia afuera entre puntos dados en orden (sentido del reloj)
+function caminoNube(pts, fondoRecto){
+  let d = `M${pts[0][0]} ${pts[0][1]}`;
+  const n = fondoRecto ? pts.length - 1 : pts.length;
+  for (let i = 0; i < n; i++){
+    const a = pts[i], b = pts[(i + 1) % pts.length], r = Math.hypot(b[0] - a[0], b[1] - a[1]) / 2;
+    d += ` A${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
+  }
+  return d + ' Z';
+}
+const puntosOvalo = (cx, cy, rx, ry, n, giro = 0) => Array.from({ length:n }, (_, i) => { const a = 2 * Math.PI * i / n - Math.PI / 2 + giro; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; });
+const ovaloCamino = (cx, cy, rx, ry) => `M${cx - rx} ${cy} A${rx} ${ry} 0 1 0 ${cx + rx} ${cy} A${rx} ${ry} 0 1 0 ${cx - rx} ${cy} Z`;
+const huecoCirculo = (cx, cy, r) => `M${cx - r} ${cy} A${r} ${r} 0 1 1 ${cx + r} ${cy} A${r} ${r} 0 1 1 ${cx - r} ${cy} Z`;   // al revés: hace hueco
+function estrellaEn(cx, cy, n, R, r){ const pts = []; for (let i = 0; i < n * 2; i++){ const rad = i % 2 ? r : R, a = Math.PI / n * i - Math.PI / 2; pts.push([cx + rad * Math.cos(a), cy + rad * Math.sin(a)]); } return caminoPoligono(pts); }
+function destelloEn(cx, cy, R){ const k = R / 50, P = (x, y) => `${(cx + x * k).toFixed(1)} ${(cy + y * k).toFixed(1)}`;
+  return `M${P(0,-50)} C${P(4,-12)} ${P(12,-4)} ${P(50,0)} C${P(12,4)} ${P(4,12)} ${P(0,50)} C${P(-4,12)} ${P(-12,4)} ${P(-50,0)} C${P(-12,-4)} ${P(-4,-12)} ${P(0,-50)} Z`; }
+const gotaEn = (x, y) => `M${x} ${y} C${x + 4} ${y + 8} ${x + 6} ${y + 12} ${x + 6} ${y + 15} A6 6 0 0 1 ${x - 6} ${y + 15} C${x - 6} ${y + 12} ${x - 4} ${y + 8} ${x} ${y} Z`;
+const girarPts = (pts, grados, k = 1) => { const a = grados * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a); return pts.map(([x, y]) => [50 + ((x - 50) * c - (y - 50) * sn) * k, 50 + ((x - 50) * sn + (y - 50) * c) * k]); };
+const NUBE_LLUVIA = caminoNube([[10,58],[14,34],[40,18],[70,22],[90,42],[88,58]], true);
+const FLECHA_DOBLE_PTS = [[0,50],[26,16],[26,35],[74,35],[74,16],[100,50],[74,84],[74,65],[26,65],[26,84]];
+const ondaBanda = (() => { const top = [], bot = []; for (let i = 0; i <= 40; i++){ const x = i * 2.5, y = Math.sin(i / 40 * Math.PI * 4) * 12; top.push([x, 42 + y]); bot.unshift([x, 58 + y]); } return caminoPoligono(top.concat(bot)); })();
+const zigzagBanda = (() => { const top = [], bot = []; for (let i = 0; i <= 8; i++){ const x = i * 12.5, y = i % 2 ? 30 : 52; top.push([x, y]); bot.unshift([x, y + 18]); } return caminoPoligono(top.concat(bot)); })();
+/* Cada forma: [tipo, nombre, palabras para buscar, camino SVG 0–100 | null si ya existe, opciones] */
+const CATEGORIAS_FORMA = [
+  { id:'basicas', n:'Básicas', formas:[
+    ['rect','Cuadrado','cuadro rectangulo caja', 'M5 5 H95 V95 H5 Z'],
+    ['redondo','Cuadro redondeado','rectangulo esquinas redondas boton tarjeta', 'M25 5 H75 A20 20 0 0 1 95 25 V75 A20 20 0 0 1 75 95 H25 A20 20 0 0 1 5 75 V25 A20 20 0 0 1 25 5 Z'],
+    ['circulo','Círculo','circulo redondo bola punto', circuloCamino(50, 50, 45)],
+    ['ovalo','Óvalo','ovalo elipse huevo', 'M0 50 A50 32 0 1 0 100 50 A50 32 0 1 0 0 50 Z', { nuevo:true, forma:'elipse', ancho:380 }],
+    ['triangulo','Triángulo','triangulo piramide', 'M50 6 L95 92 L5 92 Z'],
+    ['trianguloRect','Triángulo recto','triangulo rectangulo escuadra esquina', 'M5 5 L5 95 L95 95 Z', { nuevo:true }],
+    ['rombo','Rombo','rombo diamante decision', 'M50 0 L100 50 L50 100 L0 50 Z', { nuevo:true, forma:'rombo' }],
+    ['pentagono','Pentágono','pentagono cinco lados', caminoRegular(5), { nuevo:true }],
+    ['hexagono','Hexágono','hexagono seis lados panal', caminoRegular(6)],
+    ['octagono','Octágono','octagono ocho lados alto stop', caminoRegular(8, Math.PI / 8), { nuevo:true }],
+    ['trapecio','Trapecio','trapecio', 'M22 18 L78 18 L100 82 L0 82 Z', { nuevo:true }],
+    ['paralelogramo','Paralelogramo','paralelogramo inclinado datos', 'M26 18 L100 18 L74 82 L0 82 Z', { nuevo:true, forma:'paralelo' }],
+    ['pildora','Píldora','pildora capsula boton redondo', 'M28 22 H72 A28 28 0 0 1 72 78 H28 A28 28 0 0 1 28 22 Z', { nuevo:true, ancho:380 }],
+    ['anillo','Anillo','anillo aro circulo vacio dona contorno', null, { icono:'<circle cx="50" cy="50" r="36" fill="none" stroke="currentColor" stroke-width="14"/>' }],
+    ['marco','Marco cuadrado','marco cuadro vacio contorno borde', 'M2 2 H98 V98 H2 Z M16 16 V84 H84 V16 Z', { nuevo:true, evenodd:true }],
+    ['semicirculo','Semicírculo','semicirculo medio circulo mitad', 'M5 75 A45 45 0 0 1 95 75 Z'],
+    ['cuarto','Cuarto de círculo','cuarto circulo esquina pastel', 'M5 5 A90 90 0 0 1 95 95 L5 95 Z', { nuevo:true }],
+    ['arco','Arco','arco puerta medio anillo', 'M0 90 A50 50 0 0 1 100 90 L76 90 A26 26 0 0 0 24 90 Z', { nuevo:true }],
+    ['cruz','Cruz / más','cruz mas suma signo agregar', 'M36 4 H64 V36 H96 V64 H64 V96 H36 V64 H4 V36 H36 Z', { nuevo:true }],
+
+    ['trianguloInv','Triángulo invertido','triangulo invertido abajo embudo', 'M5 8 L95 8 L50 94 Z', { nuevo:true }],
+    ['heptagono','Heptágono','heptagono siete lados', caminoRegular(7), { nuevo:true }],
+    ['decagono','Decágono','decagono diez lados', caminoRegular(10), { nuevo:true }],
+    ['esquinasCortadas','Esquinas cortadas','esquinas cortadas octagono rectangulo placa', 'M20 5 H80 L95 20 V80 L80 95 H20 L5 80 V20 Z', { nuevo:true }],
+    ['notaDoblada','Hoja doblada','hoja nota esquina doblada papel documento', 'M5 5 H95 V70 L70 95 H5 Z', { nuevo:true }],
+    ['cilindro','Cilindro','cilindro base de datos tubo lata', 'M5 18 A45 13 0 0 1 95 18 V82 A45 13 0 0 1 5 82 Z', { nuevo:true, ancho:260 }],
+    ['boleto','Boleto','boleto ticket cupon entrada vale', 'M5 15 H95 V40 A10 10 0 0 0 95 60 V85 H5 V60 A10 10 0 0 0 5 40 Z', { nuevo:true, ancho:380 }],
+    ['linea','Línea','linea raya separador', null, { icono:'<rect x="5" y="45" width="90" height="10" rx="5"/>' }]
+  ]},
+  { id:'estrellas', n:'Estrellas', formas:[
+    ['estrella','Estrella','estrella cinco puntas favorito', caminoEstrella(5, 50, 21)],
+    ['estrella4','Estrella de 4 puntas','estrella cuatro puntas brillo', caminoEstrella(4, 50, 16), { nuevo:true }],
+    ['estrella6','Estrella de 6 puntas','estrella seis puntas', caminoEstrella(6, 50, 28), { nuevo:true }],
+    ['estrella8','Estrella de 8 puntas','estrella ocho puntas rosa vientos', caminoEstrella(8, 50, 30), { nuevo:true }],
+    ['destello','Destello','destello brillo chispa magia sparkle', 'M50 0 C54 38 62 46 100 50 C62 54 54 62 50 100 C46 62 38 54 0 50 C38 46 46 38 50 0 Z', { nuevo:true }],
+    ['explosion','Explosión','explosion estallido oferta promo boom', caminoEstrella(12, 50, 36), { nuevo:true }],
+    ['sol','Sol','sol rayos verano dia', caminoEstrella(16, 50, 40), { nuevo:true }],
+    ['insignia','Sello','sello insignia medalla etiqueta garantia', null, { icono:'<polygon points="50,5 60,16 76,13 79,28 94,34 87,48 96,62 82,70 83,86 67,86 58,98 50,90 42,98 33,86 17,86 18,70 4,62 13,48 6,34 21,28 24,13 40,16"/>' }],
+
+    ['estrella7','Estrella de 7 puntas','estrella siete puntas', caminoEstrella(7, 50, 24), { nuevo:true }],
+    ['estrella10','Estrella de 10 puntas','estrella diez puntas', caminoEstrella(10, 50, 32), { nuevo:true }],
+    ['estrellaDelgada','Estrella delgada','estrella delgada fina picos', caminoEstrella(5, 50, 12), { nuevo:true }],
+    ['estrellaFugaz','Estrella fugaz','estrella fugaz deseo cometa', estrellaEn(68, 32, 5, 30, 13) + ' M60 26 L6 84 L16 94 L74 42 Z', { nuevo:true }],
+    ['chispas','Chispas','chispas destellos brillos magia sparkle', destelloEn(36, 58, 36) + ' ' + destelloEn(78, 24, 20) + ' ' + destelloEn(82, 80, 14), { nuevo:true }],
+    ['selloOndulado','Sello ondulado','sello ondulado insignia etiqueta premio', caminoNube(puntosOvalo(50, 50, 44, 44, 18)), { nuevo:true }]
+  ]},
+  { id:'flechas', n:'Flechas', formas:[
+    ['flecha','Flecha derecha','flecha derecha siguiente', flechaHacia(p => p)],
+    ['flechaIzq','Flecha izquierda','flecha izquierda atras regresar', flechaHacia(([x, y]) => [100 - x, y]), { nuevo:true }],
+    ['flechaArriba','Flecha arriba','flecha arriba subir', flechaHacia(([x, y]) => [y, 100 - x]), { nuevo:true, ancho:240 }],
+    ['flechaAbajo','Flecha abajo','flecha abajo bajar', flechaHacia(([x, y]) => [100 - y, x]), { nuevo:true, ancho:240 }],
+    ['flechaDoble','Flecha doble','flecha doble ida vuelta intercambio', 'M0 50 L26 16 L26 35 L74 35 L74 16 L100 50 L74 84 L74 65 L26 65 L26 84 Z', { nuevo:true, ancho:380 }],
+    ['flechaCurva','Flecha curva','flecha curva vuelta girar', 'M8 92 C8 46 34 26 68 26 L68 6 L100 38 L68 70 L68 50 C46 50 32 64 32 92 Z', { nuevo:true }],
+    ['chevron','Chevrón','chevron paso proceso etapa', 'M0 10 L66 10 L100 50 L66 90 L0 90 L34 50 Z', { nuevo:true }],
+    ['etiquetaFlecha','Flecha etiqueta','pentagono flecha etiqueta paso', 'M0 15 L74 15 L100 50 L74 85 L0 85 Z', { nuevo:true, ancho:380 }],
+
+    ['flechaDelgada','Flecha delgada','flecha delgada fina', caminoPoligono([[0,44],[70,44],[70,28],[100,50],[70,72],[70,56],[0,56]]), { nuevo:true, ancho:380 }],
+    ['flechaMuesca','Flecha con muesca','flecha muesca cola', caminoPoligono([[0,30],[58,30],[58,5],[100,50],[58,95],[58,70],[0,70],[16,50]]), { nuevo:true }],
+    ['flechaDiagonal','Flecha diagonal','flecha diagonal subir crecer', flechaHacia(([x, y]) => girarPts([[x, y]], -45, 0.85)[0]), { nuevo:true }],
+    ['flechaVertDoble','Flecha arriba y abajo','flecha doble vertical arriba abajo', caminoPoligono(FLECHA_DOBLE_PTS.map(([x, y]) => [y, x])), { nuevo:true, ancho:200 }],
+    ['flechas4','Flechas en cruz','flechas cuatro direcciones mover cruz', caminoPoligono([[50,0],[66,18],[56,18],[56,44],[82,44],[82,34],[100,50],[82,66],[82,56],[56,56],[56,82],[66,82],[50,100],[34,82],[44,82],[44,56],[18,56],[18,66],[0,50],[18,34],[18,44],[44,44],[44,18],[34,18]]), { nuevo:true }],
+    ['flechaU','Flecha en U','flecha u vuelta regresar retorno', 'M20 95 V45 A30 30 0 0 1 80 45 V60 L95 60 L70 92 L45 60 L60 60 V45 A10 10 0 0 0 40 45 V95 Z', { nuevo:true, ancho:260 }],
+    ['flechaCircular','Flecha circular','flecha circular recargar ciclo repetir girar', 'M50 12 A40 40 0 1 1 10 52 L2 52 L18 28 L34 52 L26 52 A24 24 0 1 0 50 28 Z', { nuevo:true }],
+    ['chevronDoble','Chevrón doble','chevron doble adelantar avanzar', 'M0 10 L36 10 L60 50 L36 90 L0 90 L24 50 Z M40 10 L76 10 L100 50 L76 90 L40 90 L64 50 Z', { nuevo:true }]
+  ]},
+  { id:'globos', n:'Nubes y globos', formas:[
+    ['nube','Nube','nube cielo clima idea', 'M25 84 C11 84 2 74 2 62 C2 50 11 42 22 42 C23 26 35 15 50 15 C63 15 73 23 77 34 C90 35 98 46 98 59 C98 73 88 84 75 84 Z', { nuevo:true, forma:'nube', ancho:360 }],
+    ['globo','Globo de diálogo','globo dialogo texto chat comic mensaje burbuja hablar', 'M12 6 H88 C95 6 99 10 99 17 V58 C99 65 95 70 88 70 H42 L20 94 L25 70 H12 C5 70 1 65 1 58 V17 C1 10 5 6 12 6 Z', { nuevo:true, ancho:360 }],
+    ['globoOval','Globo redondo','globo dialogo ovalado chat comic mensaje burbuja hablar', 'M50 5 C78 5 99 21 99 42 C99 63 78 79 50 79 C45 79 41 78 37 77 L14 95 L21 71 C9 64 1 54 1 42 C1 21 22 5 50 5 Z', { nuevo:true, forma:'elipse', ancho:360 }],
+    ['pensamiento','Globo de pensamiento','globo pensamiento pensar idea nube comic burbuja', 'M30 70 C16 70 6 61 6 50 C6 40 14 33 24 33 C26 20 37 10 51 10 C63 10 72 17 76 27 C88 28 96 37 96 48 C96 60 86 70 74 70 Z ' + circuloCamino(22, 82, 7) + ' ' + circuloCamino(9, 94, 4), { nuevo:true, forma:'nube', ancho:360 }],
+    ['grito','Grito','grito explosion comic boom wow globo', caminoPoligono([[50,2],[60,24],[84,8],[78,34],[100,38],[82,54],[98,74],[72,72],[70,98],[52,80],[30,98],[30,72],[4,78],[18,56],[0,38],[24,34],[18,8],[42,24]]), { nuevo:true }],
+
+    ['nubeLarga','Nube larga','nube larga cielo clima', caminoNube([[8,76],[8,50],[30,32],[58,22],[86,34],[94,62],[88,76]], true), { nuevo:true, forma:'nube', ancho:380 }],
+    ['nubePequena','Nube chica','nube chica pequena cielo', caminoNube([[12,74],[16,46],[46,28],[82,40],[88,74]], true), { nuevo:true, forma:'nube', ancho:300 }],
+    ['nubeRedonda','Nube redonda','nube redonda esponjosa algodon', caminoNube(puntosOvalo(50, 50, 40, 34, 10)), { nuevo:true, forma:'nube', ancho:320 }],
+    ['nubeLluvia','Nube con lluvia','nube lluvia llover clima gotas', NUBE_LLUVIA + ' ' + gotaEn(30, 66) + ' ' + gotaEn(50, 72) + ' ' + gotaEn(70, 66), { nuevo:true, ancho:320 }],
+    ['nubeTormenta','Nube con rayo','nube tormenta rayo clima', NUBE_LLUVIA + ' M48 56 L36 82 L48 82 L42 100 L64 72 L52 72 L58 56 Z', { nuevo:true, ancho:320 }],
+    ['nubeSol','Sol con nube','sol nube clima parcialmente nublado', circuloCamino(66, 32, 24) + ' ' + caminoNube([[6,88],[8,64],[28,50],[54,48],[74,60],[80,88]], true), { nuevo:true, ancho:320 }],
+    ['globoCuadrado','Globo cuadrado','globo dialogo cuadrado chat comic mensaje hablar', 'M2 6 H98 V70 H46 L24 94 L28 70 H2 Z', { nuevo:true, ancho:360 }],
+    ['globoIzq','Globo cola derecha','globo dialogo derecha chat comic mensaje hablar', 'M88 6 H12 C5 6 1 10 1 17 V58 C1 65 5 70 12 70 H58 L80 94 L75 70 H88 C95 70 99 65 99 58 V17 C99 10 95 6 88 6 Z', { nuevo:true, ancho:360 }],
+    ['globoArriba','Globo cola arriba','globo dialogo arriba chat comic mensaje hablar', 'M12 26 H40 L30 4 L58 26 H88 C95 26 99 30 99 37 V83 C99 90 95 94 88 94 H12 C5 94 1 90 1 83 V37 C1 30 5 26 12 26 Z', { nuevo:true, ancho:360 }],
+    ['pensamiento2','Pensamiento esponjoso','globo pensamiento pensar idea nube esponjosa comic', caminoNube(puntosOvalo(52, 40, 44, 30, 11)) + ' ' + circuloCamino(20, 82, 7) + ' ' + circuloCamino(8, 94, 4), { nuevo:true, forma:'nube', ancho:360 }],
+    ['letrero','Letrero','letrero cartel anuncio senal', 'M4 6 H96 V62 H4 Z M43 62 H57 V98 H43 Z', { nuevo:true, ancho:300 }]
+  ]},
+  { id:'simbolos', n:'Símbolos', formas:[
+    ['corazon','Corazón','corazon amor like', 'M50 88 C20 66 6 50 6 32 C6 18 17 8 30 8 C40 8 47 14 50 22 C53 14 60 8 70 8 C83 8 94 18 94 32 C94 50 80 66 50 88 Z'],
+    ['check','Palomita','palomita check listo correcto bien aprobado', 'M6 52 L20 38 L40 58 L80 16 L94 30 L40 86 Z', { nuevo:true }],
+    ['tache','Tache','tache x equis error mal cerrar', 'M20 6 L50 36 L80 6 L94 20 L64 50 L94 80 L80 94 L50 64 L20 94 L6 80 L36 50 L6 20 Z', { nuevo:true }],
+    ['rayo','Rayo','rayo energia electricidad tormenta', 'M60 0 L14 56 L44 56 L34 100 L86 40 L56 40 Z', { nuevo:true, ancho:240 }],
+    ['luna','Luna','luna noche media luna', 'M62 4 A47 47 0 1 0 96 74 A38 38 0 0 1 62 4 Z', { nuevo:true }],
+    ['gota','Gota','gota agua lluvia', null, { icono:'<path d="M50 5 C64 28 80 44 80 62 C80 80 67 94 50 94 C33 94 20 80 20 62 C20 44 36 28 50 5 Z"/>' }],
+    ['hoja','Hoja','hoja planta naturaleza ecologia', 'M5 95 C5 40 40 5 95 5 C95 60 60 95 5 95 Z', { nuevo:true }],
+    ['flor','Flor','flor primavera naturaleza', caminoFlor, { nuevo:true }],
+    ['pin','Ubicación','ubicacion pin mapa lugar marcador gps', 'M50 2 C72 2 88 18 88 40 C88 64 50 98 50 98 C50 98 12 64 12 40 C12 18 28 2 50 2 Z ' + circuloCamino(50, 40, 15), { nuevo:true, evenodd:true, ancho:260 }],
+    ['escudo','Escudo','escudo proteccion seguridad', null, { icono:'<path d="M50 4 L92 18 C92 58 78 84 50 98 C22 84 8 58 8 18 Z"/>' }],
+
+    ['casa','Casa','casa hogar inicio home', 'M50 4 L96 46 L84 46 L84 96 L60 96 L60 66 L40 66 L40 96 L16 96 L16 46 L4 46 Z', { nuevo:true }],
+    ['corona','Corona','corona rey reina premio ganador', 'M6 84 L4 26 L28 50 L50 14 L72 50 L96 26 L94 84 Z', { nuevo:true }],
+    ['diamante','Diamante','diamante gema joya valor', 'M24 8 H76 L98 34 L50 96 L2 34 Z', { nuevo:true }],
+    ['fuego','Fuego','fuego llama caliente popular', 'M50 2 C62 22 82 34 82 62 C82 84 68 98 50 98 C32 98 18 84 18 64 C18 48 28 40 32 28 C38 40 40 46 46 50 C46 34 44 18 50 2 Z', { nuevo:true, ancho:260 }],
+    ['bandera','Bandera','bandera meta logro pais', 'M10 4 H18 V98 H10 Z M18 8 C40 0 56 20 92 10 V56 C56 66 40 46 18 54 Z', { nuevo:true }],
+    ['notaMusical','Nota musical','nota musical musica cancion sonido', 'M40 14 L90 4 V72 H80 V26 L50 32 V82 H40 Z ' + ovaloCamino(36, 82, 14, 10) + ' ' + ovaloCamino(76, 72, 14, 10), { nuevo:true }],
+    ['lupa','Lupa','lupa buscar investigar zoom', circuloCamino(40, 40, 34) + ' ' + huecoCirculo(40, 40, 22) + ' M60 68 L68 60 L98 88 L88 98 Z', { nuevo:true }],
+    ['admiracion','Signo de admiración','admiracion exclamacion atencion importante alerta', 'M38 4 H62 L58 66 H42 Z ' + circuloCamino(50, 86, 10), { nuevo:true, ancho:160 }],
+    ['menos','Menos','menos restar signo', 'M6 38 H94 V62 H6 Z', { nuevo:true }],
+    ['igual','Igual','igual signo resultado', 'M6 22 H94 V44 H6 Z M6 56 H94 V78 H6 Z', { nuevo:true }]
+  ]},
+  { id:'deco', n:'Decoración', formas:[
+    ['cinta','Cinta','cinta banner listón titulo', 'M0 22 H100 L88 50 L100 78 H0 L12 50 Z', { nuevo:true, ancho:420 }],
+    ['banderin','Banderín','banderin separador marcador bandera', 'M14 0 H86 V100 L50 74 L14 100 Z', { nuevo:true, ancho:220 }],
+    ['onda','Onda','onda ola agua fondo', null, { icono:'<path d="M0 40 C15 20 30 60 50 40 C70 20 85 60 100 40 L100 90 L0 90 Z"/>' }],
+    ['esquina','Esquina en curva','esquina curva tarjeta fondo', null, { icono:'<path d="M10 90 C30 60 60 50 90 10 L90 90 Z"/>' }],
+    ['mancha','Mancha','mancha organica blob fondo', null, { icono:'<path d="M50 10 C75 8 93 30 92 52 C90 78 68 94 46 92 C22 90 8 70 9 50 C10 28 28 12 50 10 Z"/>' }],
+    ['rayas','Rayas','rayas lineas textura patron', null, { icono:'<path d="M10 90 L30 10 M40 90 L60 10 M70 90 L90 10" stroke="currentColor" stroke-width="12" fill="none"/>' }],
+    ['puntos','Puntos','puntos lunares textura patron', null, { icono:[20, 50, 80].flatMap(y => [20, 50, 80].map(x => `<circle cx="${x}" cy="${y}" r="9"/>`)).join('') }],
+
+    ['zigzag','Zigzag','zigzag rayo banda decoracion', zigzagBanda, { nuevo:true, ancho:420 }],
+    ['ondaLinea','Línea ondulada','onda ondulada linea curva decoracion', ondaBanda, { nuevo:true, ancho:420 }],
+    ['pincelada','Pincelada','pincelada brocha pintura trazo fondo titulo', 'M4 52 C10 30 40 34 60 30 C78 26 96 30 97 44 C98 58 84 62 66 64 C44 67 26 72 12 68 C6 66 3 60 4 52 Z', { nuevo:true, ancho:420 }],
+    ['cintaPliegues','Cinta con pliegues','cinta pliegues banner liston titulo', 'M18 22 H82 V66 H18 Z M0 36 H18 V80 H0 L8 58 Z M82 36 H100 L92 58 L100 80 H82 Z', { nuevo:true, ancho:420 }],
+    ['etiquetaColgante','Etiqueta colgante','etiqueta precio colgante tag oferta', 'M30 10 H94 V90 H30 L4 50 Z ' + huecoCirculo(26, 50, 6), { nuevo:true }],
+    ['banderines','Banderines','banderines fiesta guirnalda cumpleanos', 'M0 10 H100 V14 H0 Z M4 14 L24 14 L14 40 Z M28 14 L48 14 L38 40 Z M52 14 L72 14 L62 40 Z M76 14 L96 14 L86 40 Z', { nuevo:true, ancho:420 }],
+    ['confeti','Confeti','confeti fiesta celebrar', caminoPoligono([[10,20],[22,14],[26,24],[14,30]]) + ' ' + circuloCamino(48, 18, 6) + ' ' + caminoPoligono([[72,10],[86,18],[70,26]]) + ' ' + caminoPoligono([[20,60],[32,52],[38,62],[26,70]]) + ' ' + circuloCamino(58, 54, 7) + ' ' + caminoPoligono([[80,48],[92,60],[78,66]]) + ' ' + circuloCamino(16, 90, 5) + ' ' + caminoPoligono([[44,84],[58,80],[60,92],[46,96]]) + ' ' + circuloCamino(86, 88, 6), { nuevo:true }],
+    ['burbujas','Burbujas','burbujas circulos jabon agua', circuloCamino(30, 62, 24) + ' ' + circuloCamino(70, 36, 16) + ' ' + circuloCamino(74, 78, 12) + ' ' + circuloCamino(44, 18, 8), { nuevo:true }]
+  ]}
+];
+const FORMAS_NUEVAS = {};
+CATEGORIAS_FORMA.forEach(c => c.formas.forEach(([tipo, nombre, , d, op]) => { if (op && op.nuevo) FORMAS_NUEVAS[tipo] = { nombre, d, ...op }; }));
+
+{
+  const antes = agregarForma;
+  agregarForma = function(tipo){
+    const def = FORMAS_NUEVAS[tipo];
+    if (!def) return antes.apply(this, arguments);
+    const k = s(), color = $('colorForma').value;
+    const o = new fabric.Path(def.d, { left:W/2, top:H/2, originX:'center', originY:'center', fill:color, strokeWidth:0, stroke:null, fillRule: def.evenodd ? 'evenodd' : 'nonzero' });
+    o.scaleToWidth((def.ancho || 320) * k);
+    o.setPositionByOrigin(new fabric.Point(W/2, H/2), 'center', 'center');
+    if (def.forma) o.forma = def.forma;
+    return agregar(o, def.nombre);
+  };
+}
+
+function armarPanelFormas(){
+  const panel = $('tFormas'), viejo = panel && panel.querySelector('.grid');
+  if (!viejo || $('formasCat')) return;
+  const cont = document.createElement('div'); cont.id = 'formasCat';
+  cont.innerHTML = `
+    <div class="fcBuscar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input type="search" id="buscarForma" placeholder="Busca: nube, globo, flecha…" aria-label="Buscar forma" autocomplete="off">
+      <button type="button" id="fcLimpiar" aria-label="Borrar búsqueda" hidden>×</button></div>
+    <div class="fcChips" role="tablist" aria-label="Categorías de formas">
+      <button type="button" class="fcChip activo" data-c="" role="tab" aria-selected="true">Todas</button>
+      ${CATEGORIAS_FORMA.map(c => `<button type="button" class="fcChip" data-c="${c.id}" role="tab" aria-selected="false">${c.n}</button>`).join('')}
+    </div>
+    ${CATEGORIAS_FORMA.map(c => `<section class="fcSec" data-c="${c.id}"><h4>${c.n}</h4><div class="grid">${c.formas.map(([tipo, nombre, palabras, d, op]) =>
+      `<button type="button" class="forma" data-t="${tipo}" data-n="${normForma(nombre + ' ' + palabras + ' ' + c.n)}" title="${nombre}" aria-label="${nombre}"><svg viewBox="0 0 100 100" aria-hidden="true">${op && op.icono ? op.icono : `<path d="${d}"${op && op.evenodd ? ' fill-rule="evenodd"' : ''}/>`}</svg><span class="fcNom">${nombre}</span></button>`).join('')}</div></section>`).join('')}
+    <div class="fcVacio" id="fcVacio" hidden><p>No encontré esa forma.</p><button type="button" class="btnS" id="fcEnIconos">Buscarla en íconos</button></div>`;
+  viejo.replaceWith(cont);
+  cont.addEventListener('click', e => {
+    const b = e.target.closest('.forma[data-t]'); if (b) return agregarForma(b.dataset.t);
+    const ch = e.target.closest('.fcChip'); if (ch) { cont.querySelectorAll('.fcChip').forEach(x => { x.classList.toggle('activo', x === ch); x.setAttribute('aria-selected', x === ch); }); filtrarFormas(); }
+  });
+  const inp = $('buscarForma');
+  inp.addEventListener('input', filtrarFormas);
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter'){ const b = cont.querySelector('.forma[data-t]:not([hidden])'); if (b) b.click(); } if (e.key === 'Escape' && inp.value){ e.stopPropagation(); inp.value = ''; filtrarFormas(); } });
+  $('fcLimpiar').onclick = () => { inp.value = ''; filtrarFormas(); inp.focus(); };
+  $('fcEnIconos').onclick = () => {
+    const bi = $('buscarIcono'); if (!bi) return;
+    bi.value = inp.value; bi.dispatchEvent(new Event('input', { bubbles:true }));
+    bi.scrollIntoView({ behavior:'smooth', block:'start' }); bi.focus();
+  };
+}
+function filtrarFormas(){
+  const cont = $('formasCat'); if (!cont) return;
+  const q = normForma($('buscarForma').value.trim()), palabras = q.split(/\s+/).filter(Boolean);
+  const cat = (cont.querySelector('.fcChip.activo') || {}).dataset?.c || '';
+  $('fcLimpiar').hidden = !q;
+  let total = 0;
+  cont.querySelectorAll('.fcSec').forEach(sec => {
+    const enCat = q || !cat || sec.dataset.c === cat;
+    let n = 0;
+    sec.querySelectorAll('.forma').forEach(b => {
+      const ok = enCat && palabras.every(p => b.dataset.n.includes(p) || b.dataset.n.split(' ').some(w => w.startsWith(p.slice(0, Math.max(3, p.length - 1)))));
+      b.hidden = !ok; if (ok) n++;
+    });
+    sec.hidden = !n; total += n;
+  });
+  cont.classList.toggle('buscando', !!q);
+  $('fcVacio').hidden = total > 0;
+}
+armarPanelFormas();
+/* =========================================================
+   GIRAR MÁS FÁCIL
+   La manija de girar era un puntito de 11 px igual a los de las esquinas: difícil de ver y de atinar
+   (sobre todo con cursores de Windows grandes o de personajes, cuya punta no siempre es donde hace clic).
+   - Ahora es un botón redondo con flecha de girar, más separado y con área de agarre de 30 px (46 con el dedo).
+   - Si queda tapada por una barra (por ejemplo, si lo seleccionado está pegado arriba), se pasa abajo.
+   - El cursor de girar es propio del Diseñador: se ve igual con cualquier tema de cursores.
+   - Botón «Girar» (15° por toque; con Mayús, al revés) en la barra de lo seleccionado y en el celular.
+   ========================================================= */
+const CURSOR_GIRAR = 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M21 9.5A8 8 0 1 0 22 16" stroke="#fff" stroke-width="5"/><path d="M21 9.5A8 8 0 1 0 22 16" stroke="#0b1220" stroke-width="2.4"/><path d="M22 4v6h-6" stroke="#fff" stroke-width="5"/><path d="M22 4v6h-6" stroke="#0b1220" stroke-width="2.4"/></g></svg>') + '") 14 14, crosshair';
+{ const ctl = fabric.Object.prototype.controls.mtr, puntoBase = fabric.Control.prototype.positionHandler;
+  const DIST = 26;
+  // ¿hay algo encima de ese punto de la pantalla (una barra, un panel)?
+  const tapado = (p, o) => {
+    const cv = o && o.canvas;
+    if (!cv || !cv.upperCanvasEl || cv.getActiveObject() !== o) return false;      // solo para lo seleccionado en el lienzo de verdad
+    const R = cv.upperCanvasEl.getBoundingClientRect(), x = R.left + p.x, y = R.top + p.y;
+    if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return true;
+    const e = document.elementFromPoint(x, y);
+    return !!e && e !== cv.upperCanvasEl;
+  };
+  Object.assign(ctl, {
+    x:0.5, y:-0.5, offsetX:DIST, offsetY:-DIST, sizeX:30, sizeY:30, touchSizeX:46, touchSizeY:46, withConnection:false, cursorStyle:CURSOR_GIRAR,
+    positionHandler(dim, m, o){
+      const arriba = puntoBase.call(this, dim, m, o);
+      if (!tapado(arriba, o)) return arriba;
+      const abajo = puntoBase.call({ x:0.5, y:0.5, offsetX:DIST, offsetY:DIST }, dim, m, o);   // esquina de abajo
+      if (!tapado(abajo, o)) return abajo;
+      return puntoBase.call({ x:-0.5, y:0.5, offsetX:-DIST, offsetY:DIST }, dim, m, o);
+    },
+    render(ctx, left, top, estilo, o){
+      if (o.lockRotation) return;
+      ctx.save(); ctx.translate(left, top);
+      ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 1;
+      ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+      ctx.shadowColor = 'transparent'; ctx.lineWidth = 2; ctx.strokeStyle = o.borderColor || '#19c8ff'; ctx.stroke();
+      // flecha de girar
+      ctx.lineWidth = 2; ctx.strokeStyle = '#0b4f6c'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.arc(0, 0, 5.5, -Math.PI * 0.15, Math.PI * 1.35); ctx.stroke();
+      const a = -Math.PI * 0.15, ax = Math.cos(a) * 5.5, ay = Math.sin(a) * 5.5;
+      ctx.beginPath(); ctx.moveTo(ax - 3.6, ay - 1.2); ctx.lineTo(ax + 0.4, ay - 0.2); ctx.lineTo(ax + 1.2, ay - 4.2); ctx.stroke();
+      ctx.restore();
+    }
+  });
+  canvas.rotationCursor = CURSOR_GIRAR;
+  // se recalcula al mover la página o abrir/cerrar barras, para que el agarre esté donde se dibuja
+  const recalcular = () => { const o = activo(); if (o){ o.setCoords(); canvas.requestRenderAll(); } };
+  $('area') && $('area').addEventListener('scroll', recalcular, { passive:true });
+  addEventListener('resize', recalcular);
+}
+function girarSel(grados){
+  const o = activo(); if (!o || o.lockRotation || o.bloqueado) return;
+  o.rotate(((o.angle || 0) + grados + 360) % 360); o.setCoords();
+  canvas.requestRenderAll(); canvas.fire('object:modified', { target:o }); actualizarPanel(); guardarEstado();
+}
+// botón «Girar» en la barra que sale junto a lo seleccionado (computadora)
+(function(){
+  const d = $('barraSel'); if (!d) return;
+  const b = document.createElement('button'); b.dataset.acc = 'girar'; b.title = 'Girar 15° (con Mayús, al revés)'; b.setAttribute('aria-label', 'Girar');
+  b.innerHTML = svgIcono('girar') + '<span class="etqS">Girar</span>';
+  b.addEventListener('click', e => { e.stopPropagation(); girarSel(e.shiftKey ? -15 : 15); setTimeout(ponerBarraSel, 30); });
+  d.insertBefore(b, d.querySelector('[data-acc="eliminar"]'));
+  const antes = ponerBarraSel;
+  ponerBarraSel = function(){ antes.apply(this, arguments); const o = activo(); b.hidden = !o || !!o.lockRotation; b.disabled = !!(o && o.bloqueado); };
+})();
+// botón «Girar» en la fila de botones grandes del celular
+if (typeof botonesDedo === 'function'){
+  const antes = botonesDedo;
+  botonesDedo = function(o){
+    const L = antes.apply(this, arguments);
+    if (o && !o.lockRotation){ const i = L.findIndex(b => b.k === 'posicion'); L.splice(i < 0 ? L.length : i, 0, botonDedo('girar', 'girar', 'Girar', () => girarSel(15), { des:o.bloqueado })); }
+    return L;
+  };
+}
+/* =========================================================
+   PÁGINA DE INICIO: SIEMPRE LA VERSIÓN COMPLETA
+   Por decisión de la dueña, la página principal es la completa (buscador, «Empieza en blanco»,
+   atajos y todas las plantillas), también en modo sencillo. El paso guiado de «opciones fáciles»
+   no se muestra; el modo sencillo sigue cambiando solo el editor (donde se diseña).
+   ========================================================= */
+(function(){
+  const d = $('inicioApp'); if (!d) return;
+  const completa = () => { if (!d.classList.contains('mostrarTodo')) d.classList.add('mostrarTodo'); const f = $('inFacil'); if (f && !f.hidden) f.hidden = true; };
+  completa();
+  new MutationObserver(completa).observe(d, { attributes:true, attributeFilter:['class'] });
+  const f = $('inFacil'); if (f) new MutationObserver(() => { if (!f.hidden) f.hidden = true; }).observe(f, { attributes:true, attributeFilter:['hidden'] });
+  if (typeof repintarInicio === 'function') repintarInicio();
+})();
+/* =========================================================
+   LÍNEAS DESDE LA BARRA DE ARRIBA (como Canva, pero más fácil)
+   - Se quitan los círculos «+» alrededor de las figuras.
+   - En la barra de arriba de una figura hay un botón «Línea»: lo tocas y luego tocas la figura que
+     quieres unir (o un espacio vacío para una idea nueva conectada). Esc o «Cancelar» para salir.
+   - Al seleccionar una línea, la barra de arriba muestra botones con dibujos y menús debajo:
+     color · grosor · punta al inicio · punta al final · tipo (recta, 90°, curva) · trazo · texto · invertir.
+   ========================================================= */
+const SVG_L = (d, extra = '') => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
+const ICO_LINEA = {
+  nueva:'<path d="M4 18 18 6"/><path d="M12 6h6v6"/>',
+  recta:'<circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="5" r="1.6"/><path d="M6.2 17.8 17.8 6.2"/>',
+  codo:'<circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="5" r="1.6"/><path d="M5 17.4V12h14V6.6"/>',
+  curva:'<circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="5" r="1.6"/><path d="M6 17.5C6 9 18 15 18 6.5"/>',
+  grosor:'<path d="M4 6h16" stroke-width="1.2"/><path d="M4 12h16" stroke-width="2.4"/><path d="M4 18h16" stroke-width="4"/>',
+  solida:'<path d="M3 12h18"/>', guiones:'<path d="M3 12h4M10 12h4M17 12h4"/>', puntos:'<path d="M4 12h.01M8 12h.01M12 12h.01M16 12h.01M20 12h.01" stroke-width="3"/>',
+  texto:'<path d="M5 7V5h14v2M12 5v14M9 19h6"/>', invertir:'<path d="M4 8h14l-3-3M20 16H6l3 3"/>', estrella:'<path d="M12 3l2.6 5.6 6 .6-4.5 4 1.3 6L12 16l-5.4 3.2 1.3-6-4.5-4 6-.6z"/>'
+};
+// dibujo de cada punta (para el lado derecho; el izquierdo se voltea)
+const PUNTA_SVG = {
+  nada:'<path d="M3 12h18"/>',
+  flecha:'<path d="M3 12h15"/><path d="M14 7l6 5-6 5z" fill="currentColor"/>',
+  abierta:'<path d="M3 12h17"/><path d="M14 7l6 5-6 5"/>',
+  circulo:'<path d="M3 12h13"/><circle cx="18" cy="12" r="3" fill="currentColor"/>',
+  rombo:'<path d="M3 12h11"/><path d="M14 12l3.5-3.5L21 12l-3.5 3.5z" fill="currentColor"/>'
+};
+const ESTILOS_LINEA = [['recta', 'Recta'], ['codo', 'Con ángulo de 90°'], ['curva', 'Curvada']];
+const TRAZOS_LINEA = [['solida', 'Sólida'], ['guiones', 'Guiones'], ['puntos', 'Puntos']];
+const COLORES_LINEA = ['#1f2330', '#6b7280', '#ffffff', '#ef4444', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#0ea5e9', '#6366f1', '#a855f7', '#ec4899'];
+// ---------- menú que cae debajo de un botón de la barra ----------
+let menuLinea = null;
+function cerrarMenuLinea(){ if (menuLinea){ menuLinea.el.remove(); menuLinea.btn && menuLinea.btn.classList.remove('abierto'); menuLinea = null; } }
+function abrirMenuLinea(btn, html, alListo){
+  if (menuLinea && menuLinea.btn === btn){ cerrarMenuLinea(); return null; }
+  cerrarMenuLinea();
+  const el = document.createElement('div'); el.className = 'menuLinea'; el.setAttribute('role', 'menu'); el.innerHTML = html;
+  $('centro').appendChild(el);
+  const c = $('centro').getBoundingClientRect(), r = btn.getBoundingClientRect();
+  el.style.top = (r.bottom - c.top + 8) + 'px';
+  el.style.left = Math.max(8, Math.min(c.width - el.offsetWidth - 8, r.left - c.left + r.width / 2 - el.offsetWidth / 2)) + 'px';
+  btn.classList.add('abierto'); menuLinea = { el, btn };
+  if (alListo) alListo(el);
+  const f = el.querySelector('button, input'); f && setTimeout(() => f.focus(), 20);
+  return el;
+}
+document.addEventListener('pointerdown', e => { if (menuLinea && !menuLinea.el.contains(e.target) && !menuLinea.btn.contains(e.target)) cerrarMenuLinea(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && menuLinea){ cerrarMenuLinea(); e.stopPropagation(); } }, true);
+['selection:created', 'selection:updated', 'selection:cleared'].forEach(ev => canvas.on(ev, cerrarMenuLinea));
+const opcionMenu = (dato, icono, nombre, activo) => `<button type="button" role="menuitemradio" aria-checked="${activo}" class="opLinea${activo ? ' activa' : ''}" ${dato}>${icono}<span>${esc(nombre)}</span>${activo ? '<i class="paloma" aria-hidden="true">✓</i>' : ''}</button>`;
+// ---------- modo «unir con una línea» ----------
+let uniendo = null;
+function avisoUniendo(ver){
+  let a = $('avisoUniendo');
+  if (!a){
+    a = document.createElement('div'); a.id = 'avisoUniendo'; a.setAttribute('role', 'status');
+    a.innerHTML = `${SVG_L(ICO_LINEA.nueva)}<span>Toca la figura que quieres unir, o un espacio vacío para una idea nueva.</span><button type="button" id="cancelarUniendo">Cancelar</button>`;
+    $('centro').appendChild(a);
+    $('cancelarUniendo').onclick = () => terminarUniendo();
+  }
+  a.hidden = !ver;
+}
+function empezarUniendo(origen){
+  if (!origen) return;
+  if (uniendo){ terminarUniendo(); return; }
+  if (activo() && activo().isEditing) activo().exitEditing();
+  uniendo = { origen };
+  canvas.discardActiveObject(); canvas.requestRenderAll();
+  canvas.defaultCursor = canvas.hoverCursor = 'crosshair';
+  avisoUniendo(true);
+}
+function terminarUniendo(q){
+  const u = uniendo; if (!u) return;
+  uniendo = null; avisoUniendo(false); limpiarGuia();
+  canvas.defaultCursor = 'default'; canvas.hoverCursor = 'move';
+  const r = q && cajaAbs(u.origen), dentro = r && q.x >= r.left && q.x <= r.left + r.width && q.y >= r.top && q.y <= r.top + r.height;
+  if (q && !dentro) terminarConexion(u.origen, null, q);
+  else { canvas.setActiveObject(u.origen); canvas.requestRenderAll(); }
+}
+(function(){
+  const env = canvas.wrapperEl || canvas.upperCanvasEl.parentNode;
+  const tapar = e => { if (!uniendo) return; e.stopPropagation(); e.preventDefault(); };
+  ['mousedown', 'touchstart', 'pointerdown', 'mouseup', 'touchend', 'dblclick'].forEach(t => env.addEventListener(t, tapar, { capture:true, passive:false }));
+  env.addEventListener('pointerup', e => { if (!uniendo) return; e.stopPropagation(); e.preventDefault(); terminarUniendo(puntoLienzo(e)); }, true);
+  env.addEventListener('pointermove', e => {
+    if (!uniendo) return;
+    const q = puntoLienzo(e), r = cajaAbs(uniendo.origen);
+    dibujarGuia(ladoPunto(r, ladoHacia(r, q)), q, objetivoEn(q, uniendo.origen));
+  }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && uniendo){ e.stopPropagation(); terminarUniendo(); } }, true);
+})();
+// ---------- la barra de arriba ----------
+{ const antes = construirBarraRapida;
+  construirBarraRapida = function(){
+    antes.apply(this, arguments);
+    const bar = $('barraRapida'), o = activo(); if (!o || !bar) return;
+    const tipo = tipoSeleccion(o), n = nodoBase(o);
+    const boton = (k, html, titulo, f, extra = '') => { const b = document.createElement('button'); b.dataset.k = k; b.className = extra; b.title = titulo; b.setAttribute('aria-label', titulo); b.innerHTML = html; b.onclick = () => f(b); return b; };
+    if (tipo !== 'linea' && tipo !== 'varios' && tipo !== 'tabla' && nodoConectable(n) && !n.bloqueado){
+      const b = boton('lineaNueva', `${SVG_L(ICO_LINEA.nueva)}<span>Línea</span>`, 'Unir con una línea: toca aquí y luego la otra figura', () => empezarUniendo(n));
+      const ref = bar.querySelector('[data-k="transp"], [data-k="efectos"], .sepBR');
+      ref ? bar.insertBefore(b, ref) : bar.appendChild(b);
+    }
+    if (tipo === 'linea'){
+      ['color', 'linea'].forEach(k => { const x = bar.querySelector(`[data-k="${k}"]`); x && x.remove(); });
+      const primero = bar.firstChild, poner = b => bar.insertBefore(b, primero);
+      const est = o.estilo || 'codo', ini = o.inicio || 'nada', fin = o.fin || (o.flecha ? 'flecha' : 'nada'), pat = o.patron || 'solida';
+      poner(boton('lColor', `<span class="muestraBR" style="background:${esc(o.stroke || '#1f2330')}"></span><span class="etqS">Color</span>`, 'Color de la línea', b => abrirMenuLinea(b,
+        `<div class="mlTitulo">Color</div><div class="mlColores">${COLORES_LINEA.map(c => `<button type="button" data-c="${c}" style="background:${c}" aria-label="Color ${c}" class="${(o.stroke || '').toLowerCase() === c ? 'activa' : ''}"></button>`).join('')}</div>
+         <label class="mlMas">Más colores <input type="color" value="${esc(aHex(o.stroke || '#1f2330'))}"></label>`,
+        el => { el.querySelectorAll('[data-c]').forEach(x => x.onclick = () => { cambiarConector({ stroke:x.dataset.c }); cerrarMenuLinea(); construirBarraRapida(); });
+                const inp = el.querySelector('input'); inp.oninput = () => { const c = conSel(); if (c){ c.set('stroke', inp.value); c.dirty = true; canvas.requestRenderAll(); } }; inp.onchange = () => { cambiarConector({ stroke:inp.value }); construirBarraRapida(); }; })));
+      poner(boton('lGrosor', SVG_L(ICO_LINEA.grosor) + '<span class="etqS">Grosor</span>', 'Grosor de la línea', b => abrirMenuLinea(b,
+        `<div class="mlTitulo">Grosor</div><div class="mlGrosores">${[2, 4, 6, 10, 16].map(g => `<button type="button" data-g="${g}" class="${Math.round(o.strokeWidth) === g ? 'activa' : ''}" aria-label="Grosor ${g}"><i style="height:${Math.min(12, g)}px"></i></button>`).join('')}</div>
+         <label class="mlSlider"><input type="range" min="1" max="40" value="${Math.round(o.strokeWidth || 4)}" aria-label="Grosor"><b>${Math.round(o.strokeWidth || 4)}</b></label>`,
+        el => { el.querySelectorAll('[data-g]').forEach(x => x.onclick = () => { cambiarConector({ strokeWidth:+x.dataset.g }); cerrarMenuLinea(); });
+                const r = el.querySelector('input'), v = el.querySelector('b'); r.oninput = () => { v.textContent = r.value; const c = conSel(); if (c){ c.set('strokeWidth', +r.value); c.dirty = true; actualizarConector(c); canvas.requestRenderAll(); } }; r.onchange = () => cambiarConector({ strokeWidth:+r.value }); })));
+      const menuPunta = (cual, actual) => b => abrirMenuLinea(b, `<div class="mlTitulo">${cual === 'inicio' ? 'Punta al inicio' : 'Punta al final'}</div>` +
+        PUNTAS.map(([v, nom]) => opcionMenu(`data-p="${v}"`, SVG_L(PUNTA_SVG[v], cual === 'inicio' ? 'style="transform:scaleX(-1)"' : ''), nom, v === actual)).join(''),
+        el => el.querySelectorAll('[data-p]').forEach(x => x.onclick = () => { cambiarConector(cual === 'inicio' ? { inicio:x.dataset.p } : { fin:x.dataset.p, flecha:x.dataset.p !== 'nada' }); cerrarMenuLinea(); construirBarraRapida(); }));
+      poner(boton('lInicio', SVG_L(PUNTA_SVG[ini] || PUNTA_SVG.nada, 'style="transform:scaleX(-1)"') + '<span class="etqS">Inicio</span>', 'Punta al inicio', menuPunta('inicio', ini)));
+      poner(boton('lFin', SVG_L(PUNTA_SVG[fin] || PUNTA_SVG.nada) + '<span class="etqS">Final</span>', 'Punta al final', menuPunta('fin', fin)));
+      poner(boton('lTipo', SVG_L(ICO_LINEA[est] || ICO_LINEA.codo) + '<span class="etqS">Tipo</span>', 'Tipo de línea: recta, con ángulo de 90° o curvada', b => abrirMenuLinea(b,
+        `<div class="mlTitulo">Tipo de línea</div>` + ESTILOS_LINEA.map(([v, nom]) => opcionMenu(`data-e="${v}"`, SVG_L(ICO_LINEA[v]), nom, v === est)).join(''),
+        el => el.querySelectorAll('[data-e]').forEach(x => x.onclick = () => { cambiarConector({ estilo:x.dataset.e, orient:null, ladoA:null, ladoB:null, fijo:false }); cerrarMenuLinea(); construirBarraRapida(); }))));
+      poner(boton('lTrazo', SVG_L(ICO_LINEA[pat] || ICO_LINEA.solida) + '<span class="etqS">Trazo</span>', 'Trazo: sólida, guiones o puntos', b => abrirMenuLinea(b,
+        `<div class="mlTitulo">Trazo</div>` + TRAZOS_LINEA.map(([v, nom]) => opcionMenu(`data-p="${v}"`, SVG_L(ICO_LINEA[v]), nom, v === pat)).join(''),
+        el => el.querySelectorAll('[data-p]').forEach(x => x.onclick = () => { cambiarConector({ patron:x.dataset.p, strokeDashArray:null }); cerrarMenuLinea(); construirBarraRapida(); }))));
+      poner(boton('lTexto', `${SVG_L(ICO_LINEA.texto)}<span>Texto</span>`, 'Escribir sobre la línea', b => abrirMenuLinea(b,
+        `<div class="mlTitulo">Texto en la línea</div><input type="text" class="mlInput" maxlength="60" placeholder="ej. causa, incluye, sí / no" value="${esc(o.etiqueta || '')}">`,
+        el => { const i = el.querySelector('input'); i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') cerrarMenuLinea(); });
+                i.oninput = () => { const c = conSel(); if (c){ c.set('etiqueta', i.value); canvas.requestRenderAll(); } }; i.onchange = () => guardarEstado(); })));
+      poner(boton('lInvertir', SVG_L(ICO_LINEA.invertir) + '<span class="etqS">Invertir</span>', 'Invertir la dirección', () => { invertirConector(); construirBarraRapida(); }));
+      poner(boton('lPredet', SVG_L(ICO_LINEA.estrella) + '<span class="etqS">Favorito</span>', 'Usar este estilo en las líneas nuevas', () => usarComoPredeterminado()));
+      const s = document.createElement('span'); s.className = 'sepBR'; poner(s);
+      ubicarBarraRapida();
+    }
+  };
+}
+// celular: botón «Línea» en la fila de botones grandes
+if (typeof botonesDedo === 'function'){
+  const antesBD = botonesDedo;
+  botonesDedo = function(o){
+    const L = antesBD.apply(this, arguments), n = o && nodoBase(o);
+    if (o && o.type !== 'activeSelection' && o.type !== 'conector' && nodoConectable(n) && !n.bloqueado){
+      const i = L.findIndex(b => b.k === 'posicion');
+      L.splice(i < 0 ? L.length : i, 0, botonDedo('lineaNueva', 'unir', 'Línea', () => empezarUniendo(n)));
+    }
+    return L;
+  };
+}
+/* =========================================================
+   LÍNEAS FÁCILES (mapas mentales, diagramas y cualquier plantilla)
+   - Los círculos «+» salen en cualquier figura: también en modo sencillo y en nubes, stickers e imágenes.
+     Clic en «+»: nueva idea conectada · Arrastrar el «+» hasta otra figura: las une con una línea.
+   - Con dos cosas seleccionadas (Mayús + clic) aparece «Unir»: las une con una línea en un toque.
+   - Al soltar una línea, «atrapa» la figura aunque la sueltes un poco afuera.
+   - La primera vez que seleccionas una figura, una ayuda corta explica cómo poner líneas.
+   ========================================================= */
+Object.assign(ICONOS_UI, { unir:'M5 7a2 2 0 1 0 0-.01M19 17a2 2 0 1 0 0-.01M7 7h4a3 3 0 0 1 3 3v4a3 3 0 0 0 3 3' });
+// soltar una línea cerca de una figura también cuenta
+{ const antes = objetivoEn;
+  objetivoEn = function(q, excluir, margen){ return antes.call(this, q, excluir, margen ? margen : 18 / (zoom || 1)); };
+}
+const dosParaUnir = () => { const l = candidatosConexion().filter(o => nodoConectable(o)); return l.length === 2 ? l : null; };
+// botón «Unir» en la barra que sale junto a lo seleccionado
+(function(){
+  const d = $('barraSel'); if (!d) return;
+  const b = document.createElement('button'); b.dataset.acc = 'unir'; b.title = 'Unir con una línea'; b.setAttribute('aria-label', 'Unir con una línea');
+  b.innerHTML = svgIcono('unir') + '<span class="etqS">Unir</span>';
+  b.addEventListener('click', e => { e.stopPropagation(); conectar(); });
+  d.insertBefore(b, d.firstChild);
+  const antes = ponerBarraSel;
+  ponerBarraSel = function(){ antes.apply(this, arguments); b.hidden = !dosParaUnir(); };
+})();
+// celular: «Unir con línea» cuando hay dos cosas seleccionadas
+if (typeof botonesDedo === 'function'){
+  const antesBD = botonesDedo;
+  botonesDedo = function(o){
+    const L = antesBD.apply(this, arguments);
+    if (o && o.type === 'activeSelection' && dosParaUnir()) L.unshift(botonDedo('unir', 'unir', 'Unir con línea', () => conectar(), { cls:'principal' }));
+    return L;
+  };
+}
+// ayuda corta la primera vez (una sola vez por navegador)
+canvas.on('selection:created', () => {
+  const o = activo(); if (!o || o.type === 'activeSelection' || o.isEditing) return;
+  const n = nodoBase(o); if (!nodoConectable(n) || n.bloqueado) return;
+  try { if (localStorage.getItem('disenador_ayuda_mas')) return; localStorage.setItem('disenador_ayuda_mas', '1'); } catch (e) { return; }
+  setTimeout(() => toast('Para poner una línea, toca «Línea» en la barra de arriba y luego la otra figura (o un espacio vacío para una idea nueva). Con dos cosas seleccionadas, usa «Unir».'), 400);
+});
+// Las ideas nuevas salen del tamaño y estilo de sus hermanas (no del tamaño de la idea central)
+// y en un lugar libre, sin encimarse con otras figuras.
+function modeloDeHijo(p){
+  const hijos = canvas.getObjects().filter(o => o.type === 'conector' && o.conA === p.id).map(c => porId(c.conB)).filter(n => n && nodoConectable(n));
+  return hijos[0] || p;
+}
+const cruzaCaja = (a, b, m) => a.left < b.left + b.width + m && b.left < a.left + a.width + m && a.top < b.top + b.height + m && b.top < a.top + a.height + m;
+{ const antesCrear = crearNodoConectado;
+  crearNodoConectado = function(p, x, y, opc = {}){
+    p.id = p.id || nuevoId();
+    const m = modeloDeHijo(p);
+    if (m === p) return antesCrear.apply(this, arguments);
+    if (activo() && activo().isEditing) activo().exitEditing();
+    canvas.discardActiveObject();
+    const previo = canvas.getObjects().find(o => o.type === 'conector' && o.conA === p.id && o.conB === m.id);
+    restaurando = true;
+    clonarNodo(m, x, y, (n, t) => {
+      unir(p, n, { ...heredarConector(previo), ...opc });
+      ordenarVinculos(); restaurando = false;
+      if (t){ canvas.setActiveObject(t); t.enterEditing(); t.selectAll(); } else canvas.setActiveObject(n);
+      canvas.requestRenderAll(); renderCapas(); guardarEstado(); revisarAuto();
+    });
+  };
+}
+agregarHijo = function(dir, desde){
+  const p = desde || nodoBase(activo());
+  if (!nodoConectable(p)){ toast('Selecciona una figura para agregarle ideas conectadas'); return; }
+  p.id = p.id || nuevoId();
+  const m = modeloDeHijo(p), pr = cajaAbs(p), mr = cajaAbs(m), c = p.getCenterPoint(), sep = 110 * s(), hueco = 30 * s();
+  const base = { der:{ x:c.x + pr.width / 2 + sep + mr.width / 2, y:c.y }, izq:{ x:c.x - pr.width / 2 - sep - mr.width / 2, y:c.y },
+                 aba:{ x:c.x, y:c.y + pr.height / 2 + sep + mr.height / 2 }, arr:{ x:c.x, y:c.y - pr.height / 2 - sep - mr.height / 2 } }[dir];
+  const paso = dir === 'der' || dir === 'izq' ? { x:0, y:mr.height + hueco } : { x:mr.width + hueco, y:0 };
+  const otros = canvas.getObjects().filter(o => o !== p && o.visible && !o.esFondo && !esLinea(o) && !o.textoDe && o.type !== 'activeSelection').map(cajaAbs);
+  let mejor = base;
+  for (let i = 0; i < 14; i++){
+    const k = i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2), q = { x:base.x + paso.x * k, y:base.y + paso.y * k };
+    const r = { left:q.x - mr.width / 2, top:q.y - mr.height / 2, width:mr.width, height:mr.height };
+    if (!otros.some(o => cruzaCaja(r, o, 10))){ mejor = q; break; }
+  }
+  crearNodoConectado(p, mejor.x, mejor.y, { dir });
+};
+// la ayuda del modo sencillo menciona «Unir» cuando hay dos cosas seleccionadas
+if (typeof textoAyudaS === 'function'){
+  const antesAy = textoAyudaS;
+  textoAyudaS = function(){ const o = activo(); if (o && o.type === 'activeSelection' && dosParaUnir()) return '🔗 Elegiste 2 cosas: toca «Unir» para ponerles una línea, o muévelas juntas.'; return antesAy.apply(this, arguments); };
+}
 </script>
