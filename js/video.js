@@ -130,8 +130,13 @@ function conectarAudioEV(el){
 
 /* ---------- tiempo ---------- */
 const largoClip = c => Math.max(0.1, (c.fin - c.ini) / (c.vel || 1));
-const totalEV = () => EV.p.clips.reduce((s, c) => s + largoClip(c), 0);
+const totalClipsEV = () => EV.p.clips.reduce((s, c) => s + largoClip(c), 0);
+// el video dura lo que la pista principal o lo que llegue la última capa encima (83h), lo que sea más largo
+const totalEV = () => Math.max(totalClipsEV(), (EV.p.capas || []).reduce((m, k) => Math.max(m, k.inicio + k.dur), 0));
+const hayAlgoEV = () => EV.p.clips.length > 0 || (EV.p.capas || []).length > 0;
 function clipEnEV(t){
+  // después del final de la pista principal (si las capas siguen) no hay clip: el fondo queda negro
+  if (EV.p.clips.length && t >= totalClipsEV() && totalEV() > totalClipsEV() + 0.001) return null;
   let acc = 0;
   for (let i = 0; i < EV.p.clips.length; i++){ const c = EV.p.clips[i], L = largoClip(c); if (t < acc + L || i === EV.p.clips.length - 1) return { c, i, t0:acc, local:Math.min(L, Math.max(0, t - acc)) }; acc += L; }
   return null;
@@ -385,7 +390,7 @@ function verEnEV(t){
 }
 function reproducirEV(v){
   if (v === undefined) v = !EV.play;
-  if (v && !EV.p.clips.length) return toast('Primero agrega un video, una imagen o una grabación');
+  if (v && !hayAlgoEV()) return toast('Primero agrega un video, una imagen o una grabación');
   if (v && !EV.play && snapsNecesariosEV().length){ prepararSnapsEV().then(() => reproducirEV(true)); return; }
   audioEV();
   EV.play = v; $('evPlay').innerHTML = v ? '❚❚' : '▶'; $('evPlay').setAttribute('aria-label', v ? 'Pausa' : 'Reproducir');
@@ -622,7 +627,7 @@ async function abrirEstudioVideo(){
 }
 function cerrarEstudioVideo(){ reproducirEV(false); $('estudioVideo').classList.remove('abierto'); }
 function pintarTodoEV(){
-  $('evVacio').hidden = EV.p.clips.length > 0;
+  $('evVacio').hidden = hayAlgoEV();
   pintarLineaEV(); pintarInspectorEV(); pintarMusicaInfoEV();
   verEnEV(Math.min(EV.t, totalEV()));
 }
@@ -1189,7 +1194,7 @@ async function cortarParteEV(repetir){
 
 /* ---------- exportar ---------- */
 async function exportarEV(){
-  if (!EV.p.clips.length) return toast('Tu video está vacío: graba o agrega algo primero');
+  if (!hayAlgoEV()) return toast('Tu video está vacío: graba o agrega algo primero');
   if (!window.MediaRecorder) return toast('Este navegador no puede crear videos. Usa Chrome o Edge.');
   const cv = $('evLienzo'), total = totalEV();
   reproducirEV(false); audioEV();
@@ -3683,6 +3688,23 @@ function dibujarCapasEV(x, t, W0, H0, principal){
 }
 
 /* ---------- los videos de las capas suenan y avanzan junto con el video ---------- */
+// sin clip principal en este momento (pista vacía o ya terminó) se usa un «clip vacío» para que las capas de video sí avancen
+{ const antes = sincronizarEV;
+  sincronizarEV = function(r, reproduciendo){
+    if (!r && capasEV().some(k => k.tipo === 'video' && capaActivaEV(k, EV.t))) r = { c:{ blob:null, ini:0, vel:1 }, i:-1, t0:EV.t, local:0, vacio:true };
+    return antes.call(this, r, reproduciendo);
+  };
+}
+{ const antes = verEnEV;
+  verEnEV = function(t){
+    antes.apply(this, arguments);
+    // las capas de video esperan a llegar al punto antes de dibujarse (si no, sale el cuadro anterior)
+    if (!EV.play){
+      const vids = capasEV().filter(k => k.tipo === 'video' && capaActivaEV(k, EV.t)).map(k => EV.medios[k.blob]).filter(m => m && m.el);
+      if (vids.length) Promise.all(vids.map(m => new Promise(ok => { if (m.el.seeking){ m.el.addEventListener('seeked', ok, { once:true }); setTimeout(ok, 800); } else ok(); }))).then(cuadroEV);
+    }
+  };
+}
 { const antes = elementosEnUso;
   elementosEnUso = function(r){
     const out = antes.apply(this, arguments);
@@ -3768,6 +3790,11 @@ function pintarCapasLineaEV(){
     </div>`;
   }
   box.innerHTML = h;
+  const faltan = [...new Set(capasEV().filter(k => !EV.medios[k.blob]).map(k => k.blob))];
+  if (faltan.length && !pintarCapasLineaEV._cargando){
+    pintarCapasLineaEV._cargando = true;
+    Promise.all(faltan.map(id => cargarMedioEV(id).catch(() => null))).then(() => { pintarCapasLineaEV._cargando = false; pintarCapasLineaEV(); if (!EV.play) cuadroEV(); });
+  }
   // la línea de tiempo crece con las capas (hasta casi la mitad de la pantalla); en celular se queda como está
   const lin = $('evLinea');
   if (lin && !matchMedia('(max-width: 820px)').matches) lin.style.height = Math.round(Math.min(innerHeight * 0.46, 210 + 30 + 46 * n)) + 'px';

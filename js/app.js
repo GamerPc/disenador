@@ -10571,7 +10571,7 @@ agruparToggle = function(){
    En la versión web el estudio (grabar, editar, plantillas de video, cámara del teléfono)
    vive en js/video.js y se descarga hasta que alguien lo abre: así el Diseñador abre más rápido.
    ========================================================= */
-const URL_VIDEO_EV = 'js/video.js?v=7ee21663';
+const URL_VIDEO_EV = 'js/video.js?v=e7213d14';
 let cargaVideoEV = null;
 function cargarEstudioVideo(){
   if (typeof abrirEstudioVideo === 'function') return Promise.resolve();

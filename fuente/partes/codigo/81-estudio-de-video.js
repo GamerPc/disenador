@@ -129,8 +129,13 @@ function conectarAudioEV(el){
 
 /* ---------- tiempo ---------- */
 const largoClip = c => Math.max(0.1, (c.fin - c.ini) / (c.vel || 1));
-const totalEV = () => EV.p.clips.reduce((s, c) => s + largoClip(c), 0);
+const totalClipsEV = () => EV.p.clips.reduce((s, c) => s + largoClip(c), 0);
+// el video dura lo que la pista principal o lo que llegue la última capa encima (83h), lo que sea más largo
+const totalEV = () => Math.max(totalClipsEV(), (EV.p.capas || []).reduce((m, k) => Math.max(m, k.inicio + k.dur), 0));
+const hayAlgoEV = () => EV.p.clips.length > 0 || (EV.p.capas || []).length > 0;
 function clipEnEV(t){
+  // después del final de la pista principal (si las capas siguen) no hay clip: el fondo queda negro
+  if (EV.p.clips.length && t >= totalClipsEV() && totalEV() > totalClipsEV() + 0.001) return null;
   let acc = 0;
   for (let i = 0; i < EV.p.clips.length; i++){ const c = EV.p.clips[i], L = largoClip(c); if (t < acc + L || i === EV.p.clips.length - 1) return { c, i, t0:acc, local:Math.min(L, Math.max(0, t - acc)) }; acc += L; }
   return null;
@@ -384,7 +389,7 @@ function verEnEV(t){
 }
 function reproducirEV(v){
   if (v === undefined) v = !EV.play;
-  if (v && !EV.p.clips.length) return toast('Primero agrega un video, una imagen o una grabación');
+  if (v && !hayAlgoEV()) return toast('Primero agrega un video, una imagen o una grabación');
   if (v && !EV.play && snapsNecesariosEV().length){ prepararSnapsEV().then(() => reproducirEV(true)); return; }
   audioEV();
   EV.play = v; $('evPlay').innerHTML = v ? '❚❚' : '▶'; $('evPlay').setAttribute('aria-label', v ? 'Pausa' : 'Reproducir');
@@ -621,7 +626,7 @@ async function abrirEstudioVideo(){
 }
 function cerrarEstudioVideo(){ reproducirEV(false); $('estudioVideo').classList.remove('abierto'); }
 function pintarTodoEV(){
-  $('evVacio').hidden = EV.p.clips.length > 0;
+  $('evVacio').hidden = hayAlgoEV();
   pintarLineaEV(); pintarInspectorEV(); pintarMusicaInfoEV();
   verEnEV(Math.min(EV.t, totalEV()));
 }
@@ -1188,7 +1193,7 @@ async function cortarParteEV(repetir){
 
 /* ---------- exportar ---------- */
 async function exportarEV(){
-  if (!EV.p.clips.length) return toast('Tu video está vacío: graba o agrega algo primero');
+  if (!hayAlgoEV()) return toast('Tu video está vacío: graba o agrega algo primero');
   if (!window.MediaRecorder) return toast('Este navegador no puede crear videos. Usa Chrome o Edge.');
   const cv = $('evLienzo'), total = totalEV();
   reproducirEV(false); audioEV();

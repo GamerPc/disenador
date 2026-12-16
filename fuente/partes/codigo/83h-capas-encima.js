@@ -49,6 +49,23 @@ function dibujarCapasEV(x, t, W0, H0, principal){
 }
 
 /* ---------- los videos de las capas suenan y avanzan junto con el video ---------- */
+// sin clip principal en este momento (pista vacía o ya terminó) se usa un «clip vacío» para que las capas de video sí avancen
+{ const antes = sincronizarEV;
+  sincronizarEV = function(r, reproduciendo){
+    if (!r && capasEV().some(k => k.tipo === 'video' && capaActivaEV(k, EV.t))) r = { c:{ blob:null, ini:0, vel:1 }, i:-1, t0:EV.t, local:0, vacio:true };
+    return antes.call(this, r, reproduciendo);
+  };
+}
+{ const antes = verEnEV;
+  verEnEV = function(t){
+    antes.apply(this, arguments);
+    // las capas de video esperan a llegar al punto antes de dibujarse (si no, sale el cuadro anterior)
+    if (!EV.play){
+      const vids = capasEV().filter(k => k.tipo === 'video' && capaActivaEV(k, EV.t)).map(k => EV.medios[k.blob]).filter(m => m && m.el);
+      if (vids.length) Promise.all(vids.map(m => new Promise(ok => { if (m.el.seeking){ m.el.addEventListener('seeked', ok, { once:true }); setTimeout(ok, 800); } else ok(); }))).then(cuadroEV);
+    }
+  };
+}
 { const antes = elementosEnUso;
   elementosEnUso = function(r){
     const out = antes.apply(this, arguments);
@@ -134,6 +151,11 @@ function pintarCapasLineaEV(){
     </div>`;
   }
   box.innerHTML = h;
+  const faltan = [...new Set(capasEV().filter(k => !EV.medios[k.blob]).map(k => k.blob))];
+  if (faltan.length && !pintarCapasLineaEV._cargando){
+    pintarCapasLineaEV._cargando = true;
+    Promise.all(faltan.map(id => cargarMedioEV(id).catch(() => null))).then(() => { pintarCapasLineaEV._cargando = false; pintarCapasLineaEV(); if (!EV.play) cuadroEV(); });
+  }
   // la línea de tiempo crece con las capas (hasta casi la mitad de la pantalla); en celular se queda como está
   const lin = $('evLinea');
   if (lin && !matchMedia('(max-width: 820px)').matches) lin.style.height = Math.round(Math.min(innerHeight * 0.46, 210 + 30 + 46 * n)) + 'px';

@@ -159,6 +159,12 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v0.2.1: las capas se ven aunque la pista de Video esté vacía
+
+- El video dura lo que la pista principal o hasta donde llegue la última capa (lo más largo). Antes, sin nada en la pista de Video, medía 0:00, el letrero «Tu video empieza aquí» tapaba las capas y no se podía reproducir ni exportar.
+- Después de que termina la pista principal, las capas siguen sobre fondo negro.
+- Las miniaturas de todas las capas (por ejemplo, cada página de un PDF) se cargan solas en la línea de tiempo.
+
 ## v0.2.0: formas para meter el video adentro
 
 - Las capas encima del video ahora pueden ir dentro de 14 formas: rectángulo, esquinas redondas, círculo, píldora, corazón, estrella, hexágono, triángulo, rombo, ventana (arco), nube, globo de diálogo, gota y mancha.
