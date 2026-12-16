@@ -159,6 +159,15 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v102: el fondo difuminado ya no le quita nitidez a la persona, y videos en 1080p
+- **Fondo detrás de la persona sin perder calidad:**
+  - El cuadro se arma a la resolución original del video (hasta 1920; antes el máximo era 1280).
+  - El recorte es firme: donde hay persona se usa el 100 % de la imagen original y solo la orilla queda suave. Además se suaviza entre cuadros para que no parpadee.
+  - Medido en la zona de la cara y el cabello: antes se conservaba el 55 % de la nitidez, ahora el 100 %.
+- **Calidad del video** (junto a «Formato»): **Alta (1080p)**, que ya viene elegida, o Normal (720p).
+  - Alta: 1920×1080 horizontal o 1080×1920 vertical, a 12 Mbps (antes 1280×720 a 6 Mbps).
+  - Se recuerda la elección. Los textos se ajustan solos.
+
 ## v101: difuminar o quitar el fondo detrás de la persona (video y burbuja)
 - `83d-fondo-de-la-persona.js`, en ✎ Editar de un clip de video:
   - **🧍 Fondo detrás de ti:** Original, **Difuminar** (con «Cuánto»), **Color** (6 colores o uno propio) o **Imagen** (una de «Mis archivos» o «⬆ Subir imagen»).

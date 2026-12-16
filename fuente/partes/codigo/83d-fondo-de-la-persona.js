@@ -50,7 +50,18 @@ function pedirMascaraFP(clave, el, w, h){
       if (r && r.segmentationMask){
         const mc = st.mc || (st.mc = document.createElement('canvas'));
         if (mc.width !== sw || mc.height !== sh){ mc.width = sw; mc.height = sh; }
-        const mx = mc.getContext('2d'); mx.clearRect(0, 0, sw, sh); mx.drawImage(r.segmentationMask, 0, 0, sw, sh);
+        const mx = mc.getContext('2d', { willReadFrequently:true }); mx.clearRect(0, 0, sw, sh); mx.drawImage(r.segmentationMask, 0, 0, sw, sh);
+        // recorte firme: donde hay persona se usa el 100 % de la imagen original (nada del fondo se mezcla con la cara o el cabello);
+        // solo una franja angosta en la orilla queda suave. Además se suaviza entre cuadros para que no parpadee.
+        const im = mx.getImageData(0, 0, sw, sh), a = im.data, n = sw * sh;
+        if (!st.prev || st.prev.length !== n) st.prev = null;
+        const prev = st.prev || new Uint8ClampedArray(n), mezcla = st.prev ? 0.35 : 0;
+        for (let i = 0; i < n; i++){
+          let v = (a[i * 4 + 3] / 255 - 0.32) / 0.3; v = v < 0 ? 0 : v > 1 ? 1 : v * v * (3 - 2 * v);
+          v = v * 255 * (1 - mezcla) + prev[i] * mezcla;
+          prev[i] = v; a[i * 4] = a[i * 4 + 1] = a[i * 4 + 2] = 255; a[i * 4 + 3] = v;
+        }
+        st.prev = prev; mx.putImageData(im, 0, 0);
         const nuevo = st.tEl !== tEl; st.tEl = tEl; st.cuando = performance.now();
         if (nuevo && !EV.play && !EV.exportando) requestAnimationFrame(() => verEnEV(EV.t));   // en pausa: repintar con el recorte
       }
@@ -63,13 +74,14 @@ function componerFP(el, w, h, cfg, clave){
   if (FP.error) return null;
   pedirMascaraFP(clave, el, w, h);
   const st = FP.est[clave]; if (!st || !st.mc) return null;
-  const k = Math.min(1, 1280 / Math.max(w, h)), W = Math.round(w * k), H = Math.round(h * k);
+  const k = Math.min(1, 1920 / Math.max(w, h)), W = Math.round(w * k), H = Math.round(h * k);   // resolución original (hasta 1920)
   const out = FP.salidas[clave] || (FP.salidas[clave] = document.createElement('canvas'));
   if (out.width !== W || out.height !== H){ out.width = W; out.height = H; }
   const o = out.getContext('2d');
   o.save(); o.clearRect(0, 0, W, H);
   // 1) la persona (bordes suaves)
-  o.filter = `blur(${Math.max(1, Math.round(W / 640 * 1.5))}px)`; o.drawImage(st.mc, 0, 0, W, H); o.filter = 'none';
+  o.imageSmoothingEnabled = true; o.imageSmoothingQuality = 'high';
+  o.drawImage(st.mc, 0, 0, W, H);
   o.globalCompositeOperation = 'source-in'; o.drawImage(el, 0, 0, W, H);
   // 2) el fondo, detrás
   o.globalCompositeOperation = 'destination-over';

@@ -53,7 +53,18 @@ function pedirMascaraFP(clave, el, w, h){
       if (r && r.segmentationMask){
         const mc = st.mc || (st.mc = document.createElement('canvas'));
         if (mc.width !== sw || mc.height !== sh){ mc.width = sw; mc.height = sh; }
-        const mx = mc.getContext('2d'); mx.clearRect(0, 0, sw, sh); mx.drawImage(r.segmentationMask, 0, 0, sw, sh);
+        const mx = mc.getContext('2d', { willReadFrequently:true }); mx.clearRect(0, 0, sw, sh); mx.drawImage(r.segmentationMask, 0, 0, sw, sh);
+        // recorte firme: donde hay persona se usa el 100 % de la imagen original (nada del fondo se mezcla con la cara o el cabello);
+        // solo una franja angosta en la orilla queda suave. Además se suaviza entre cuadros para que no parpadee.
+        const im = mx.getImageData(0, 0, sw, sh), a = im.data, n = sw * sh;
+        if (!st.prev || st.prev.length !== n) st.prev = null;
+        const prev = st.prev || new Uint8ClampedArray(n), mezcla = st.prev ? 0.35 : 0;
+        for (let i = 0; i < n; i++){
+          let v = (a[i * 4 + 3] / 255 - 0.32) / 0.3; v = v < 0 ? 0 : v > 1 ? 1 : v * v * (3 - 2 * v);
+          v = v * 255 * (1 - mezcla) + prev[i] * mezcla;
+          prev[i] = v; a[i * 4] = a[i * 4 + 1] = a[i * 4 + 2] = 255; a[i * 4 + 3] = v;
+        }
+        st.prev = prev; mx.putImageData(im, 0, 0);
         const nuevo = st.tEl !== tEl; st.tEl = tEl; st.cuando = performance.now();
         if (nuevo && !EV.play && !EV.exportando) requestAnimationFrame(() => verEnEV(EV.t));   // en pausa: repintar con el recorte
       }
@@ -66,13 +77,14 @@ function componerFP(el, w, h, cfg, clave){
   if (FP.error) return null;
   pedirMascaraFP(clave, el, w, h);
   const st = FP.est[clave]; if (!st || !st.mc) return null;
-  const k = Math.min(1, 1280 / Math.max(w, h)), W = Math.round(w * k), H = Math.round(h * k);
+  const k = Math.min(1, 1920 / Math.max(w, h)), W = Math.round(w * k), H = Math.round(h * k);   // resolución original (hasta 1920)
   const out = FP.salidas[clave] || (FP.salidas[clave] = document.createElement('canvas'));
   if (out.width !== W || out.height !== H){ out.width = W; out.height = H; }
   const o = out.getContext('2d');
   o.save(); o.clearRect(0, 0, W, H);
   // 1) la persona (bordes suaves)
-  o.filter = `blur(${Math.max(1, Math.round(W / 640 * 1.5))}px)`; o.drawImage(st.mc, 0, 0, W, H); o.filter = 'none';
+  o.imageSmoothingEnabled = true; o.imageSmoothingQuality = 'high';
+  o.drawImage(st.mc, 0, 0, W, H);
   o.globalCompositeOperation = 'source-in'; o.drawImage(el, 0, 0, W, H);
   // 2) el fondo, detrás
   o.globalCompositeOperation = 'destination-over';
@@ -176,6 +188,32 @@ function controlesFondoFP(titulo, ayuda, cfg, conSolo, alCambiar){
       };
       secs[secs.length - 1].appendChild(b);
     }
+  };
+}
+/* =========================================================
+   CALIDAD DEL VIDEO (v102): Normal (720p) o Alta (1080p)
+   Junto a «Formato». En Alta el lienzo y el video exportado salen en
+   1920×1080 (o 1080×1920 vertical) y con el doble de datos por segundo,
+   para que la grabación no pierda nitidez. Se recuerda la elección.
+   ========================================================= */
+const CALIDADES_EV = {
+  normal:{ n:'Normal (720p)', tam:FORMATOS_EV, bps:6e6 },
+  alta:{ n:'Alta (1080p)', tam:{ '16:9':[1920, 1080], '9:16':[1080, 1920], '1:1':[1080, 1080], '4:5':[1080, 1350] }, bps:12e6 }
+};
+const calidadEV = () => CALIDADES_EV[leerLS('disenador_calidadVideo') || 'alta'] ? (leerLS('disenador_calidadVideo') || 'alta') : 'alta';
+(() => {
+  const fmt = $('evFormato'); if (!fmt || $('evCalidad')) return;
+  const l = document.createElement('label'); l.className = 'evFmt';
+  l.innerHTML = `Calidad <select id="evCalidad">${Object.entries(CALIDADES_EV).map(([k, v]) => `<option value="${k}">${v.n}</option>`).join('')}</select>`;
+  fmt.closest('label').after(l);
+  const sel = l.querySelector('select'); sel.value = calidadEV();
+  sel.onchange = () => { guardarLS('disenador_calidadVideo', sel.value); ajustarLienzoEV(); verEnEV(EV.t); toast(sel.value === 'alta' ? '✨ Calidad alta: tu video saldrá en 1080p' : 'Calidad normal: 720p (más ligero y rápido de exportar)'); };
+})();
+{ const antes = ajustarLienzoEV;
+  ajustarLienzoEV = function(){
+    antes.apply(this, arguments);
+    const [w, h] = CALIDADES_EV[calidadEV()].tam[EV.p.formato] || FORMATOS_EV[EV.p.formato] || [1280, 720], cv = $('evLienzo');
+    if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; if (typeof verEnEV === 'function' && EV.p) verEnEV(EV.t || 0); }
   };
 }
 /* =========================================================

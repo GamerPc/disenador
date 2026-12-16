@@ -1190,7 +1190,7 @@ async function exportarEV(){
   await prepararSnapsEV();
   const stream = cv.captureStream(30);
   EV.recDest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
-  const mime = mimeGrab(), rec = new MediaRecorder(stream, mime ? { mimeType:mime, videoBitsPerSecond:6e6, audioBitsPerSecond:160000 } : {});
+  const mime = mimeGrab(), rec = new MediaRecorder(stream, mime ? { mimeType:mime, videoBitsPerSecond:(typeof CALIDADES_EV !== 'undefined' ? CALIDADES_EV[calidadEV()].bps : 6e6), audioBitsPerSecond:160000 } : {});
   const partes = []; rec.ondataavailable = e => e.data.size && partes.push(e.data);
   EV.cancelado = false; EV.exportando = true; $('evExportando').hidden = false;
   const prog = setInterval(() => { $('evProg').style.width = Math.min(100, EV.t / total * 100) + '%'; $('evProgTxt').textContent = fmtT(EV.t) + ' de ' + fmtT(total); if (EV.cancelado && EV.play) reproducirEV(false); }, 200);
