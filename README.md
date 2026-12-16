@@ -159,6 +159,15 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v97: ver cómo quedó cada diapositiva, elegir cámara (o la del teléfono) y «Mis archivos» acomodado
+- **▶ Ver cómo quedó:** al grabar una diapositiva aparece este botón. Muestra la diapositiva con tu burbuja y tu voz (la limpia, si quitaste el ruido), tal como saldrá en el video. Junto a él está «Volver a grabar». Esc o Espacio detienen la vista previa.
+- **Selector de cámara:**
+  - Opciones: la cámara de esta compu, cualquier otra cámara conectada (por ejemplo una USB), **📱 la cámara de mi teléfono** o «sin cámara (solo mi voz)». La elección se recuerda.
+  - Con el teléfono se abre el código QR (ahora encima de la ventana) y, en cuanto se conecta, su imagen se usa para la burbuja.
+- **Selector de micrófono.**
+- **Si la cámara no enciende,** ya no se apaga sola la opción. Sale un aviso con la causa (sin permiso, ocupada por otra app, no hay cámara) y los botones ↻ Reintentar, 📱 Usar mi teléfono y Solo mi voz.
+- **«Mis archivos»:** los nombres largos ya no hacen que la cuadrícula se salga del panel.
+
 ## v96: grabar por diapositivas (PowerPoint o PDF), cortar en partes y quitar ruido de fondo
 - **Grabar por diapositivas** (`83c-grabar-por-diapositivas.js`). Se abre desde la tarjeta «Mis diapositivas + cámara» en 🎥 Grabar, desde ⬆ Subir o desde 🖼 Mi diseño:
   - Sube tu PowerPoint (.pptx) o PDF, o usa las páginas de tu diseño. Las diapositivas ocultas se saltan.

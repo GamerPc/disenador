@@ -2524,6 +2524,7 @@ const estaAbiertoDS = () => { const d = $('evDiapos'); return !!d && !d.hidden; 
         <canvas id="edLienzo" width="1280" height="720"></canvas>
         <video id="edCam" autoplay muted playsinline hidden></video>
         <div id="edVacio"><span>📑</span><b>Sube tu presentación</b><small>PowerPoint (.pptx) o PDF. También puedes usar las páginas de tu diseño.</small><button class="btnP" id="edSubir2">⬆ Elegir archivo</button><small class="edLeyendo" id="edLeyendo"></small></div>
+        <div id="edVerBadge" hidden>▶ Así quedó · <b id="edVerTiempo">0:00</b></div>
         <div id="edEnVivo" hidden><span class="punto"></span><b id="edTiempo">0:00</b><span id="edEstado">Grabando</span></div>
         <div id="edCuenta" hidden></div>
       </div>
@@ -2531,7 +2532,9 @@ const estaAbiertoDS = () => { const d = $('evDiapos'); return !!d && !d.hidden; 
         <div class="edNum" id="edNum"></div>
         <div class="edNotasCaja"><h5>📝 Tus notas</h5><div id="edNotas" class="edNotas"></div></div>
         <div class="edOpc">
-          <label class="filaCheck"><input type="checkbox" id="edConCam" checked> 📷 Mostrar mi cámara</label>
+          <label class="fila"><span>📷 Cámara</span><select id="edCamSel" aria-label="Cámara"></select></label>
+          <div id="edCamAviso" role="status" hidden></div>
+          <label class="fila"><span>🎤 Micrófono</span><select id="edMicSel" aria-label="Micrófono"></select></label>
           <label class="filaCheck"><input type="checkbox" id="edRuido"> 🎧 Quitar ruido de fondo</label>
           <label class="filaCheck"><input type="checkbox" id="edCuentaChk" checked> Cuenta regresiva al empezar</label>
           <div class="edNivel" title="Tu voz (micrófono)">🎤 <span class="pistaNivel"><i id="edNivelMic"></i></span></div>
@@ -2553,7 +2556,13 @@ const estaAbiertoDS = () => { const d = $('evDiapos'); return !!d && !d.hidden; 
   $('edListo').onclick = () => cerrarDiaposEV();
   $('edAnt').onclick = () => irDiapo(DS.i - 1);
   $('edSig').onclick = () => DS.grabando ? terminarParteDS(true) : irDiapo(DS.i + 1);
-  $('edConCam').onchange = async e => { DS.quiereCam = e.target.checked; if (!DS.grabando){ await soltarStreamDS(); await prepararStreamDS(); } };
+  $('edCamSel').onchange = async e => {
+    if (DS.grabando) return;
+    guardarLS('disenador_ds_cam', e.target.value);
+    if (e.target.value === 'tel' && !telefonoListoEV()) conectarTelefonoEV();
+    await soltarStreamDS(); await prepararStreamDS();
+  };
+  $('edMicSel').onchange = async e => { if (DS.grabando) return; guardarLS('disenador_ds_mic', e.target.value); await soltarStreamDS(); await prepararStreamDS(); };
   $('edRuido').onchange = e => { const cb = $('evQuitarRuido'); if (cb){ cb.checked = e.target.checked; cb.dispatchEvent(new Event('change')); } };
   // arrastrar el archivo a la ventana
   d.addEventListener('dragover', e => { if ([...(e.dataTransfer.types || [])].includes('Files')){ e.preventDefault(); e.stopPropagation(); } });
@@ -2566,10 +2575,10 @@ const estaAbiertoDS = () => { const d = $('evDiapos'); return !!d && !d.hidden; 
     const k = e.key; let ok = true;
     if (k === 'ArrowRight' || k === 'PageDown') DS.grabando ? terminarParteDS(true) : irDiapo(DS.i + 1);
     else if (k === 'ArrowLeft' || k === 'PageUp'){ if (!DS.grabando) irDiapo(DS.i - 1); }
-    else if (k === ' '){ DS.grabando ? pausarDS() : grabarParteDS(); }
+    else if (k === ' '){ DS.viendo ? pararVistaDS() : DS.grabando ? pausarDS() : grabarParteDS(); }
     else if ((k === 'p' || k === 'P') && DS.grabando) pausarDS();
     else if (k === 'Enter' || k === 'r' || k === 'R'){ if (!DS.grabando) grabarParteDS(); }
-    else if (k === 'Escape'){ DS.grabando ? terminarParteDS(false) : cerrarDiaposEV(); }
+    else if (k === 'Escape'){ DS.viendo ? pararVistaDS() : DS.grabando ? terminarParteDS(false) : cerrarDiaposEV(); }
     else ok = false;
     if (ok){ e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
@@ -2611,6 +2620,7 @@ async function abrirDiaposEV(){
   await prepararStreamDS();
 }
 async function cerrarDiaposEV(){
+  pararVistaDS();
   if (DS.grabando) await terminarParteDS(false);
   await soltarStreamDS();
   $('evDiapos').hidden = true;
@@ -2664,30 +2674,104 @@ async function cargarDiaposDeDiseno(){
   } catch (e) { toast('No se pudieron usar las páginas: ' + e.message); } finally { cargando(false); }
 }
 /* ---------- cámara y micrófono ---------- */
+// valor del selector: 'auto' (la de siempre) · id de una cámara · 'tel' (teléfono) · '' (sin cámara)
+const camElegidaDS = () => { const s0 = $('edCamSel'); return s0 && s0.options.length ? s0.value : (leerLS('disenador_ds_cam') || 'auto'); };
+async function llenarDispositivosDS(){
+  let lista = [];
+  try { lista = await navigator.mediaDevices.enumerateDevices(); } catch (e) {}
+  const cams = lista.filter(d => d.kind === 'videoinput'), mics = lista.filter(d => d.kind === 'audioinput' && d.deviceId !== 'communications');
+  const quiereCam = leerLS('disenador_ds_cam') || 'auto', quiereMic = leerLS('disenador_ds_mic') || '';
+  const nomCam = (d, k) => d.label ? d.label.replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)/i, '') : 'Cámara ' + (k + 1);
+  $('edCamSel').innerHTML = `<option value="auto">📷 La cámara de esta compu</option>`
+    + (cams.length > 1 ? cams.map((d, k) => `<option value="${esc(d.deviceId)}">${esc(nomCam(d, k))}</option>`).join('') : '')
+    + `<option value="tel">📱 La cámara de mi teléfono${telefonoListoEV() ? ' (conectado)' : ''}</option><option value="voz">🚫 Sin cámara (solo mi voz)</option>`;
+  const opc = [...$('edCamSel').options].map(o => o.value);
+  $('edCamSel').value = opc.includes(quiereCam) ? quiereCam : 'auto';
+  $('edMicSel').innerHTML = `<option value="">🎤 El micrófono de siempre</option>` + mics.filter(d => d.deviceId && d.deviceId !== 'default').map((d, k) => `<option value="${esc(d.deviceId)}">${esc(d.label || 'Micrófono ' + (k + 1))}</option>`).join('');
+  $('edMicSel').value = [...$('edMicSel').options].some(o => o.value === quiereMic) ? quiereMic : '';
+}
+function avisoCamDS(html, botones){
+  const a = $('edCamAviso'); if (!a) return;
+  if (!html){ a.hidden = true; a.innerHTML = ''; return; }
+  a.hidden = false;
+  a.innerHTML = html + (botones ? `<div class="acciones">${botones}</div>` : '');
+  a.querySelectorAll('[data-av]').forEach(b => b.onclick = async () => {
+    const v = b.dataset.av;
+    if (v === 'tel'){ $('edCamSel').value = 'tel'; guardarLS('disenador_ds_cam', 'tel'); if (!telefonoListoEV()) conectarTelefonoEV(); }
+    if (v === 'voz'){ $('edCamSel').value = 'voz'; guardarLS('disenador_ds_cam', 'voz'); }
+    await soltarStreamDS(); await prepararStreamDS();
+  });
+}
+function porQueNoCamDS(e){
+  const n = (e && (e.name + ' ' + e.message)) || '';
+  if (/NotAllowed|Permission|denied/i.test(n)) return '🔒 <b>El navegador no tiene permiso de usar tu cámara.</b> Toca el candado (o el ícono de cámara) junto a la dirección de la página, permite la <b>Cámara</b> y luego «Reintentar».';
+  if (/NotReadable|TrackStart|Could not start|in use/i.test(n)) return '📷 <b>Tu cámara está ocupada por otra aplicación</b> (Zoom, Teams, Meet, la app Cámara u otra pestaña). Ciérrala y toca «Reintentar», elige otra cámara o usa tu teléfono.';
+  if (/NotFound|DevicesNotFound|Overconstrained/i.test(n)) return '📷 <b>No encontré una cámara en esta compu</b> (o está apagada o tapada con su botón). Puedes usar la de tu teléfono.';
+  return '📷 <b>No se pudo encender la cámara</b> (' + esc(n.trim()) + '). Prueba otra cámara o usa tu teléfono.';
+}
 async function prepararStreamDS(){
-  if (DS.stream || !navigator.mediaDevices) return;
-  const quiereCam = $('edConCam').checked;
+  if (DS.stream || DS.abriendo || !navigator.mediaDevices) return;
+  DS.abriendo = true;
   try {
-    DS.stream = await navigator.mediaDevices.getUserMedia({
-      video:quiereCam ? { width:{ ideal:1280 }, height:{ ideal:720 }, facingMode:'user' } : false,
-      audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true } });
-  } catch (e) {
-    if (quiereCam){ try { DS.stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true } }); $('edConCam').checked = false; toast('📷 No encontré tu cámara: se grabará solo tu voz.'); } catch (e2) {} }
-    if (!DS.stream) return toast(/NotAllowed|Permission/i.test(e.name + e.message) ? 'Necesito permiso para usar tu micrófono (y cámara) para grabar.' : 'No pude usar el micrófono: ' + e.message);
-  }
-  const v = $('edCam'); v.srcObject = DS.stream; v.hidden = !DS.stream.getVideoTracks().length;
-  // medidor de la voz
-  try {
-    const ctx = audioEV(), an = ctx.createAnalyser(); an.fftSize = 512; ctx.createMediaStreamSource(DS.stream).connect(an);
-    const buf = new Uint8Array(an.fftSize), barra = $('edNivelMic');
-    const medir = () => { if (!DS.stream) return; an.getByteTimeDomainData(buf); let m = 0; for (const x of buf) m = Math.max(m, Math.abs(x - 128)); barra.style.width = Math.min(100, m / 128 * 160) + '%'; DS.rafNivel = requestAnimationFrame(medir); };
-    medir();
-  } catch (e) {}
+    // 1) micrófono
+    const micId = $('edMicSel') && $('edMicSel').value;
+    let audio = null;
+    try { audio = await navigator.mediaDevices.getUserMedia({ audio:{ ...(micId ? { deviceId:{ exact:micId } } : {}), echoCancellation:true, noiseSuppression:true, autoGainControl:true } }); }
+    catch (e) { toast(/NotAllowed|Permission/i.test(e.name + e.message) ? '🔒 Necesito permiso para usar tu micrófono: tócale al candado junto a la dirección y permítelo.' : 'No pude usar el micrófono: ' + e.message); }
+    if (!$('edCamSel').options.length || !DS.listaLlena){ await llenarDispositivosDS(); DS.listaLlena = true; }
+    // 2) cámara
+    const cam = camElegidaDS();
+    let video = null, propias = audio ? audio.getTracks() : [];
+    avisoCamDS('');
+    if (cam === 'tel'){
+      const pista = telefonoListoEV() && TEL.stream && TEL.stream.getVideoTracks()[0];
+      if (pista && pista.readyState === 'live') video = pista;
+      else {
+        avisoCamDS('📱 <b>Conecta tu teléfono:</b> escanea el código que aparece con la cámara del teléfono. En cuanto se conecte, aquí verás tu imagen.', '<button class="pb" data-av="reintentar">↻ Ya lo conecté</button><button class="pb" data-av="voz">Grabar solo mi voz</button>');
+        if (!telefonoListoEV() && $('evTelPanel') && $('evTelPanel').hidden) conectarTelefonoEV();
+        clearInterval(DS.esperaTel);
+        DS.esperaTel = setInterval(async () => { if (telefonoListoEV() && TEL.stream && TEL.stream.getVideoTracks().length){ clearInterval(DS.esperaTel); if (!DS.grabando){ await soltarStreamDS(); await prepararStreamDS(); } } }, 1000);
+      }
+    } else if (cam && cam !== 'voz'){
+      try {
+        const vs = await navigator.mediaDevices.getUserMedia({ video:{ ...(cam !== 'auto' ? { deviceId:{ exact:cam } } : { facingMode:'user' }), width:{ ideal:1280 }, height:{ ideal:720 } } });
+        video = vs.getVideoTracks()[0]; propias = propias.concat(vs.getTracks());
+        if (!DS.etiquetas){ DS.etiquetas = true; const v0 = $('edCamSel').value; await llenarDispositivosDS(); $('edCamSel').value = v0; }
+      } catch (e) {
+        avisoCamDS(porQueNoCamDS(e), '<button class="pb" data-av="reintentar">↻ Reintentar</button><button class="pb" data-av="tel">📱 Usar mi teléfono</button><button class="pb" data-av="voz">Solo mi voz</button>');
+      }
+    }
+    const pistas = [...(video ? [video] : []), ...(audio ? audio.getAudioTracks() : [])];
+    if (!pistas.length) return;
+    DS.stream = new MediaStream(pistas); DS.propias = propias;
+    const v = $('edCam'); v.srcObject = video ? new MediaStream([video]) : null; v.hidden = !video;
+    v.classList.toggle('sinEspejo', cam === 'tel' && TEL.info && TEL.info.camara === 'trasera');
+    if (video) v.play().catch(() => {});
+    // medidor de la voz
+    if (audio) try {
+      const ctx = audioEV(), an = ctx.createAnalyser(); an.fftSize = 512; ctx.createMediaStreamSource(audio).connect(an);
+      const buf = new Uint8Array(an.fftSize), barra = $('edNivelMic');
+      cancelAnimationFrame(DS.rafNivel);
+      const medir = () => { if (!DS.stream) return; an.getByteTimeDomainData(buf); let m = 0; for (const x of buf) m = Math.max(m, Math.abs(x - 128)); barra.style.width = Math.min(100, m / 128 * 160) + '%'; DS.rafNivel = requestAnimationFrame(medir); };
+      medir();
+    } catch (e) {}
+    pintarDiapoDS();
+  } finally { DS.abriendo = false; }
 }
 async function soltarStreamDS(){
-  cancelAnimationFrame(DS.rafNivel);
-  if (DS.stream) DS.stream.getTracks().forEach(t => t.stop());
-  DS.stream = null; const v = $('edCam'); if (v){ v.srcObject = null; v.hidden = true; }
+  cancelAnimationFrame(DS.rafNivel); clearInterval(DS.esperaTel);
+  (DS.propias || []).forEach(t => t.stop());       // la imagen del teléfono no se apaga: sigue conectado
+  DS.stream = null; DS.propias = [];
+  const v = $('edCam'); if (v){ v.srcObject = null; v.hidden = true; }
+}
+// cuando el teléfono se conecta (o se desconecta) se actualiza la ventana
+{ const antes = pintarTelEV;
+  pintarTelEV = function(){
+    antes.apply(this, arguments);
+    if (!estaAbiertoDS() || DS.grabando) return;
+    const o = $('edCamSel') && [...$('edCamSel').options].find(x => x.value === 'tel'); if (o) o.textContent = '📱 La cámara de mi teléfono' + (telefonoListoEV() ? ' (conectado)' : '');
+    if (camElegidaDS() === 'tel'){ soltarStreamDS().then(prepararStreamDS); }
+  };
 }
 /* ---------- grabar ---------- */
 function cuentaDS(){
@@ -2771,12 +2855,12 @@ async function guardarParteDS(idx, blob, dur, conVideo){
   }
   sl.clip = c.id; sl.dur = dur;
   EV.p.diapos = { nombre:DS.nombre, items:DS.slides };
-  guardarProyectoEV(); pintarTodoEV(); pintarTiraDS();
+  guardarProyectoEV(); pintarTodoEV(); pintarTiraDS(); if (!DS.grabando) pintarBotonesDS();
   if (typeof despuesDeGrabarEV === 'function') despuesDeGrabarEV(c);
   toast(`✓ Diapositiva ${sl.numero} guardada (${fmtT(dur).replace(/\.\d$/, '')})`);
 }
 /* ---------- pintar ---------- */
-function irDiapo(i){ if (DS.grabando || !DS.slides.length) return; DS.i = Math.max(0, Math.min(DS.slides.length - 1, i)); pintarTodoDS(); }
+function irDiapo(i){ if (DS.grabando || !DS.slides.length) return; pararVistaDS(); DS.i = Math.max(0, Math.min(DS.slides.length - 1, i)); pintarTodoDS(); }
 function pintarTodoDS(){ pintarDiapoDS(); pintarBotonesDS(); pintarTiraDS(); }
 function pintarDiapoDS(){
   const cv = $('edLienzo'), esc = $('edEscenario'); if (!cv || !esc) return;
@@ -2809,15 +2893,20 @@ function pintarBotonesDS(){
   $('edEnVivo').classList.toggle('pausa', DS.pausado);
   $('edAnt').disabled = DS.grabando || DS.i === 0;
   $('edSig').disabled = !DS.slides.length || (!DS.grabando && DS.i >= DS.slides.length - 1);
-  ['edSubir', 'edDiseno', 'edConCam'].forEach(id => $(id).disabled = DS.grabando);
+  ['edSubir', 'edDiseno', 'edCamSel', 'edMicSel'].forEach(id => $(id).disabled = DS.grabando || !!DS.viendo);
   const ultima = DS.i >= DS.slides.length - 1;
-  b.innerHTML = !DS.slides.length ? '' : !DS.grabando
-    ? `<button class="edGrabar" id="edGrabarBtn"><span class="punto"></span> ${grabada ? 'Volver a grabar esta diapositiva' : 'Grabar esta diapositiva'}</button>`
+  $('evDiapos').classList.toggle('viendo', !!DS.viendo);
+  b.innerHTML = !DS.slides.length ? '' : DS.viendo
+    ? `<button class="btnP" id="edVerBtn">■ Detener</button><button class="edGrabar" id="edGrabarBtn"><span class="punto"></span> Volver a grabar esta diapositiva</button>`
+    : !DS.grabando
+    ? (grabada ? `<button class="btnP" id="edVerBtn" title="Mira y escucha cómo quedó esta diapositiva">▶ Ver cómo quedó</button>` : '')
+      + `<button class="edGrabar" id="edGrabarBtn"><span class="punto"></span> ${grabada ? 'Volver a grabar' : 'Grabar esta diapositiva'}</button>`
     : `<button class="pb" id="edPausaBtn">${DS.pausado ? '● Seguir' : '❚❚ Pausa'}</button>
        <button class="pb" id="edRepetirBtn" title="Borra lo que llevas de esta diapositiva y vuelve a empezarla">↺ Repetir</button>
        <button class="pb" id="edTerminarBtn" title="Guarda esta parte y deja de grabar">■ Terminar parte</button>
        <button class="btnP" id="edSeguirBtn" title="Guarda esta parte y sigue grabando la siguiente">${ultima ? '✓ Terminar' : 'Siguiente diapositiva ▶'}</button>`;
-  if ($('edGrabarBtn')) $('edGrabarBtn').onclick = () => grabarParteDS();
+  if ($('edGrabarBtn')) $('edGrabarBtn').onclick = () => { pararVistaDS(); grabarParteDS(); };
+  if ($('edVerBtn')) $('edVerBtn').onclick = () => DS.viendo ? pararVistaDS() : verParteDS();
   if ($('edPausaBtn')) $('edPausaBtn').onclick = pausarDS;
   if ($('edRepetirBtn')) $('edRepetirBtn').onclick = repetirParteDS;
   if ($('edTerminarBtn')) $('edTerminarBtn').onclick = () => terminarParteDS(false);
@@ -2832,4 +2921,43 @@ function pintarTiraDS(){
   }).join('');
   t.querySelectorAll('.edMini').forEach(b => b.onclick = () => irDiapo(+b.dataset.j));
   const a = t.querySelector('.actual'); if (a) a.scrollIntoView({ block:'nearest', inline:'nearest' });
+}
+
+/* ---------- ▶ ver cómo quedó (tal como saldrá en el video) ---------- */
+async function verParteDS(){
+  const sl = DS.slides[DS.i], c = sl && sl.clip && EV.p.clips.find(x => x.id === sl.clip);
+  if (!c || !c.cam || DS.grabando) return;
+  pararVistaDS();
+  audioEV();
+  const mc = await cargarMedioEV(c.cam.blob);
+  const vzOn = c.vozLimpia && c.vozLimpia.activa !== false, mv = vzOn ? await cargarMedioEV(c.vozLimpia.blob).catch(() => null) : null;
+  const els = [mc.el, mv && mv.el].filter(Boolean);
+  els.forEach(e => { try { e.pause(); e.currentTime = 0; e.playbackRate = 1; } catch (er) {} });
+  if (mc.el._gain) mc.el._gain.gain.value = mv ? 0 : (c.mute ? 0 : (c.vol ?? 1));
+  if (mv && mv.el._gain) mv.el._gain.gain.value = c.mute ? 0 : (c.vol ?? 1);
+  const L = largoClip(c);
+  DS.viendo = { c, els, t0:performance.now() };
+  $('edCam').hidden = true; $('edVerBadge').hidden = false;
+  pintarBotonesDS();
+  await Promise.all(els.map(e => e.play().catch(() => {})));
+  const cv = $('edLienzo'), x = cv.getContext('2d');
+  const paso = () => {
+    const v = DS.viendo; if (!v) return;
+    const t = mc.el.currentTime || (performance.now() - v.t0) / 1000;
+    x.save(); x.fillStyle = '#000'; x.fillRect(0, 0, cv.width, cv.height);
+    pintarClipEV(x, c, Math.min(L, t), cv.width, cv.height, true);
+    x.restore();
+    $('edVerTiempo').textContent = fmtT(t).replace(/\.\d$/, '') + ' de ' + fmtT(L).replace(/\.\d$/, '');
+    if (t >= L - 0.05 || mc.el.ended) return pararVistaDS();
+    v.raf = requestAnimationFrame(paso);
+  };
+  paso();
+}
+function pararVistaDS(){
+  const v = DS.viendo; if (!v) return;
+  DS.viendo = null; cancelAnimationFrame(v.raf);
+  v.els.forEach(e => { try { e.pause(); } catch (er) {} });
+  $('edVerBadge').hidden = true;
+  if (DS.stream && DS.stream.getVideoTracks().length) $('edCam').hidden = false;
+  pintarDiapoDS(); pintarBotonesDS();
 }
