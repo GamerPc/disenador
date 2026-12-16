@@ -61,7 +61,10 @@
 <script>
 (function(){
   const $ = id => document.getElementById(id);
-  const codigo = (location.hash || '').slice(1).trim();
+  const hash = (location.hash || '').slice(1).trim(), codigo = hash.split('~')[0];
+  // relé que manda la compu dentro del código QR (para conectar desde datos u otra red)
+  let releCompu = null;
+  try { const m = /~r=([A-Za-z0-9_-]+)/.exec(hash); if (m){ let b = m[1].replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '='; releCompu = JSON.parse(decodeURIComponent(escape(atob(b)))); } } catch (e) { releCompu = null; }
   const estado = (t, clase) => { const e = $('estado'); e.textContent = t; e.className = clase || ''; };
   const fmt = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   let stream = null, frente = true, pc = null, dc = null, sender = null, rec = null, partes = [], seg = 0, reloj = null, ultimo = null, wake = null;
@@ -157,10 +160,11 @@
   };
 
   /* ---------- conectar con la compu (WebRTC) ---------- */
-  // servidores para encontrarse: STUN (directo) + relé TURN gratuito (Open Relay, autenticación estática)
+  // servidores para encontrarse: STUN (directo) + relé TURN de la cuenta gratis de la persona (si la configuró)
   // para cuando la red no deja la conexión directa (datos móviles, Wi-Fi de escuela o de invitados).
   async function servidoresHieloTel(){
     const lista = [{ urls:['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+    if (Array.isArray(releCompu) && releCompu.length) return lista.concat(releCompu);
     const cfg = (window.APIK_CONFIG || {});
     try {
       if (cfg.meteredApp && cfg.meteredKey){
@@ -169,13 +173,7 @@
       }
     } catch (e) {}
     if (Array.isArray(cfg.turn) && cfg.turn.length) return lista.concat(cfg.turn);
-    try {
-      const usuario = (Math.floor(Date.now() / 1000) + 8 * 3600) + ':apik';
-      const llave = await crypto.subtle.importKey('raw', new TextEncoder().encode('openrelayprojectsecret'), { name:'HMAC', hash:'SHA-1' }, false, ['sign']);
-      const firma = new Uint8Array(await crypto.subtle.sign('HMAC', llave, new TextEncoder().encode(usuario)));
-      const clave = btoa(String.fromCharCode(...firma)), h = 'staticauth.openrelay.metered.ca';
-      lista.push({ urls:['turn:' + h + ':80', 'turn:' + h + ':80?transport=tcp', 'turn:' + h + ':443', 'turns:' + h + ':443?transport=tcp'], username:usuario, credential:clave });
-    } catch (e) {}
+
     return lista;
   }
   function esperarICE(p, ms){ return new Promise(ok => { if (p.iceGatheringState === 'complete') return ok(); const t = setTimeout(ok, ms); p.addEventListener('icegatheringstatechange', () => { if (p.iceGatheringState === 'complete'){ clearTimeout(t); ok(); } }); }); }

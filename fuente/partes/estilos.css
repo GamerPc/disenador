@@ -1859,3 +1859,11 @@ html.claro #evDiapos .edCab{background:#fff}
 .evTelRed li{margin:6px 0;font-size:13px}
 .evTelRed li small{display:block;margin-left:24px;color:var(--suave);font-size:12px}
 #evTelPanel .caja{max-height:94vh;overflow:auto}
+/* v100: relé propio para conectar el teléfono desde otra red */
+.evTelRele{background:var(--panel2);border:1px solid var(--borde);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:13px;line-height:1.45}
+.evTelRele summary{cursor:pointer;font-weight:700;color:var(--neon)}
+.evTelRele ol{padding-left:18px;margin:6px 0}
+.evTelRele li{margin:4px 0}
+.evTelRele code{font-size:11.5px;word-break:break-all}
+.evTelRele textarea{width:100%;box-sizing:border-box;background:var(--fondo);color:var(--texto);border:1px solid var(--borde);border-radius:8px;padding:8px;font:12px ui-monospace,Consolas,monospace;resize:vertical}
+.evTelRele a{color:var(--neon);font-weight:600}

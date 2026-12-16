@@ -159,6 +159,15 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v100: cámara del teléfono desde datos móviles u otra red (relé propio)
+- Los relés TURN gratuitos sin cuenta ya no funcionan: se revisó desde la red de la autora con todos los puertos, y el Open Relay estático y el clásico no dieron ningún candidato de relé. Se quitaron.
+- Nuevo apartado en el panel del teléfono: **«🌐 ¿Tu teléfono usa datos o está en otra red?»**:
+  - Trae los pasos para sacar la clave gratis de Open Relay (Metered, 20 GB al mes).
+  - Se pega el enlace `…/turn/credentials?apiKey=…` (o el arreglo «ICE Servers») y se toca «Guardar y probar». Ahí se revisa que el relé responda y se genera un código nuevo.
+  - La clave se guarda solo en ese navegador (`localStorage: disenador_rele`); nunca va en el código público.
+  - El teléfono recibe los datos del relé dentro del código QR, después del `#`, así que nunca llegan a ningún servidor.
+- «🔍 Revisar mi red» abre ese apartado cuando el relé no está.
+
 ## v99: «Cancelar» ya no se traba y botón «🔍 Revisar mi red»
 - Al cancelar el código del teléfono, la ventana de diapositivas lo volvía a abrir sin parar. Ahora solo se abre con «📱 Mostrar el código». También hay botones «Usar la cámara de la compu» y «Solo mi voz».
 - **🔍 Revisar mi red** (en el panel del teléfono) revisa paso por paso:
