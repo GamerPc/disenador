@@ -159,6 +159,14 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v106: los videos exportados ya se escuchan en todos los reproductores
+
+- Chrome en Windows dice que puede grabar MP4 con audio AAC, pero entrega un archivo vacío; el MP4 que sí graba lleva el audio en Opus, y el reproductor de Windows, varios celulares y editores lo abren sin sonido.
+- Ahora el MP4 se arma dentro de la página: el navegador codifica el video (H.264) y el audio (AAC) con WebCodecs, y `js/mp4-muxer.js` (mp4-muxer 5.2.2, licencia MIT) los junta. Suena en Windows, WhatsApp, iPhone y Android.
+- Si el navegador no tiene esas herramientas, se usa la grabadora de siempre; de respaldo va primero WebM y al final los MP4 con AAC.
+- Si un formato no ha grabado nada a los 3 segundos, se cambia en ese momento al siguiente (antes esperaba al final del video).
+- El audio del estudio trabaja siempre a 48 kHz (algunos audífonos Bluetooth dejaban la compu en 16 kHz).
+
 ## v105: exportar en 1080p funciona en cualquier compu (reintenta solo con otro formato)
 - El MP4 se pedía con H.264 nivel 3.1 (`avc1.42E01F`), que solo llega a 720p. Con 1080p, algunas tarjetas de video lo rechazan y la grabadora se detiene apenas empieza. Para 1080p ahora se prueba primero H.264 nivel 4 (`avc1.640028`, `4d0028`, `42E028`).
 - Si un formato falla al empezar, la exportación **reintenta sola** con el siguiente (otras variantes de MP4 y luego WebM VP9/VP8), sin que la persona haga nada. El aviso dice qué falló.

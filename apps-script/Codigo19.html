@@ -1196,12 +1196,9 @@ async function exportarEV(){
   await prepararSnapsEV();
   const stream = cv.captureStream(30);
   EV.recDest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
-  // formatos a probar: para 1080p, H.264 nivel 4 (el nivel 3.1 de siempre solo llega a 720p y la tarjeta de video lo rechaza)
-  const grande = cv.width * cv.height > 1280 * 720;
-  const candidatos = [...(grande ? ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.4d0028,mp4a.40.2', 'video/mp4;codecs=avc1.42E028,mp4a.40.2'] : []), ...tiposGrabacion]
-    .filter((t, i, a) => a.indexOf(t) === i && MediaRecorder.isTypeSupported(t));
-  const intento = EV.intentoExport || 0, mime = candidatos[intento] || '';
-  const rec = new MediaRecorder(stream, mime ? { mimeType:mime, videoBitsPerSecond:(typeof CALIDADES_EV !== 'undefined' ? CALIDADES_EV[calidadEV()].bps : 6e6), audioBitsPerSecond:160000 } : {});
+  // formatos a probar: primero el MP4 armado a mano (H.264 + AAC, suena en Windows, WhatsApp y celulares); luego los de la grabadora
+  const intento = EV.intentoExport || 0, bps = typeof CALIDADES_EV !== 'undefined' ? CALIDADES_EV[calidadEV()].bps : 6e6;
+  const { rec, total:candidatos } = await grabadorExportEV(stream, intento, cv.width, cv.height, bps);
   const partes = []; rec.ondataavailable = e => e.data.size && partes.push(e.data);
   // la grabadora del navegador puede detenerse sola (falta de memoria, error del códec…): se detecta y no se espera para siempre
   let recDetenida = false, alDetener = null, errorRec = null;
@@ -1215,6 +1212,8 @@ async function exportarEV(){
     const quieto = !EV.pausaExport && !document.hidden && performance.now() - desde > 8000;
     $('evProgTxt').textContent = fmtT(EV.t) + ' de ' + fmtT(total) + (EV.pausaExport ? ' — ⏸ en pausa: regresa a esta ventana para que siga' : quieto ? ' — parece detenido; si no avanza, toca Cancelar y vuelve a exportar' : '');
     if (EV.cancelado && EV.play) reproducirEV(false);
+    // a los 3 s ya debe haber algo grabado; si no, ese formato no sirve en esta compu y se prueba otro de una vez
+    if (!errorRec && !recDetenida && EV.play && EV.t > 3 && !(rec.esWC ? rec.cuadros : partes.length)){ errorRec = 'ese formato no grabó nada'; try { rec.stop(); } catch (e) {} }
     if (recDetenida && EV.play && !EV.cancelado){ errorRec = errorRec || 'la grabadora se detuvo'; reproducirEV(false); if (EV.alTerminar){ const f = EV.alTerminar; EV.alTerminar = null; f(); } }
   }, 200);
   // Chrome deja de dibujar cuando la ventana se oculta o se tapa: se pausa y se retoma al volver (el video no se salta partes)
@@ -1232,13 +1231,13 @@ async function exportarEV(){
   await new Promise(ok => {
     if (recDetenida || rec.state === 'inactive') return ok();
     alDetener = ok; try { rec.stop(); } catch (e) { ok(); }
-    setTimeout(ok, 4000);   // por si el navegador nunca avisa
+    setTimeout(ok, rec.esWC ? 30000 : 4000);   // por si el navegador nunca avisa (el MP4 a mano tarda unos segundos en cerrarse)
   });
   stream.getVideoTracks().forEach(t => t.stop());
   clearInterval(prog); EV.exportando = false; $('evExportando').hidden = true;
   if (EV.cancelado){ EV.intentoExport = 0; return toast('Exportación cancelada'); }
   // falló al empezar: se intenta solo con el siguiente formato
-  if ((!partes.length || (errorRec && EV.t < 3)) && intento + 1 < candidatos.length){
+  if ((!partes.length || (errorRec && EV.t < 6)) && intento + 1 < candidatos){
     EV.intentoExport = intento + 1;
     toast('Ese formato no funcionó en esta compu' + (errorRec ? ' (' + errorRec + ')' : '') + '; probando otro…');
     await new Promise(r => setTimeout(r, 300));
