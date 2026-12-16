@@ -1950,6 +1950,9 @@ html.claro .evCapaEtq{background:#f3f5f9}
 .evBiblio.seleccionando .evMedio.marcado{border-color:#22d3ee;box-shadow:0 0 0 2px #22d3ee}
 .evBiblio.seleccionando .evMedio.marcado::after{content:'✓';display:flex;align-items:center;justify-content:center;background:#22d3ee;border-color:#22d3ee;color:#04232a;font:800 13px/1 Inter,system-ui,sans-serif}
 .evBiblio.seleccionando .evQuitarMedio,.evBiblio.seleccionando .evEncima{display:none}
+.evListaUso{margin:6px 0 10px;padding-left:18px;max-height:200px;overflow:auto;font-size:13px}
+.evListaUso li{margin:3px 0}
+#evPregunta .filaCheck[hidden]{display:none}
 
 </style>
 </head>
@@ -1957,7 +1960,7 @@ html.claro .evCapaEtq{background:#f3f5f9}
 
 <!-- ====== BARRA SUPERIOR ====== -->
 <div id="barra">
-  <div class="logo"><img class="logoImg" src="data:image/png;base64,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" alt=""><span class="logoTxt">Diseñador<small class="logoMarca">APIK-DESING</small></span><small class="ver">v109</small></div>
+  <div class="logo"><img class="logoImg" src="data:image/png;base64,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" alt=""><span class="logoTxt">Diseñador<small class="logoMarca">APIK-DESING</small></span><small class="ver">v110</small></div>
   <input class="nombre" id="nombreDiseno" value="Mi diseño" title="Nombre del diseño">
   <span id="estadoGuardado" title="Estado del guardado en Drive">No guardado en Drive</span>
   <button class="tb" onclick="nuevoDiseno()">Nuevo</button>
@@ -17258,31 +17261,10 @@ function pintarCapasLineaEV(){
 /* =====================================================================
    MIS ARCHIVOS: SELECCIONAR VARIOS Y BORRARLOS DE UNA VEZ
    «☑ Seleccionar» pone casillas en cada archivo. Se pueden marcar
-   uno por uno o todos, y borrarlos juntos. Los que se usan en tu video
-   (o en otro de «Mis videos») no se borran: se avisa cuáles fueron.
+   uno por uno o todos, y borrarlos juntos. Si alguno se usa en un video
+   se dice en cuál y se puede borrar solo lo libre o todo (y se quita de esos videos).
    ===================================================================== */
 const SEL_ARCH = { activo:false, ids:new Set() };
-
-// archivos que no se deben borrar: los usa el video abierto u otro video guardado
-async function archivosEnUsoEV(){
-  const usa = new Set();
-  const delProyecto = p => {
-    (p.clips || []).forEach(c => { usa.add(c.blob); if (c.cam) usa.add(c.cam.blob); if (c.vozLimpia) usa.add(c.vozLimpia.blob); });
-    (p.capas || []).forEach(k => usa.add(k.blob));
-    if (p.musica) usa.add(p.musica.blob);
-    ((p.diapos && p.diapos.items) || []).forEach(it => usa.add(it.img));
-  };
-  delProyecto(EV.p);
-  const enOtros = new Set();
-  try {
-    for (const v of await leerMisVideosEV()){
-      const antes = new Set(usa); try { delProyecto(JSON.parse(v.json)); } catch (e) {}
-      usa.forEach(id => { if (!antes.has(id)) enOtros.add(id); });
-    }
-  } catch (e) {}
-  usa.delete(undefined); usa.delete(null);
-  return { usa, enOtros };
-}
 
 function pintarBarraSelArchEV(){
   const b = $('evBiblio'); if (!b) return;
@@ -17317,23 +17299,71 @@ function marcarSelArchEV(){
   });
   pintarBarraSelArchEV();
 }
+// ¿en qué video se usa cada archivo?  → Map id → ['tu video abierto', '«Video uno»', …]
+async function dondeSeUsanEV(ids){
+  const donde = new Map(ids.map(id => [id, []]));
+  const revisar = (p, etiqueta) => {
+    const usa = new Set();
+    (p.clips || []).forEach(c => { usa.add(c.blob); if (c.cam) usa.add(c.cam.blob); if (c.vozLimpia) usa.add(c.vozLimpia.blob); });
+    (p.capas || []).forEach(k => usa.add(k.blob));
+    if (p.musica) usa.add(p.musica.blob);
+    ((p.diapos && p.diapos.items) || []).forEach(it => usa.add(it.img));
+    ids.forEach(id => { if (usa.has(id)) donde.get(id).push(etiqueta); });
+  };
+  revisar(EV.p, 'el video que tienes abierto');
+  try { for (const v of await leerMisVideosEV()){ try { revisar(JSON.parse(v.json), '«' + (v.nombre || 'Mi video') + '» (en Mis videos)'); } catch (e) {} } } catch (e) {}
+  return donde;
+}
+// quita de un proyecto todo lo que usa esos archivos (la grabación de una diapositiva se quita y la diapositiva se queda)
+function quitarArchivosDeProyectoEV(p, ids){
+  const fuera = id => ids.has(id);
+  p.clips = (p.clips || []).filter(c => !fuera(c.blob));
+  p.clips.forEach(c => { if (c.cam && fuera(c.cam.blob)) c.cam = null; if (c.vozLimpia && fuera(c.vozLimpia.blob)) delete c.vozLimpia; });
+  p.capas = (p.capas || []).filter(k => !fuera(k.blob));
+  if (p.musica && fuera(p.musica.blob)) p.musica = null;
+  if (p.diapos && p.diapos.items) p.diapos.items = p.diapos.items.filter(it => !fuera(it.img));
+}
 async function borrarVariosArchEV(){
   const ids = [...SEL_ARCH.ids]; if (!ids.length) return;
-  const { usa, enOtros } = await archivosEnUsoEV();
-  const libres = ids.filter(id => !usa.has(id)), ocupados = ids.filter(id => usa.has(id));
-  if (!libres.length) return toast('⚠ Esos archivos se usan en ' + (ocupados.some(id => enOtros.has(id)) ? 'tus videos' : 'tu video') + ': quítalos primero de la línea de tiempo');
-  const txt = '¿Borrar ' + libres.length + ' archivo' + (libres.length === 1 ? '' : 's') + '? No se puede deshacer.' + (ocupados.length ? '\n\n' + ocupados.length + ' no se borrará' + (ocupados.length === 1 ? '' : 'n') + ' porque se usa' + (ocupados.length === 1 ? '' : 'n') + ' en tu video o en «Mis videos».' : '');
-  if (!confirm(txt)) return;
+  const donde = await dondeSeUsanEV(ids), ocupados = ids.filter(id => donde.get(id).length), libres = ids.filter(id => !donde.get(id).length);
+  const nom = id => esc((EV.medios[id] || {}).nombre || 'archivo');
+  let r;
+  if (!ocupados.length){
+    r = await preguntaEV('🗑 Borrar ' + ids.length + ' archivo' + (ids.length === 1 ? '' : 's'), '<p>Se borran de este navegador y no se pueden recuperar.</p>', [{ t:'Cancelar', v:null }, { t:'🗑 Borrar', v:'libres', clase:'btnP' }]);
+  } else {
+    const lista = ocupados.map(id => `<li><b>${nom(id)}</b> — se usa en ${donde.get(id).map(esc).join(', ')}</li>`).join('');
+    const botones = [{ t:'Cancelar', v:null }];
+    if (libres.length) botones.push({ t:'Borrar solo los libres (' + libres.length + ')', v:'libres' });
+    botones.push({ t:'🗑 Borrar todos (' + ids.length + ')', v:'todos', clase:'btnP' });
+    r = await preguntaEV('⚠ ' + (ocupados.length === ids.length ? 'Estos archivos se usan en tus videos' : 'Algunos archivos se usan en tus videos'),
+      `<p>${ocupados.length === 1 ? 'Este archivo está' : 'Estos ' + ocupados.length + ' archivos están'} dentro de un video:</p><ul class="evListaUso">${lista}</ul>
+       <p>Si los borras todos, también se quitan de esos videos (las diapositivas se quedan, pero sin tu grabación). No se puede deshacer.</p>`, botones);
+  }
+  if (!r || !r.v) return;
+  const aBorrar = r.v === 'todos' ? ids : libres;
+  if (!aBorrar.length) return;
   cargando(true);
   let hechos = 0;
   try {
-    for (const id of libres){
-      try { await borrarMedioEV(id); const m = EV.medios[id]; if (m && m.url) URL.revokeObjectURL(m.url); delete EV.medios[id]; hechos++; } catch (e) {}
+    if (r.v === 'todos' && ocupados.length){
+      const set = new Set(ocupados);
+      reproducirEV(false); pausarTodoEV();
+      quitarArchivosDeProyectoEV(EV.p, set);
+      if (EV.sel && !EV.p.clips.some(c => c.id === EV.sel.id) && !(EV.p.capas || []).some(k => k.id === EV.sel.id)) EV.sel = null;
+      guardarProyectoEV(); pintarTodoEV();
+      try {
+        const vids = await leerMisVideosEV();
+        vids.forEach(v => { try { const p = JSON.parse(v.json); quitarArchivosDeProyectoEV(p, set); v.json = JSON.stringify(p); v.dur = duracionProyectoEV(p); } catch (e) {} });
+        await ponerMisVideosEV(vids);
+      } catch (e) {}
+    }
+    for (const id of aBorrar){
+      try { await borrarMedioEV(id); const m = EV.medios[id]; if (m){ if (m.el && m.el.pause) m.el.pause(); if (m.url) URL.revokeObjectURL(m.url); } delete EV.medios[id]; hechos++; } catch (e) {}
     }
   } finally { cargando(false); }
   SEL_ARCH.ids.clear(); SEL_ARCH.activo = false;
   await pintarBibliotecaEV();
-  toast('🗑 ' + hechos + ' archivo' + (hechos === 1 ? ' borrado' : 's borrados') + (ocupados.length ? ' · ' + ocupados.length + ' se quedó porque está en uso' : ''));
+  toast('🗑 ' + hechos + ' archivo' + (hechos === 1 ? ' borrado' : 's borrados') + (aBorrar.length < ids.length ? ' · ' + (ids.length - aBorrar.length) + ' se quedaron porque están en uso' : ''));
 }
 
 // en modo selección, tocar un archivo lo marca (en vez de agregarlo al video)

@@ -159,6 +159,11 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v110: borrar archivos que se usan en un video
+
+- Antes, si los archivos marcados estaban dentro de un video (el abierto o uno de «Mis videos»), no se borraba nada y solo salía un aviso pequeño.
+- Ahora sale una ventana que dice en qué video se usa cada archivo, con «Borrar solo los libres» y «Borrar todos». Borrar todos también los quita de esos videos (las diapositivas se quedan, sin la grabación).
+
 ## v109: borrar varios archivos de una vez
 
 - En «Mis archivos» del estudio de video, «☑ Seleccionar» pone casillas: se marcan uno por uno o «Marcar todos», y «🗑 Borrar (N)» los quita juntos con una sola pregunta.
