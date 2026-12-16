@@ -159,6 +159,11 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v109: borrar varios archivos de una vez
+
+- En «Mis archivos» del estudio de video, «☑ Seleccionar» pone casillas: se marcan uno por uno o «Marcar todos», y «🗑 Borrar (N)» los quita juntos con una sola pregunta.
+- Los archivos que usa tu video (clips, capas, música, cámara, voz limpia, diapositivas) o algún video de «Mis videos» no se borran, y se avisa cuántos se quedaron.
+
 ## v108: capas encima del video (líneas como en Canva)
 
 - «＋ Agregar línea» en la línea de tiempo crea capas encima del video principal. En cada línea van fotos, videos, páginas de PDF o diapositivas de PowerPoint (cada página dura 5 s, una tras otra).

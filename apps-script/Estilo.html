@@ -1655,4 +1655,15 @@ html.claro .evCapaEtq{background:#f3f5f9}
 .evMedio:hover .evEncima,.evMedio:focus-within .evEncima{opacity:1}
 @media (hover:none){.evEncima{opacity:1}}
 
+/* ===== v109: borrar varios archivos de una vez ===== */
+.evSelArch{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px}
+.evSelArch .evSelCuenta{flex:1 1 100%;font-size:12px;color:var(--suave)}
+.evSelArch .evSelBorrar:not([disabled]){border-color:#ef4444;color:#fca5a5}
+.evSelArch .evSelBorrar[disabled]{opacity:.5;cursor:default}
+.evBiblio.seleccionando .evMedio{cursor:pointer}
+.evBiblio.seleccionando .evMedio::after{content:'';position:absolute;top:8px;right:8px;width:20px;height:20px;border-radius:6px;border:2px solid #fff;background:rgba(0,0,0,.45);box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.evBiblio.seleccionando .evMedio.marcado{border-color:#22d3ee;box-shadow:0 0 0 2px #22d3ee}
+.evBiblio.seleccionando .evMedio.marcado::after{content:'✓';display:flex;align-items:center;justify-content:center;background:#22d3ee;border-color:#22d3ee;color:#04232a;font:800 13px/1 Inter,system-ui,sans-serif}
+.evBiblio.seleccionando .evQuitarMedio,.evBiblio.seleccionando .evEncima{display:none}
+
 </style>
