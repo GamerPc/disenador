@@ -233,7 +233,7 @@ async function prepararStreamDS(){
       const pista = telefonoListoEV() && TEL.stream && TEL.stream.getVideoTracks()[0];
       if (pista && pista.readyState === 'live') video = pista;
       else {
-        avisoCamDS('📱 <b>Conecta tu teléfono:</b> escanea el código que aparece con la cámara del teléfono. En cuanto se conecte, aquí verás tu imagen.', '<button class="pb" data-av="reintentar">↻ Ya lo conecté</button><button class="pb" data-av="voz">Grabar solo mi voz</button>');
+        avisoCamDS('📱 <b>Conecta tu teléfono:</b> escanea el código que aparece con la cámara del teléfono. En cuanto se conecte, aquí verás tu imagen.' + PLAN_B_TEL, '<button class="pb" data-av="reintentar">↻ Ya lo conecté</button><button class="pb" data-av="voz">Grabar solo mi voz</button>');
         if (!telefonoListoEV() && $('evTelPanel') && $('evTelPanel').hidden) conectarTelefonoEV();
         clearInterval(DS.esperaTel);
         DS.esperaTel = setInterval(async () => { if (telefonoListoEV() && TEL.stream && TEL.stream.getVideoTracks().length){ clearInterval(DS.esperaTel); if (!DS.grabando){ await soltarStreamDS(); await prepararStreamDS(); } } }, 1000);

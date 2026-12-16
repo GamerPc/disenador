@@ -159,6 +159,12 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v98: la cámara del teléfono conecta aunque la red no deje la conexión directa
+- La compu y el teléfono ahora también pueden conectarse por un **relé de internet** (TURN, Open Relay de Metered, gratuito, con autenticación estática calculada en el navegador). Antes solo había conexión directa (STUN), que falla con datos móviles, Wi-Fi de invitados o de escuela, routers que aíslan los equipos o VPN. Si la directa funciona, se sigue usando la directa.
+- Opcional en `config.js`: `meteredApp` + `meteredKey` (cuenta gratis de Metered, 20 GB/mes) o `turn: [...]` con servidores propios.
+- Mensajes claros: «Conectando…», «✓ Conectado» (avisa si va por el relé) y, si falla, qué revisar, el botón «↻ Intentar otra vez» y «Otra forma»: usar el teléfono como cámara de la compu (Enlace Móvil de Windows 11, Cámara de Continuidad de Mac, Camo, DroidCam o Iriun). Esa cámara aparece en la lista «📷 Cámara».
+- Se espera un poco más (4 s) a reunir las rutas de conexión, para no perder las del relé.
+
 ## v97: ver cómo quedó cada diapositiva, elegir cámara (o la del teléfono) y «Mis archivos» acomodado
 - **▶ Ver cómo quedó:** al grabar una diapositiva aparece este botón. Muestra la diapositiva con tu burbuja y tu voz (la limpia, si quitaste el ruido), tal como saldrá en el video. Junto a él está «Volver a grabar». Esc o Espacio detienen la vista previa.
 - **Selector de cámara:**

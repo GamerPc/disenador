@@ -1858,6 +1858,12 @@ html.claro #evDiapos .edCab{background:#fff}
 #evDiapos.viendo .edEscenario{outline:3px solid var(--neon);outline-offset:-3px}
 #edVerBadge{position:absolute;left:14px;top:14px;background:rgba(6,14,24,.85);color:#fff;border:1px solid var(--neon);border-radius:999px;padding:6px 14px;font-size:14px}
 #edVerBadge[hidden]{display:none}
+/* v98: plan B del teléfono */
+.evPlanB{margin:8px 0 0;font-size:12.5px;line-height:1.45}
+.evPlanB summary{cursor:pointer;color:var(--neon);font-weight:600}
+.evPlanB ul{margin:6px 0;padding-left:18px}
+.evPlanB li{margin:4px 0}
+.evPlanB p{margin:4px 0}
 
 </style>
 </head>
@@ -1865,7 +1871,7 @@ html.claro #evDiapos .edCab{background:#fff}
 
 <!-- ====== BARRA SUPERIOR ====== -->
 <div id="barra">
-  <div class="logo"><img class="logoImg" src="data:image/png;base64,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" alt=""><span class="logoTxt">Diseñador<small class="logoMarca">APIK-DESING</small></span><small class="ver">v97</small></div>
+  <div class="logo"><img class="logoImg" src="data:image/png;base64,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" alt=""><span class="logoTxt">Diseñador<small class="logoMarca">APIK-DESING</small></span><small class="ver">v98</small></div>
   <input class="nombre" id="nombreDiseno" value="Mi diseño" title="Nombre del diseño">
   <span id="estadoGuardado" title="Estado del guardado en Drive">No guardado en Drive</span>
   <button class="tb" onclick="nuevoDiseno()">Nuevo</button>
@@ -14666,6 +14672,27 @@ function qrSVGTel(texto){
 }
 
 /* ---------- conectar ---------- */
+// servidores para encontrarse: STUN (directo) + relé TURN gratuito (Open Relay, autenticación estática)
+// para cuando la red no deja la conexión directa (datos móviles, Wi-Fi de escuela o de invitados).
+async function servidoresHieloTel(){
+  const lista = [{ urls:['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+  const cfg = (window.APIK_CONFIG || {});
+  try {
+    if (cfg.meteredApp && cfg.meteredKey){
+      const r = await fetch('https://' + cfg.meteredApp + '.metered.live/api/v1/turn/credentials?apiKey=' + encodeURIComponent(cfg.meteredKey));
+      if (r.ok){ const s = await r.json(); if (Array.isArray(s) && s.length) return lista.concat(s); }
+    }
+  } catch (e) {}
+  if (Array.isArray(cfg.turn) && cfg.turn.length) return lista.concat(cfg.turn);
+  try {
+    const usuario = (Math.floor(Date.now() / 1000) + 8 * 3600) + ':apik';
+    const llave = await crypto.subtle.importKey('raw', new TextEncoder().encode('openrelayprojectsecret'), { name:'HMAC', hash:'SHA-1' }, false, ['sign']);
+    const firma = new Uint8Array(await crypto.subtle.sign('HMAC', llave, new TextEncoder().encode(usuario)));
+    const clave = btoa(String.fromCharCode(...firma)), h = 'staticauth.openrelay.metered.ca';
+    lista.push({ urls:['turn:' + h + ':80', 'turn:' + h + ':80?transport=tcp', 'turn:' + h + ':443', 'turns:' + h + ':443?transport=tcp'], username:usuario, credential:clave });
+  } catch (e) {}
+  return lista;
+}
 async function conectarTelefonoEV(){
   if (GR) return toast('Termina la grabación primero');
   desconectarTelefonoEV(true);
@@ -14673,18 +14700,20 @@ async function conectarTelefonoEV(){
   $('evTelQR').innerHTML = '<p class="hint">Creando el código…</p>'; $('evTelPaso').textContent = '';
   try {
     if (!window.RTCPeerConnection) throw new Error('Este navegador no puede conectarse con el teléfono');
-    const codigo = codigoAzarTel(), pc = new RTCPeerConnection({ iceServers:[{ urls:['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] });
+    const codigo = codigoAzarTel(), pc = new RTCPeerConnection({ iceServers:await servidoresHieloTel() });
     Object.assign(TEL, { pc, codigo, conectado:false, info:{} });
     const dc = pc.createDataChannel('apik', { ordered:true }); configurarCanalTel(dc); TEL.dc = dc;
     pc.addTransceiver('video', { direction:'recvonly' });
     pc.ontrack = e => { TEL.stream = e.streams[0] || new MediaStream([e.track]); const v = $('evTelVivo'); v.srcObject = TEL.stream; v.play().catch(() => {}); };
     pc.onconnectionstatechange = () => {
       if (pc !== TEL.pc) return;
-      if (pc.connectionState === 'failed') $('evTelPaso').innerHTML = '⚠ No se pudo conectar. Pon la compu y el teléfono en <b>la misma red Wi-Fi</b> y vuelve a intentar.';
+      if (pc.connectionState === 'connecting') $('evTelPaso').textContent = 'Conectando con el teléfono…';
+      if (pc.connectionState === 'connected') pc.getStats().then(st => { let tipo = ''; st.forEach(r => { if (r.type === 'candidate-pair' && r.nominated && r.state === 'succeeded'){ const l = st.get(r.localCandidateId); if (l) tipo = l.candidateType; } }); $('evTelPaso').textContent = '✓ Conectado' + (tipo === 'relay' ? ' (por el relé de internet: la imagen puede verse un poco más baja)' : ''); }).catch(() => {});
+      if (pc.connectionState === 'failed') $('evTelPaso').innerHTML = '⚠ <b>No se pudo conectar con el teléfono.</b> Prueba: 1) la compu y el teléfono en <b>la misma red Wi-Fi</b> (no la de invitados ni datos móviles), 2) apaga la VPN si usas una, 3) toca «↻ Intentar otra vez» y escanea el código nuevo.<div class="acciones" style="justify-content:flex-start;margin-top:8px"><button class="btnP" onclick="conectarTelefonoEV()">↻ Intentar otra vez</button></div>' + PLAN_B_TEL;
       if (pc.connectionState === 'disconnected' || pc.connectionState === 'closed') perdidaTelEV();
     };
     await pc.setLocalDescription(await pc.createOffer());
-    await esperarICETel(pc, 2500);
+    await esperarICETel(pc, 4000);
     await SENAL_TEL.crear(codigo, pc.localDescription.sdp);
     const url = urlCamaraEV(codigo);
     await cargarQR();
@@ -14732,6 +14761,12 @@ function desconectarTelefonoEV(silencio){
   if ($('evTelVivo')) $('evTelVivo').srcObject = null;
   pintarTelEV(); if (estaba && !silencio) toast('📱 Teléfono desconectado');
 }
+// si de plano no conecta: otras formas de usar el teléfono como cámara (aparecen como una cámara más en la lista)
+const PLAN_B_TEL = `<details class="evPlanB"><summary>Otra forma: usar el teléfono como cámara de la compu</summary>
+  <ul><li><b>Windows 11 + Android:</b> Configuración → Bluetooth y dispositivos → Dispositivos móviles → activa «Usar como cámara conectada» (con la app Enlace Móvil).</li>
+  <li><b>Mac + iPhone:</b> «Cámara de Continuidad»: el iPhone aparece solo como cámara.</li>
+  <li><b>Cualquier compu:</b> apps gratis como <b>Camo</b>, <b>DroidCam</b> o <b>Iriun</b> (con cable USB es lo más estable).</li></ul>
+  <p>Luego, en «📷 Cámara», elige esa cámara de la lista.</p></details>`;
 const enviarTel = m => { if (telefonoListoEV()) TEL.dc.send(JSON.stringify(m)); };
 // empieza a grabar en el teléfono; devuelve cuánto tardó en arrancar (para emparejar con la pantalla)
 function empezarTelEV(){
@@ -14780,7 +14815,7 @@ function pintarTelEV(){
       </div>
       <label class="fila"><span>Enlace</span><input id="evTelLink" class="buscador" readonly onclick="this.select()"></label>
       <p class="hint" id="evTelPaso"></p>
-      <p class="hint">💡 Funciona mejor con la compu y el teléfono en la <b>misma red Wi-Fi</b>. El video va directo a tu compu, no se sube a internet.</p>
+      <p class="hint">💡 Funciona mejor con la compu y el teléfono en la <b>misma red Wi-Fi</b>. Si la red no deja conectarlos directo, se usa un relé de internet (el video no se guarda en ningún lado).</p>
       <div class="acciones"><button class="btnS" id="evTelCancelar">Cancelar</button></div>
     </div></div>
     <div id="evTelRecibe" hidden><div class="caja"><h3>📱 Recibiendo el video del teléfono…</h3><p class="hint">Llega completo, con toda su calidad. No cierres la página en el teléfono.</p><div class="evBarraProg"><i id="evTelProg"></i></div><p class="hint" id="evTelProgTxt"></p></div></div>`);
@@ -15914,7 +15949,7 @@ async function prepararStreamDS(){
       const pista = telefonoListoEV() && TEL.stream && TEL.stream.getVideoTracks()[0];
       if (pista && pista.readyState === 'live') video = pista;
       else {
-        avisoCamDS('📱 <b>Conecta tu teléfono:</b> escanea el código que aparece con la cámara del teléfono. En cuanto se conecte, aquí verás tu imagen.', '<button class="pb" data-av="reintentar">↻ Ya lo conecté</button><button class="pb" data-av="voz">Grabar solo mi voz</button>');
+        avisoCamDS('📱 <b>Conecta tu teléfono:</b> escanea el código que aparece con la cámara del teléfono. En cuanto se conecte, aquí verás tu imagen.' + PLAN_B_TEL, '<button class="pb" data-av="reintentar">↻ Ya lo conecté</button><button class="pb" data-av="voz">Grabar solo mi voz</button>');
         if (!telefonoListoEV() && $('evTelPanel') && $('evTelPanel').hidden) conectarTelefonoEV();
         clearInterval(DS.esperaTel);
         DS.esperaTel = setInterval(async () => { if (telefonoListoEV() && TEL.stream && TEL.stream.getVideoTracks().length){ clearInterval(DS.esperaTel); if (!DS.grabando){ await soltarStreamDS(); await prepararStreamDS(); } } }, 1000);

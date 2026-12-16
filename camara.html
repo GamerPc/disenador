@@ -157,13 +157,34 @@
   };
 
   /* ---------- conectar con la compu (WebRTC) ---------- */
+  // servidores para encontrarse: STUN (directo) + relé TURN gratuito (Open Relay, autenticación estática)
+  // para cuando la red no deja la conexión directa (datos móviles, Wi-Fi de escuela o de invitados).
+  async function servidoresHieloTel(){
+    const lista = [{ urls:['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+    const cfg = (window.APIK_CONFIG || {});
+    try {
+      if (cfg.meteredApp && cfg.meteredKey){
+        const r = await fetch('https://' + cfg.meteredApp + '.metered.live/api/v1/turn/credentials?apiKey=' + encodeURIComponent(cfg.meteredKey));
+        if (r.ok){ const s = await r.json(); if (Array.isArray(s) && s.length) return lista.concat(s); }
+      }
+    } catch (e) {}
+    if (Array.isArray(cfg.turn) && cfg.turn.length) return lista.concat(cfg.turn);
+    try {
+      const usuario = (Math.floor(Date.now() / 1000) + 8 * 3600) + ':apik';
+      const llave = await crypto.subtle.importKey('raw', new TextEncoder().encode('openrelayprojectsecret'), { name:'HMAC', hash:'SHA-1' }, false, ['sign']);
+      const firma = new Uint8Array(await crypto.subtle.sign('HMAC', llave, new TextEncoder().encode(usuario)));
+      const clave = btoa(String.fromCharCode(...firma)), h = 'staticauth.openrelay.metered.ca';
+      lista.push({ urls:['turn:' + h + ':80', 'turn:' + h + ':80?transport=tcp', 'turn:' + h + ':443', 'turns:' + h + ':443?transport=tcp'], username:usuario, credential:clave });
+    } catch (e) {}
+    return lista;
+  }
   function esperarICE(p, ms){ return new Promise(ok => { if (p.iceGatheringState === 'complete') return ok(); const t = setTimeout(ok, ms); p.addEventListener('icegatheringstatechange', () => { if (p.iceGatheringState === 'complete'){ clearTimeout(t); ok(); } }); }); }
   async function conectar(){
     estado('Buscando tu compu…');
     const d = await SENAL.leer(codigo);
     if (!d || !d.offer) return estado('Este código ya no sirve. En la compu toca «Usar la cámara de mi teléfono» otra vez y escanea el nuevo código.', 'mal');
     if (d.answer) return estado('Este código ya lo usó otro teléfono. Pide un código nuevo en la compu.', 'mal');
-    pc = new RTCPeerConnection({ iceServers:[{ urls:['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] });
+    pc = new RTCPeerConnection({ iceServers:await servidoresHieloTel() });
     pc.ondatachannel = e => { dc = e.channel; dc.binaryType = 'arraybuffer'; dc.onopen = () => { estado('✓ Conectado con la compu. Ya puedes grabar desde el Estudio de video.', 'ok'); mandarInfo(); };
       dc.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (x) { return; }
         if (m.t === 'grabar') grabar();
@@ -177,10 +198,10 @@
     sender = pc.addTrack(stream.getVideoTracks()[0], stream);
     await pc.setRemoteDescription({ type:'offer', sdp:d.offer });
     await pc.setLocalDescription(await pc.createAnswer());
-    await esperarICE(pc, 2500);
+    await esperarICE(pc, 4000);
     await SENAL.responder(codigo, pc.localDescription.sdp);
     estado('Conectando con la compu…');
-    pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') estado('No se pudo conectar. Pon la compu y el teléfono en la misma red Wi-Fi y vuelve a escanear el código.', 'mal'); };
+    pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') estado('No se pudo conectar. Prueba: 1) compu y teléfono en la misma red Wi-Fi (no la de invitados), 2) apaga la VPN, 3) en la compu toca «Intentar otra vez» y escanea el código nuevo.', 'mal'); };
   }
   async function pantallaEncendida(){ try { if ('wakeLock' in navigator && document.visibilityState === 'visible') wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pantallaEncendida(); });

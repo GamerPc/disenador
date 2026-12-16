@@ -27,6 +27,27 @@ function qrSVGTel(texto){
 }
 
 /* ---------- conectar ---------- */
+// servidores para encontrarse: STUN (directo) + relé TURN gratuito (Open Relay, autenticación estática)
+// para cuando la red no deja la conexión directa (datos móviles, Wi-Fi de escuela o de invitados).
+async function servidoresHieloTel(){
+  const lista = [{ urls:['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+  const cfg = (window.APIK_CONFIG || {});
+  try {
+    if (cfg.meteredApp && cfg.meteredKey){
+      const r = await fetch('https://' + cfg.meteredApp + '.metered.live/api/v1/turn/credentials?apiKey=' + encodeURIComponent(cfg.meteredKey));
+      if (r.ok){ const s = await r.json(); if (Array.isArray(s) && s.length) return lista.concat(s); }
+    }
+  } catch (e) {}
+  if (Array.isArray(cfg.turn) && cfg.turn.length) return lista.concat(cfg.turn);
+  try {
+    const usuario = (Math.floor(Date.now() / 1000) + 8 * 3600) + ':apik';
+    const llave = await crypto.subtle.importKey('raw', new TextEncoder().encode('openrelayprojectsecret'), { name:'HMAC', hash:'SHA-1' }, false, ['sign']);
+    const firma = new Uint8Array(await crypto.subtle.sign('HMAC', llave, new TextEncoder().encode(usuario)));
+    const clave = btoa(String.fromCharCode(...firma)), h = 'staticauth.openrelay.metered.ca';
+    lista.push({ urls:['turn:' + h + ':80', 'turn:' + h + ':80?transport=tcp', 'turn:' + h + ':443', 'turns:' + h + ':443?transport=tcp'], username:usuario, credential:clave });
+  } catch (e) {}
+  return lista;
+}
 async function conectarTelefonoEV(){
   if (GR) return toast('Termina la grabación primero');
   desconectarTelefonoEV(true);
@@ -34,18 +55,20 @@ async function conectarTelefonoEV(){
   $('evTelQR').innerHTML = '<p class="hint">Creando el código…</p>'; $('evTelPaso').textContent = '';
   try {
     if (!window.RTCPeerConnection) throw new Error('Este navegador no puede conectarse con el teléfono');
-    const codigo = codigoAzarTel(), pc = new RTCPeerConnection({ iceServers:[{ urls:['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] });
+    const codigo = codigoAzarTel(), pc = new RTCPeerConnection({ iceServers:await servidoresHieloTel() });
     Object.assign(TEL, { pc, codigo, conectado:false, info:{} });
     const dc = pc.createDataChannel('apik', { ordered:true }); configurarCanalTel(dc); TEL.dc = dc;
     pc.addTransceiver('video', { direction:'recvonly' });
     pc.ontrack = e => { TEL.stream = e.streams[0] || new MediaStream([e.track]); const v = $('evTelVivo'); v.srcObject = TEL.stream; v.play().catch(() => {}); };
     pc.onconnectionstatechange = () => {
       if (pc !== TEL.pc) return;
-      if (pc.connectionState === 'failed') $('evTelPaso').innerHTML = '⚠ No se pudo conectar. Pon la compu y el teléfono en <b>la misma red Wi-Fi</b> y vuelve a intentar.';
+      if (pc.connectionState === 'connecting') $('evTelPaso').textContent = 'Conectando con el teléfono…';
+      if (pc.connectionState === 'connected') pc.getStats().then(st => { let tipo = ''; st.forEach(r => { if (r.type === 'candidate-pair' && r.nominated && r.state === 'succeeded'){ const l = st.get(r.localCandidateId); if (l) tipo = l.candidateType; } }); $('evTelPaso').textContent = '✓ Conectado' + (tipo === 'relay' ? ' (por el relé de internet: la imagen puede verse un poco más baja)' : ''); }).catch(() => {});
+      if (pc.connectionState === 'failed') $('evTelPaso').innerHTML = '⚠ <b>No se pudo conectar con el teléfono.</b> Prueba: 1) la compu y el teléfono en <b>la misma red Wi-Fi</b> (no la de invitados ni datos móviles), 2) apaga la VPN si usas una, 3) toca «↻ Intentar otra vez» y escanea el código nuevo.<div class="acciones" style="justify-content:flex-start;margin-top:8px"><button class="btnP" onclick="conectarTelefonoEV()">↻ Intentar otra vez</button></div>' + PLAN_B_TEL;
       if (pc.connectionState === 'disconnected' || pc.connectionState === 'closed') perdidaTelEV();
     };
     await pc.setLocalDescription(await pc.createOffer());
-    await esperarICETel(pc, 2500);
+    await esperarICETel(pc, 4000);
     await SENAL_TEL.crear(codigo, pc.localDescription.sdp);
     const url = urlCamaraEV(codigo);
     await cargarQR();
@@ -93,6 +116,12 @@ function desconectarTelefonoEV(silencio){
   if ($('evTelVivo')) $('evTelVivo').srcObject = null;
   pintarTelEV(); if (estaba && !silencio) toast('📱 Teléfono desconectado');
 }
+// si de plano no conecta: otras formas de usar el teléfono como cámara (aparecen como una cámara más en la lista)
+const PLAN_B_TEL = `<details class="evPlanB"><summary>Otra forma: usar el teléfono como cámara de la compu</summary>
+  <ul><li><b>Windows 11 + Android:</b> Configuración → Bluetooth y dispositivos → Dispositivos móviles → activa «Usar como cámara conectada» (con la app Enlace Móvil).</li>
+  <li><b>Mac + iPhone:</b> «Cámara de Continuidad»: el iPhone aparece solo como cámara.</li>
+  <li><b>Cualquier compu:</b> apps gratis como <b>Camo</b>, <b>DroidCam</b> o <b>Iriun</b> (con cable USB es lo más estable).</li></ul>
+  <p>Luego, en «📷 Cámara», elige esa cámara de la lista.</p></details>`;
 const enviarTel = m => { if (telefonoListoEV()) TEL.dc.send(JSON.stringify(m)); };
 // empieza a grabar en el teléfono; devuelve cuánto tardó en arrancar (para emparejar con la pantalla)
 function empezarTelEV(){
@@ -141,7 +170,7 @@ function pintarTelEV(){
       </div>
       <label class="fila"><span>Enlace</span><input id="evTelLink" class="buscador" readonly onclick="this.select()"></label>
       <p class="hint" id="evTelPaso"></p>
-      <p class="hint">💡 Funciona mejor con la compu y el teléfono en la <b>misma red Wi-Fi</b>. El video va directo a tu compu, no se sube a internet.</p>
+      <p class="hint">💡 Funciona mejor con la compu y el teléfono en la <b>misma red Wi-Fi</b>. Si la red no deja conectarlos directo, se usa un relé de internet (el video no se guarda en ningún lado).</p>
       <div class="acciones"><button class="btnS" id="evTelCancelar">Cancelar</button></div>
     </div></div>
     <div id="evTelRecibe" hidden><div class="caja"><h3>📱 Recibiendo el video del teléfono…</h3><p class="hint">Llega completo, con toda su calidad. No cierres la página en el teléfono.</p><div class="evBarraProg"><i id="evTelProg"></i></div><p class="hint" id="evTelProgTxt"></p></div></div>`);
