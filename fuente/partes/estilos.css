@@ -1940,3 +1940,14 @@ html.claro .evCapaEtq{background:#f3f5f9}
 .evListaUso{margin:6px 0 10px;padding-left:18px;max-height:200px;overflow:auto;font-size:13px}
 .evListaUso li{margin:3px 0}
 #evPregunta .filaCheck[hidden]{display:none}
+
+/* ===== v0.2.0: formas para meter el video adentro ===== */
+.evFormaCapa{margin:8px 0}
+.evFormaCapa>span{display:block;font-size:12.5px;color:var(--suave);margin-bottom:6px}
+.evFormasGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.evFormasGrid button{aspect-ratio:1;min-height:34px;display:flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid var(--borde,#2b3242);background:transparent;color:var(--texto,#e5e7eb);cursor:pointer;padding:5px}
+.evFormasGrid button svg{width:100%;height:100%;fill:currentColor;opacity:.8}
+.evFormasGrid button:hover,.evFormasGrid button:focus-visible{border-color:#22d3ee;outline:none}
+.evFormasGrid button.on{border-color:#22d3ee;background:rgba(34,211,238,.15);color:#22d3ee}
+.evFormasGrid button.on svg{opacity:1}
+.evColorBorde{width:30px;height:22px;padding:0;border:none;background:none;margin-left:6px;vertical-align:middle;cursor:pointer}

@@ -159,6 +159,13 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v0.2.0: formas para meter el video adentro
+
+- Las capas encima del video ahora pueden ir dentro de 14 formas: rectángulo, esquinas redondas, círculo, píldora, corazón, estrella, hexágono, triángulo, rombo, ventana (arco), nube, globo de diálogo, gota y mancha.
+- «⭕ Como burbuja en la esquina» deja la capa en un círculo con borde abajo a la derecha, como la cámara.
+- Recorte (como es el archivo, cuadrado, vertical u horizontal), «Acercar adentro» y color del borde.
+- La burbuja de la cámara también puede usar esas formas (corazón, estrella, nube…).
+
 ## Número de versión
 
 Desde la v0.1.110 la versión sigue el formato **MAYOR.MENOR.PARCHE** (versionado semántico):

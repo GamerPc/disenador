@@ -24,21 +24,18 @@ function dibujarCapasEV(x, t, W0, H0, principal){
     const m = EV.medios[k.blob];
     if (!m){ cargarMedioEV(k.blob).then(() => { if (!EV.play) cuadroEV(); }).catch(() => {}); continue; }
     if (!m.el || !m.w || !m.h) continue;
-    const dw = k.ancho * W0, dh = dw * m.h / m.w, cx = k.x * W0, cy = k.y * H0, x0 = cx - dw / 2, y0 = cy - dh / 2, local = t - k.inicio;
+    // el tamaño del recuadro sale del recorte elegido; el archivo se acomoda «llenando» el recuadro (como la burbuja de la cámara)
+    const dw = k.ancho * W0, dh = dw * proporcionRecorteEV(k.recorte, m), cx = k.x * W0, cy = k.y * H0, x0 = cx - dw / 2, y0 = cy - dh / 2, local = t - k.inicio;
     let a = k.opac ?? 1;
     if (k.fundido) a *= Math.max(0, Math.min(1, local / 0.4, (k.dur - local) / 0.4));
     x.save(); x.globalAlpha = a;
-    const camino = () => {
-      x.beginPath();
-      if (k.forma === 'circulo') x.ellipse(cx, cy, dw / 2, dh / 2, 0, 0, Math.PI * 2);
-      else if (k.forma === 'redondo' && x.roundRect) x.roundRect(x0, y0, dw, dh, Math.min(dw, dh) * 0.1);
-      else x.rect(x0, y0, dw, dh);
-    };
+    const camino = () => caminoFormaEV(x, k.forma || 'normal', cx, cy, dw, dh);
     if (k.sombra){ x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = Math.min(W0, H0) * 0.03; x.shadowOffsetY = Math.min(W0, H0) * 0.008; camino(); x.fillStyle = '#000'; x.fill(); x.restore(); }
     x.save(); camino(); x.clip();
-    try { x.drawImage(m.el, x0, y0, dw, dh); } catch (e) {}
+    const z = Math.max(dw / m.w, dh / m.h) * (k.zoom || 1), iw = m.w * z, ih = m.h * z;
+    try { x.drawImage(m.el, cx - iw / 2 + (k.mx || 0) * iw, cy - ih / 2 + (k.my || 0) * ih, iw, ih); } catch (e) {}
     x.restore();
-    if (k.borde){ camino(); x.lineWidth = Math.max(3, Math.min(dw, dh) * 0.02); x.strokeStyle = k.colorBorde || '#ffffff'; x.stroke(); }
+    if (k.borde){ camino(); x.lineJoin = 'round'; x.lineWidth = Math.max(3, Math.min(dw, dh) * (k.grosor || 0.025)); x.strokeStyle = k.colorBorde || '#ffffff'; x.stroke(); }
     x.restore();
     if (principal){
       EV.cajasCapa.push({ id:k.id, x0, y0, x1:x0 + dw, y1:y0 + dh });
@@ -207,8 +204,11 @@ function pintarCapasLineaEV(){
       <div class="fila"><span>Posición</span><div class="evPosCapa">${POS.map(([s, x, y]) => `<button data-pos="${x},${y}" title="Mover aquí" aria-label="Mover a ${s}">${s}</button>`).join('')}</div></div>
       <button class="bigbtn" id="evCapaLlena">⛶ Que cubra toda la pantalla</button>
       <label class="fila"><span>Transparencia</span><input type="range" min="0.1" max="1" step="0.05" data-k="opac" value="${k.opac ?? 1}" aria-label="Qué tanto se ve"></label>
-      <label class="fila"><span>Forma</span><select data-k="forma"><option value="normal"${k.forma === 'normal' ? ' selected' : ''}>Normal</option><option value="redondo"${k.forma === 'redondo' ? ' selected' : ''}>Esquinas redondas</option><option value="circulo"${k.forma === 'circulo' ? ' selected' : ''}>Círculo / óvalo</option></select></label>
-      <label class="filaCheck"><input type="checkbox" data-k="borde"${k.borde ? ' checked' : ''}> Borde blanco</label>
+      <div class="evFormaCapa"><span>Forma</span>${botonesFormaEV(k.forma || 'normal', 'data-forma')}</div>
+      <button class="bigbtn" id="evCapaBurbuja">⭕ Como burbuja en la esquina (círculo con borde)</button>
+      <label class="fila"><span>Recorte</span><select data-k="recorte">${Object.entries(RECORTES_EV).map(([v, n]) => `<option value="${v}"${(k.recorte || 'original') === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label class="fila"><span>Acercar adentro</span><input type="range" min="1" max="3" step="0.05" data-k="zoom" value="${k.zoom || 1}" aria-label="Acercar el contenido dentro de la forma"></label>
+      <label class="filaCheck"><input type="checkbox" data-k="borde"${k.borde ? ' checked' : ''}> Borde <input type="color" data-k="colorBorde" value="${k.colorBorde || '#ffffff'}" aria-label="Color del borde" class="evColorBorde"></label>
       <label class="filaCheck"><input type="checkbox" data-k="sombra"${k.sombra ? ' checked' : ''}> Sombra</label>
       <label class="filaCheck"><input type="checkbox" data-k="fundido"${k.fundido ? ' checked' : ''}> Aparecer y desaparecer suave</label>
       ${video ? `<label class="fila"><span>Volumen</span><input type="range" min="0" max="2" step="0.05" data-k="vol" value="${k.vol ?? 1}"></label>
@@ -220,7 +220,7 @@ function pintarCapasLineaEV(){
       const ap = () => {
         const p = inp.dataset.k;
         if (inp.type === 'checkbox') k[p] = inp.checked;
-        else if (p === 'nombre' || p === 'forma') k[p] = inp.value;
+        else if (p === 'nombre' || p === 'forma' || p === 'recorte' || p === 'colorBorde'){ k[p] = inp.value; if (p === 'colorBorde') k.borde = true; }
         else if (p === 'ancho') k.ancho = +inp.value / 100;
         else if (p === 'linea') k.linea = +inp.value;
         else if (p === 'inicio') k.inicio = Math.max(0, +inp.value || 0);
@@ -234,7 +234,15 @@ function pintarCapasLineaEV(){
       inp.addEventListener('keydown', e => e.stopPropagation());
     });
     box.querySelectorAll('[data-pos]').forEach(b => b.onclick = () => { const [x, y] = b.dataset.pos.split(',').map(Number); k.x = x; k.y = y; guardarProyectoEV(); repintar(); });
-    $('evCapaLlena').onclick = () => { const m = EV.medios[k.blob] || {}, cv = $('evLienzo'); k.x = 0.5; k.y = 0.5; k.ancho = m.w && m.h ? Math.max(1, (cv.height / cv.width) * (m.w / m.h)) : 1; k.forma = 'normal'; k.borde = false; k.sombra = false; guardarProyectoEV(); pintarInspectorEV(); repintar(); };
+    box.querySelectorAll('[data-forma]').forEach(bt => bt.onclick = () => {
+      k.forma = bt.dataset.forma;
+      // las formas «redondas» se ven mejor con el video recortado en cuadrado
+      if (FORMA_CUADRADA_EV.has(k.forma) && (!k.recorte || k.recorte === 'original')) k.recorte = 'cuadrado';
+      if (!FORMA_CUADRADA_EV.has(k.forma) && k.recorte === 'cuadrado' && k.forma !== 'pildora') k.recorte = 'original';
+      guardarProyectoEV(); pintarInspectorEV(); repintar();
+    });
+    $('evCapaBurbuja').onclick = () => { const cv = $('evLienzo'), lado = 0.3 * Math.min(cv.width, cv.height) / cv.width; Object.assign(k, { forma:'circulo', recorte:'cuadrado', ancho:lado, x:1 - lado / 2 - 0.03, y:1 - (lado * cv.width / cv.height) / 2 - 0.05, borde:true, colorBorde:k.colorBorde || '#ffffff', sombra:true }); guardarProyectoEV(); pintarInspectorEV(); repintar(); };
+    $('evCapaLlena').onclick = () => { const m = EV.medios[k.blob] || {}, cv = $('evLienzo'); k.x = 0.5; k.y = 0.5; k.recorte = 'original'; k.zoom = 1; k.ancho = m.w && m.h ? Math.max(1, (cv.height / cv.width) * (m.w / m.h)) : 1; k.forma = 'normal'; k.borde = false; k.sombra = false; guardarProyectoEV(); pintarInspectorEV(); repintar(); };
     $('evCapaAqui').onclick = () => { k.inicio = EV.t; guardarProyectoEV(); pintarLineaEV(); pintarInspectorEV(); verEnEV(EV.t); };
     $('evCapaDup').onclick = () => { const c = { ...k, id:nid(), inicio:k.inicio + k.dur }; c.linea = lineaLibreEV(c.inicio, c.dur, k.linea); capasEV().push(c); EV.sel = { tipo:'capa', id:c.id }; guardarProyectoEV(); pintarTodoEV(); };
     $('evCapaBorrar').onclick = () => borrarSelEV();

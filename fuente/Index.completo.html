@@ -1954,13 +1954,24 @@ html.claro .evCapaEtq{background:#f3f5f9}
 .evListaUso li{margin:3px 0}
 #evPregunta .filaCheck[hidden]{display:none}
 
+/* ===== v0.2.0: formas para meter el video adentro ===== */
+.evFormaCapa{margin:8px 0}
+.evFormaCapa>span{display:block;font-size:12.5px;color:var(--suave);margin-bottom:6px}
+.evFormasGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.evFormasGrid button{aspect-ratio:1;min-height:34px;display:flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid var(--borde,#2b3242);background:transparent;color:var(--texto,#e5e7eb);cursor:pointer;padding:5px}
+.evFormasGrid button svg{width:100%;height:100%;fill:currentColor;opacity:.8}
+.evFormasGrid button:hover,.evFormasGrid button:focus-visible{border-color:#22d3ee;outline:none}
+.evFormasGrid button.on{border-color:#22d3ee;background:rgba(34,211,238,.15);color:#22d3ee}
+.evFormasGrid button.on svg{opacity:1}
+.evColorBorde{width:30px;height:22px;padding:0;border:none;background:none;margin-left:6px;vertical-align:middle;cursor:pointer}
+
 </style>
 </head>
 <body>
 
 <!-- ====== BARRA SUPERIOR ====== -->
 <div id="barra">
-  <div class="logo"><img class="logoImg" src="data:image/png;base64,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" alt=""><span class="logoTxt">Diseñador<small class="logoMarca">APIK-DESING</small></span><small class="ver">v0.1.110</small></div>
+  <div class="logo"><img class="logoImg" src="data:image/png;base64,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" alt=""><span class="logoTxt">Diseñador<small class="logoMarca">APIK-DESING</small></span><small class="ver">v0.2.0</small></div>
   <input class="nombre" id="nombreDiseno" value="Mi diseño" title="Nombre del diseño">
   <span id="estadoGuardado" title="Estado del guardado en Drive">No guardado en Drive</span>
   <button class="tb" onclick="nuevoDiseno()">Nuevo</button>
@@ -13564,7 +13575,8 @@ function pintarClipEV(x, c, local, W0, H0, vivo){
     if (fc && fc.w){
       const lado = Math.min(W0, H0) * c.cam.tam, cx = c.cam.x * W0, cy = c.cam.y * H0;
       x.save(); x.beginPath();
-      if (c.cam.forma === 'cuadro') x.roundRect ? x.roundRect(cx - lado / 2, cy - lado / 2, lado, lado, lado * 0.12) : x.rect(cx - lado / 2, cy - lado / 2, lado, lado);
+      if (c.cam.forma && c.cam.forma !== 'cuadro' && c.cam.forma !== 'circulo' && typeof caminoFormaEV === 'function') caminoFormaEV(x, c.cam.forma, cx, cy, lado, lado);   // corazón, estrella… (83j)
+      else if (c.cam.forma === 'cuadro') x.roundRect ? x.roundRect(cx - lado / 2, cy - lado / 2, lado, lado, lado * 0.12) : x.rect(cx - lado / 2, cy - lado / 2, lado, lado);
       else x.arc(cx, cy, lado / 2, 0, Math.PI * 2);
       x.closePath(); x.save(); x.clip();
       const k = Math.max(lado / fc.w, lado / fc.h);
@@ -14048,7 +14060,7 @@ function pintarInspectorEV(){
       ${c.cam ? `<h4>📷 Burbuja de la cámara</h4>
         <label class="filaCheck"><input type="checkbox" data-cam="visible"${c.cam.visible !== false ? ' checked' : ''}> Mostrar</label>
         <label class="fila"><span>Tamaño</span><input type="range" min="0.12" max="0.6" step="0.01" data-cam="tam" value="${c.cam.tam}"></label>
-        <label class="fila"><span>Forma</span><select data-cam="forma"><option value="circulo"${c.cam.forma !== 'cuadro' ? ' selected' : ''}>Círculo</option><option value="cuadro"${c.cam.forma === 'cuadro' ? ' selected' : ''}>Cuadro</option></select></label>
+        <label class="fila"><span>Forma</span><select data-cam="forma">${[['circulo', 'Círculo'], ['cuadro', 'Cuadro'], ...(typeof FORMAS_EV !== 'undefined' ? Object.entries(FORMAS_EV).filter(([k]) => !['normal', 'redondo', 'circulo', 'pildora'].includes(k)).map(([k, f]) => [k, f.n]) : [])].map(([v, n]) => `<option value="${v}"${(c.cam.forma || 'circulo') === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
         <div class="gridPop evEsquinas">${[['↖', 0.15, 0.2], ['↗', 0.85, 0.2], ['↙', 0.15, 0.8], ['↘', 0.85, 0.8]].map(([n, x, y]) => `<button class="pb" data-esq="${x},${y}">${n}</button>`).join('')}</div>
         <p class="hint">También puedes arrastrar la burbuja sobre el video.</p>` : ''}
       <div class="filaPop" style="margin-top:12px"><button class="pb" id="evInsDividir">✂ Dividir aquí</button><button class="pb" id="evInsDup">⧉ Duplicar</button><button class="pb" id="evInsIzq">← Mover</button><button class="pb" id="evInsDer">Mover →</button><button class="pb peligro" id="evInsBorrar">🗑 Borrar</button></div>`;
@@ -16964,21 +16976,18 @@ function dibujarCapasEV(x, t, W0, H0, principal){
     const m = EV.medios[k.blob];
     if (!m){ cargarMedioEV(k.blob).then(() => { if (!EV.play) cuadroEV(); }).catch(() => {}); continue; }
     if (!m.el || !m.w || !m.h) continue;
-    const dw = k.ancho * W0, dh = dw * m.h / m.w, cx = k.x * W0, cy = k.y * H0, x0 = cx - dw / 2, y0 = cy - dh / 2, local = t - k.inicio;
+    // el tamaño del recuadro sale del recorte elegido; el archivo se acomoda «llenando» el recuadro (como la burbuja de la cámara)
+    const dw = k.ancho * W0, dh = dw * proporcionRecorteEV(k.recorte, m), cx = k.x * W0, cy = k.y * H0, x0 = cx - dw / 2, y0 = cy - dh / 2, local = t - k.inicio;
     let a = k.opac ?? 1;
     if (k.fundido) a *= Math.max(0, Math.min(1, local / 0.4, (k.dur - local) / 0.4));
     x.save(); x.globalAlpha = a;
-    const camino = () => {
-      x.beginPath();
-      if (k.forma === 'circulo') x.ellipse(cx, cy, dw / 2, dh / 2, 0, 0, Math.PI * 2);
-      else if (k.forma === 'redondo' && x.roundRect) x.roundRect(x0, y0, dw, dh, Math.min(dw, dh) * 0.1);
-      else x.rect(x0, y0, dw, dh);
-    };
+    const camino = () => caminoFormaEV(x, k.forma || 'normal', cx, cy, dw, dh);
     if (k.sombra){ x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = Math.min(W0, H0) * 0.03; x.shadowOffsetY = Math.min(W0, H0) * 0.008; camino(); x.fillStyle = '#000'; x.fill(); x.restore(); }
     x.save(); camino(); x.clip();
-    try { x.drawImage(m.el, x0, y0, dw, dh); } catch (e) {}
+    const z = Math.max(dw / m.w, dh / m.h) * (k.zoom || 1), iw = m.w * z, ih = m.h * z;
+    try { x.drawImage(m.el, cx - iw / 2 + (k.mx || 0) * iw, cy - ih / 2 + (k.my || 0) * ih, iw, ih); } catch (e) {}
     x.restore();
-    if (k.borde){ camino(); x.lineWidth = Math.max(3, Math.min(dw, dh) * 0.02); x.strokeStyle = k.colorBorde || '#ffffff'; x.stroke(); }
+    if (k.borde){ camino(); x.lineJoin = 'round'; x.lineWidth = Math.max(3, Math.min(dw, dh) * (k.grosor || 0.025)); x.strokeStyle = k.colorBorde || '#ffffff'; x.stroke(); }
     x.restore();
     if (principal){
       EV.cajasCapa.push({ id:k.id, x0, y0, x1:x0 + dw, y1:y0 + dh });
@@ -17147,8 +17156,11 @@ function pintarCapasLineaEV(){
       <div class="fila"><span>Posición</span><div class="evPosCapa">${POS.map(([s, x, y]) => `<button data-pos="${x},${y}" title="Mover aquí" aria-label="Mover a ${s}">${s}</button>`).join('')}</div></div>
       <button class="bigbtn" id="evCapaLlena">⛶ Que cubra toda la pantalla</button>
       <label class="fila"><span>Transparencia</span><input type="range" min="0.1" max="1" step="0.05" data-k="opac" value="${k.opac ?? 1}" aria-label="Qué tanto se ve"></label>
-      <label class="fila"><span>Forma</span><select data-k="forma"><option value="normal"${k.forma === 'normal' ? ' selected' : ''}>Normal</option><option value="redondo"${k.forma === 'redondo' ? ' selected' : ''}>Esquinas redondas</option><option value="circulo"${k.forma === 'circulo' ? ' selected' : ''}>Círculo / óvalo</option></select></label>
-      <label class="filaCheck"><input type="checkbox" data-k="borde"${k.borde ? ' checked' : ''}> Borde blanco</label>
+      <div class="evFormaCapa"><span>Forma</span>${botonesFormaEV(k.forma || 'normal', 'data-forma')}</div>
+      <button class="bigbtn" id="evCapaBurbuja">⭕ Como burbuja en la esquina (círculo con borde)</button>
+      <label class="fila"><span>Recorte</span><select data-k="recorte">${Object.entries(RECORTES_EV).map(([v, n]) => `<option value="${v}"${(k.recorte || 'original') === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label class="fila"><span>Acercar adentro</span><input type="range" min="1" max="3" step="0.05" data-k="zoom" value="${k.zoom || 1}" aria-label="Acercar el contenido dentro de la forma"></label>
+      <label class="filaCheck"><input type="checkbox" data-k="borde"${k.borde ? ' checked' : ''}> Borde <input type="color" data-k="colorBorde" value="${k.colorBorde || '#ffffff'}" aria-label="Color del borde" class="evColorBorde"></label>
       <label class="filaCheck"><input type="checkbox" data-k="sombra"${k.sombra ? ' checked' : ''}> Sombra</label>
       <label class="filaCheck"><input type="checkbox" data-k="fundido"${k.fundido ? ' checked' : ''}> Aparecer y desaparecer suave</label>
       ${video ? `<label class="fila"><span>Volumen</span><input type="range" min="0" max="2" step="0.05" data-k="vol" value="${k.vol ?? 1}"></label>
@@ -17160,7 +17172,7 @@ function pintarCapasLineaEV(){
       const ap = () => {
         const p = inp.dataset.k;
         if (inp.type === 'checkbox') k[p] = inp.checked;
-        else if (p === 'nombre' || p === 'forma') k[p] = inp.value;
+        else if (p === 'nombre' || p === 'forma' || p === 'recorte' || p === 'colorBorde'){ k[p] = inp.value; if (p === 'colorBorde') k.borde = true; }
         else if (p === 'ancho') k.ancho = +inp.value / 100;
         else if (p === 'linea') k.linea = +inp.value;
         else if (p === 'inicio') k.inicio = Math.max(0, +inp.value || 0);
@@ -17174,7 +17186,15 @@ function pintarCapasLineaEV(){
       inp.addEventListener('keydown', e => e.stopPropagation());
     });
     box.querySelectorAll('[data-pos]').forEach(b => b.onclick = () => { const [x, y] = b.dataset.pos.split(',').map(Number); k.x = x; k.y = y; guardarProyectoEV(); repintar(); });
-    $('evCapaLlena').onclick = () => { const m = EV.medios[k.blob] || {}, cv = $('evLienzo'); k.x = 0.5; k.y = 0.5; k.ancho = m.w && m.h ? Math.max(1, (cv.height / cv.width) * (m.w / m.h)) : 1; k.forma = 'normal'; k.borde = false; k.sombra = false; guardarProyectoEV(); pintarInspectorEV(); repintar(); };
+    box.querySelectorAll('[data-forma]').forEach(bt => bt.onclick = () => {
+      k.forma = bt.dataset.forma;
+      // las formas «redondas» se ven mejor con el video recortado en cuadrado
+      if (FORMA_CUADRADA_EV.has(k.forma) && (!k.recorte || k.recorte === 'original')) k.recorte = 'cuadrado';
+      if (!FORMA_CUADRADA_EV.has(k.forma) && k.recorte === 'cuadrado' && k.forma !== 'pildora') k.recorte = 'original';
+      guardarProyectoEV(); pintarInspectorEV(); repintar();
+    });
+    $('evCapaBurbuja').onclick = () => { const cv = $('evLienzo'), lado = 0.3 * Math.min(cv.width, cv.height) / cv.width; Object.assign(k, { forma:'circulo', recorte:'cuadrado', ancho:lado, x:1 - lado / 2 - 0.03, y:1 - (lado * cv.width / cv.height) / 2 - 0.05, borde:true, colorBorde:k.colorBorde || '#ffffff', sombra:true }); guardarProyectoEV(); pintarInspectorEV(); repintar(); };
+    $('evCapaLlena').onclick = () => { const m = EV.medios[k.blob] || {}, cv = $('evLienzo'); k.x = 0.5; k.y = 0.5; k.recorte = 'original'; k.zoom = 1; k.ancho = m.w && m.h ? Math.max(1, (cv.height / cv.width) * (m.w / m.h)) : 1; k.forma = 'normal'; k.borde = false; k.sombra = false; guardarProyectoEV(); pintarInspectorEV(); repintar(); };
     $('evCapaAqui').onclick = () => { k.inicio = EV.t; guardarProyectoEV(); pintarLineaEV(); pintarInspectorEV(); verEnEV(EV.t); };
     $('evCapaDup').onclick = () => { const c = { ...k, id:nid(), inicio:k.inicio + k.dur }; c.linea = lineaLibreEV(c.inicio, c.dur, k.linea); capasEV().push(c); EV.sel = { tipo:'capa', id:c.id }; guardarProyectoEV(); pintarTodoEV(); };
     $('evCapaBorrar').onclick = () => borrarSelEV();
@@ -17385,6 +17405,81 @@ async function borrarVariosArchEV(){
     }
     marcarSelArchEV();
   };
+}
+/* =====================================================================
+   FORMAS PARA METER EL VIDEO ADENTRO
+   Igual que la burbuja de la cámara, las capas encima del video (y la
+   burbuja misma) pueden ir dentro de una forma: círculo, corazón,
+   estrella, hexágono, nube, globo de diálogo… La forma recorta el video
+   o la foto, se le puede poner borde y sombra, y se coloca en una esquina.
+   Las formas se dibujan en un cuadro de -0.5 a 0.5 y se estiran al tamaño.
+   ===================================================================== */
+const FORMAS_EV = {
+  normal:    { n:'Rectángulo', d:'M3 5h18v14H3z' },
+  redondo:   { n:'Esquinas redondas', d:'M7 4h10a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z' },
+  circulo:   { n:'Círculo', d:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z' },
+  pildora:   { n:'Píldora', d:'M8 6h8a6 6 0 0 1 0 12H8A6 6 0 0 1 8 6z' },
+  corazon:   { n:'Corazón', d:'M12 20.5C7 17 3 13.6 3 9.6 3 7 5 5 7.4 5c1.9 0 3.5 1.1 4.6 2.6C13.1 6.1 14.7 5 16.6 5 19 5 21 7 21 9.6c0 4-4 7.4-9 10.9z' },
+  estrella:  { n:'Estrella', d:'M12 2.5l2.9 6.2 6.6.7-5 4.5 1.4 6.6L12 17.2l-5.9 3.3 1.4-6.6-5-4.5 6.6-.7z' },
+  hexagono:  { n:'Hexágono', d:'M7 3.5h10l5 8.5-5 8.5H7l-5-8.5z' },
+  triangulo: { n:'Triángulo', d:'M12 3l10 17H2z' },
+  rombo:     { n:'Rombo', d:'M12 2l10 10-10 10L2 12z' },
+  arco:      { n:'Ventana (arco)', d:'M4 21V11a8 8 0 0 1 16 0v10z' },
+  nube:      { n:'Nube', d:'M7 19a4.5 4.5 0 0 1-.6-9A5.5 5.5 0 0 1 17 8.2 4.4 4.4 0 0 1 17.5 19z' },
+  globo:     { n:'Globo de diálogo', d:'M5 3h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-8l-5 4v-4H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z' },
+  gota:      { n:'Gota', d:'M12 2.5s7 7.2 7 12a7 7 0 0 1-14 0c0-4.8 7-12 7-12z' },
+  mancha:    { n:'Mancha (orgánica)', d:'M12.5 3c4.2-.3 8.4 2.6 8.5 7 .1 4.6-3 9.8-8.4 10.5C7.2 21.2 3 17.8 3 13.2 3 8.4 7.4 3.4 12.5 3z' }
+};
+// arma el camino de la forma (centro cx, cy y tamaño w × h) en el contexto x
+function caminoFormaEV(x, forma, cx, cy, w, h){
+  x.beginPath();
+  if (forma === 'redondo' || forma === 'pildora' || forma === 'normal' || !FORMAS_EV[forma]){
+    const r = forma === 'pildora' ? Math.min(w, h) / 2 : forma === 'redondo' ? Math.min(w, h) * 0.12 : 0;
+    if (r && x.roundRect) x.roundRect(cx - w / 2, cy - h / 2, w, h, r); else x.rect(cx - w / 2, cy - h / 2, w, h);
+    return;
+  }
+  x.save(); x.translate(cx, cy); x.scale(w, h);   // los puntos quedan transformados aunque luego se restaure
+  const P = pts => { x.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) x.lineTo(pts[i][0], pts[i][1]); x.closePath(); };
+  const poligono = (n, r1, r2, giro, dy) => { const pts = []; const tot = r2 ? n * 2 : n; for (let i = 0; i < tot; i++){ const a = giro + i * Math.PI * 2 / tot, r = r2 && i % 2 ? r2 : r1; pts.push([Math.cos(a) * r, Math.sin(a) * r + (dy || 0)]); } P(pts); };
+  switch (forma){
+    case 'circulo': x.arc(0, 0, 0.5, 0, Math.PI * 2); break;
+    case 'corazon':
+      x.moveTo(0, 0.46);
+      x.bezierCurveTo(-0.32, 0.22, -0.5, 0.02, -0.5, -0.17);
+      x.bezierCurveTo(-0.5, -0.4, -0.22, -0.5, 0, -0.27);
+      x.bezierCurveTo(0.22, -0.5, 0.5, -0.4, 0.5, -0.17);
+      x.bezierCurveTo(0.5, 0.02, 0.32, 0.22, 0, 0.46); x.closePath(); break;
+    case 'estrella': poligono(5, 0.5, 0.21, -Math.PI / 2, 0.05); break;   // bajada un poco para que quede centrada
+    case 'hexagono': P([[-0.25, -0.5], [0.25, -0.5], [0.5, 0], [0.25, 0.5], [-0.25, 0.5], [-0.5, 0]]); break;
+    case 'triangulo': P([[0, -0.5], [0.5, 0.5], [-0.5, 0.5]]); break;
+    case 'rombo': P([[0, -0.5], [0.5, 0], [0, 0.5], [-0.5, 0]]); break;
+    case 'arco': x.moveTo(-0.5, 0.5); x.lineTo(-0.5, 0); x.arc(0, 0, 0.5, Math.PI, 0); x.lineTo(0.5, 0.5); x.closePath(); break;
+    case 'nube':
+      x.moveTo(-0.28, 0.4);
+      x.bezierCurveTo(-0.56, 0.4, -0.58, 0.02, -0.3, -0.02);
+      x.bezierCurveTo(-0.3, -0.36, 0.04, -0.46, 0.14, -0.22);
+      x.bezierCurveTo(0.3, -0.38, 0.56, -0.22, 0.42, 0.02);
+      x.bezierCurveTo(0.6, 0.08, 0.56, 0.4, 0.3, 0.4); x.closePath(); break;
+    case 'globo':
+      x.moveTo(-0.4, -0.5); x.lineTo(0.4, -0.5); x.quadraticCurveTo(0.5, -0.5, 0.5, -0.4); x.lineTo(0.5, 0.2); x.quadraticCurveTo(0.5, 0.3, 0.4, 0.3);
+      x.lineTo(-0.08, 0.3); x.lineTo(-0.3, 0.5); x.lineTo(-0.26, 0.3); x.lineTo(-0.4, 0.3); x.quadraticCurveTo(-0.5, 0.3, -0.5, 0.2); x.lineTo(-0.5, -0.4); x.quadraticCurveTo(-0.5, -0.5, -0.4, -0.5); x.closePath(); break;
+    case 'gota':
+      x.moveTo(0, -0.5); x.bezierCurveTo(0.1, -0.3, 0.5, 0.02, 0.5, 0.18); x.bezierCurveTo(0.5, 0.36, 0.28, 0.5, 0, 0.5);
+      x.bezierCurveTo(-0.28, 0.5, -0.5, 0.36, -0.5, 0.18); x.bezierCurveTo(-0.5, 0.02, -0.1, -0.3, 0, -0.5); x.closePath(); break;
+    case 'mancha':
+      x.moveTo(0.02, -0.5); x.bezierCurveTo(0.3, -0.52, 0.52, -0.3, 0.5, -0.04); x.bezierCurveTo(0.48, 0.28, 0.3, 0.5, 0.0, 0.48);
+      x.bezierCurveTo(-0.3, 0.46, -0.52, 0.3, -0.5, 0.02); x.bezierCurveTo(-0.48, -0.28, -0.26, -0.48, 0.02, -0.5); x.closePath(); break;
+  }
+  x.restore();
+}
+// el recorte natural de cada forma: las que son «de una pieza» se ven mejor cuadradas
+const FORMA_CUADRADA_EV = new Set(['circulo', 'corazon', 'estrella', 'hexagono', 'triangulo', 'rombo', 'nube', 'gota', 'mancha']);
+const RECORTES_EV = { original:'Como es el archivo', cuadrado:'Cuadrado (1:1)', vertical:'Vertical (9:16)', horizontal:'Horizontal (16:9)' };
+const proporcionRecorteEV = (rec, m) => rec === 'cuadrado' ? 1 : rec === 'vertical' ? 16 / 9 : rec === 'horizontal' ? 9 / 16 : (m && m.w ? m.h / m.w : 1);
+// botones con dibujito de cada forma (para el panel Editar)
+function botonesFormaEV(actual, attr){
+  return `<div class="evFormasGrid" role="group" aria-label="Forma">${Object.entries(FORMAS_EV).map(([k, f]) =>
+    `<button type="button" ${attr}="${k}" class="${k === actual ? 'on' : ''}" title="${f.n}" aria-label="${f.n}" aria-pressed="${k === actual}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${f.d}"/></svg></button>`).join('')}</div>`;
 }
 /* =========================================================
    PLANTILLAS «NEÓN Y TECNOLOGÍA» (posts para redes)

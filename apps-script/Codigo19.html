@@ -259,7 +259,8 @@ function pintarClipEV(x, c, local, W0, H0, vivo){
     if (fc && fc.w){
       const lado = Math.min(W0, H0) * c.cam.tam, cx = c.cam.x * W0, cy = c.cam.y * H0;
       x.save(); x.beginPath();
-      if (c.cam.forma === 'cuadro') x.roundRect ? x.roundRect(cx - lado / 2, cy - lado / 2, lado, lado, lado * 0.12) : x.rect(cx - lado / 2, cy - lado / 2, lado, lado);
+      if (c.cam.forma && c.cam.forma !== 'cuadro' && c.cam.forma !== 'circulo' && typeof caminoFormaEV === 'function') caminoFormaEV(x, c.cam.forma, cx, cy, lado, lado);   // corazón, estrella… (83j)
+      else if (c.cam.forma === 'cuadro') x.roundRect ? x.roundRect(cx - lado / 2, cy - lado / 2, lado, lado, lado * 0.12) : x.rect(cx - lado / 2, cy - lado / 2, lado, lado);
       else x.arc(cx, cy, lado / 2, 0, Math.PI * 2);
       x.closePath(); x.save(); x.clip();
       const k = Math.max(lado / fc.w, lado / fc.h);
@@ -743,7 +744,7 @@ function pintarInspectorEV(){
       ${c.cam ? `<h4>📷 Burbuja de la cámara</h4>
         <label class="filaCheck"><input type="checkbox" data-cam="visible"${c.cam.visible !== false ? ' checked' : ''}> Mostrar</label>
         <label class="fila"><span>Tamaño</span><input type="range" min="0.12" max="0.6" step="0.01" data-cam="tam" value="${c.cam.tam}"></label>
-        <label class="fila"><span>Forma</span><select data-cam="forma"><option value="circulo"${c.cam.forma !== 'cuadro' ? ' selected' : ''}>Círculo</option><option value="cuadro"${c.cam.forma === 'cuadro' ? ' selected' : ''}>Cuadro</option></select></label>
+        <label class="fila"><span>Forma</span><select data-cam="forma">${[['circulo', 'Círculo'], ['cuadro', 'Cuadro'], ...(typeof FORMAS_EV !== 'undefined' ? Object.entries(FORMAS_EV).filter(([k]) => !['normal', 'redondo', 'circulo', 'pildora'].includes(k)).map(([k, f]) => [k, f.n]) : [])].map(([v, n]) => `<option value="${v}"${(c.cam.forma || 'circulo') === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
         <div class="gridPop evEsquinas">${[['↖', 0.15, 0.2], ['↗', 0.85, 0.2], ['↙', 0.15, 0.8], ['↘', 0.85, 0.8]].map(([n, x, y]) => `<button class="pb" data-esq="${x},${y}">${n}</button>`).join('')}</div>
         <p class="hint">También puedes arrastrar la burbuja sobre el video.</p>` : ''}
       <div class="filaPop" style="margin-top:12px"><button class="pb" id="evInsDividir">✂ Dividir aquí</button><button class="pb" id="evInsDup">⧉ Duplicar</button><button class="pb" id="evInsIzq">← Mover</button><button class="pb" id="evInsDer">Mover →</button><button class="pb peligro" id="evInsBorrar">🗑 Borrar</button></div>`;
