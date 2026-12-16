@@ -18,7 +18,7 @@ async function asegurarProyectoEV(){
   EV.hist = [JSON.stringify(EV.p)]; EV.hi = 0;
 }
 async function cargarMediosDeEV(){
-  const ids = new Set([...EV.p.clips.flatMap(c => [c.blob, c.cam && c.cam.blob, c.vozLimpia && c.vozLimpia.blob]), EV.p.musica && EV.p.musica.blob].filter(Boolean));
+  const ids = new Set([...EV.p.clips.flatMap(c => [c.blob, c.cam && c.cam.blob, c.vozLimpia && c.vozLimpia.blob]), EV.p.musica && EV.p.musica.blob, ...(EV.p.capas || []).map(k => k.blob)].filter(Boolean));
   await Promise.all([...ids].map(id => cargarMedioEV(id).catch(() => { EV.p.clips = EV.p.clips.filter(c => c.blob !== id); })));
 }
 // guarda el video actual en «Mis videos» (si tiene algo)

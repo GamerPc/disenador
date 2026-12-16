@@ -159,6 +159,14 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v108: capas encima del video (líneas como en Canva)
+
+- «＋ Agregar línea» en la línea de tiempo crea capas encima del video principal. En cada línea van fotos, videos, páginas de PDF o diapositivas de PowerPoint (cada página dura 5 s, una tras otra).
+- Para agregar: el ＋ de cada línea, arrastrar archivos a la línea, «⧉ Encima» o arrastrar desde «Mis archivos», o el botón «⧉ Poner encima del video» en Subir.
+- En la vista previa se arrastran para moverlas y se cambia su tamaño con el cuadrito de la esquina. En la línea de tiempo se mueven, se recortan por las orillas y se pasan a otra línea.
+- En Editar: cuándo aparece y cuánto dura, tamaño, 9 posiciones rápidas, pantalla completa, transparencia, forma (normal, esquinas redondas, círculo), borde, sombra, aparecer suave, y volumen para los videos.
+- La línea de más arriba se ve por encima de las demás; los textos siempre quedan al frente. «Dividir» y la papelera también sirven con capas. Todo sale al exportar.
+
 ## v107: al recargar sigues donde estabas, y «Mis videos»
 
 - F5 ya no te manda a la página de inicio: vuelves al editor con tu diseño, o al estudio de video con tu video en el mismo segundo. Al abrir la app de nuevo (otra pestaña o ventana) sí sale el inicio.

@@ -2,357 +2,632 @@
 /*@parte Codigo24*/ (window.__partes = window.__partes || {})['Codigo24'] = true;
 
 /* =========================================================
-   PLANTILLAS «NEÓN Y TECNOLOGÍA» (posts para redes)
-   Fondos azul-morado, textos con brillo y degradado, pantallas en líneas (wireframes),
-   cursores, burbujas de «me gusta», nodos con íconos, QR, paleta de marca…
-   Todo son figuras y textos editables (nada es una imagen pegada).
+   CALIDAD DEL VIDEO (v102): Normal (720p) o Alta (1080p)
+   Junto a «Formato». En Alta el lienzo y el video exportado salen en
+   1920×1080 (o 1080×1920 vertical) y con el doble de datos por segundo,
+   para que la grabación no pierda nitidez. Se recuerda la elección.
    ========================================================= */
-const CAT_NEON = 'Neón y tecnología';
-const NE = { cian:'#22d3ee', azul:'#3b82f6', morado:'#8b5cf6', violeta:'#a855f7', rosa:'#ec4899', naranja:'#fb923c', amarillo:'#facc15', lima:'#a3e635', verde:'#4ade80', blanco:'#ffffff', lila:'#c4b5fd' };
-const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
-function azarN(semilla){ let s = semilla >>> 0; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
-function gradN(colores, ang = 0){
-  const r = ang * Math.PI / 180, x = Math.cos(r), y = Math.sin(r);
-  return new fabric.Gradient({ type:'linear', gradientUnits:'percentage', coords:{ x1:0.5 - x / 2, y1:0.5 - y / 2, x2:0.5 + x / 2, y2:0.5 + y / 2 },
-    colorStops:colores.map((c, i) => ({ offset:colores.length > 1 ? i / (colores.length - 1) : 0, color:c })) });
-}
-// trazo genérico (líneas, marcos, adornos)
-function N_P(d, o = {}){
-  const p = new fabric.Path(d, { fill:o.fill || null, stroke:o.stroke || null, strokeWidth:o.sw ?? 2, strokeLineCap:'round', strokeLineJoin:'round',
-    opacity:o.op ?? 1, angle:o.ang || 0, name:o.nombre || 'Decoración', esDeco:true, id:nuevoId() });
-  if (o.grad) p.set('fill', gradN(o.grad, o.gradAng || 0));
-  if (o.gradTrazo) p.set('stroke', gradN(o.gradTrazo, o.gradAng || 0));
-  if (o.glow) BRILLO(p, o.glow, o.blur || 14);
-  canvas.add(p); return p;
-}
-const rr = (x, y, w, h, r) => `M${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h - r}Q${x + w} ${y + h} ${x + w - r} ${y + h}H${x + r}Q${x} ${y + h} ${x} ${y + h - r}V${y + r}Q${x} ${y} ${x + r} ${y}Z`;
-const circD = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
-function N_HALO(x, y, r, color, a = 0.45){
-  const c = new fabric.Circle({ left:x, top:y, radius:r, originX:'center', originY:'center', esDeco:true, name:'Resplandor', id:nuevoId(),
-    fill:new fabric.Gradient({ type:'radial', gradientUnits:'pixels', coords:{ x1:r, y1:r, r1:0, x2:r, y2:r, r2:r }, colorStops:[{ offset:0, color:hexA(color, a) }, { offset:1, color:hexA(color, 0) }] }) });
-  canvas.add(c); return c;
-}
-function N_GRID(x, y, w, h, paso, color, op = 0.25){
-  let d = ''; for (let i = 0; i <= h + 0.1; i += paso) d += `M${x} ${y + i}H${x + w}`; for (let i = 0; i <= w + 0.1; i += paso) d += `M${x + i} ${y}V${y + h}`;
-  return N_P(d, { stroke:color, sw:1, op, nombre:'Cuadrícula' });
-}
-function N_PUNTOS(x, y, cols, filas, sep, r, color, op = 0.7){
-  let d = ''; for (let i = 0; i < cols; i++) for (let j = 0; j < filas; j++) d += circD(x + i * sep, y + j * sep, r);
-  return N_P(d, { fill:color, sw:0, op, nombre:'Puntos' });
-}
-function N_VENTANA(x, y, w, h, color, o = {}){
-  const hb = Math.min(28, h * 0.12), m = w * 0.07;
-  let d = rr(x, y, w, h, Math.min(14, w * 0.05)) + `M${x} ${y + hb}H${x + w}`;
-  const iy = y + hb + h * 0.08, iw = w * 0.42, ih = h * 0.42;
-  d += `M${x + m} ${iy}h${iw}v${ih}h${-iw}zM${x + m} ${iy}l${iw} ${ih}M${x + m + iw} ${iy}l${-iw} ${ih}`;
-  for (let k = 0; k < 3; k++) d += `M${x + m * 1.6 + iw} ${iy + 10 + k * ih / 3.2}h${(w - iw - m * 2.6) * (k === 2 ? 0.6 : 1)}`;
-  const by = iy + ih + h * 0.08, bw = (w - m * 2 - 20) / 3, bh = Math.max(10, y + h - by - h * 0.08);
-  for (let k = 0; k < 3; k++) d += `M${x + m + k * (bw + 10)} ${by}h${bw}v${bh}h${-bw}z`;
-  const v = N_P(d, { stroke:color, sw:o.sw || 2, op:o.op ?? 0.6, glow:o.glow, blur:o.blur, nombre:'Ventana (líneas)' });
-  if (o.puntos !== false){ let p = ''; [0, 1, 2].forEach(k => { p += circD(x + 14 + k * 14, y + hb / 2, 4); }); N_P(p, { fill:o.colPuntos || color, sw:0, op:o.op ?? 0.6, nombre:'Botones de ventana' }); }
-  return v;
-}
-function N_TELEFONO(x, y, w, h, color, o = {}){
-  const g = [];
-  const marco = new fabric.Rect({ left:x, top:y, width:w, height:h, rx:w * 0.14, ry:w * 0.14, fill:o.relleno ? gradN(o.relleno, 120) : 'rgba(0,0,0,0)', stroke:color, strokeWidth:o.sw || 3, opacity:o.op ?? 1 });
-  g.push(marco);
-  g.push(new fabric.Rect({ left:x + w * 0.36, top:y + h * 0.03, width:w * 0.28, height:h * 0.025, rx:4, ry:4, fill:color, opacity:o.op ?? 1 }));
-  (o.tarjetas || []).forEach(([ty, th, col]) => {
-    g.push(new fabric.Rect({ left:x + w * 0.1, top:y + h * ty, width:w * 0.8, height:h * th, rx:8, ry:8, fill:col || hexA(NE.violeta, 0.5), stroke:hexA('#ffffff', 0.35), strokeWidth:1.5 }));
-    g.push(new fabric.Rect({ left:x + w * 0.18, top:y + h * (ty + th * 0.3), width:w * 0.4, height:Math.max(3, h * 0.012), rx:2, ry:2, fill:'#ffffff', opacity:0.85 }));
-    g.push(new fabric.Rect({ left:x + w * 0.18, top:y + h * (ty + th * 0.58), width:w * 0.55, height:Math.max(3, h * 0.012), rx:2, ry:2, fill:'#ffffff', opacity:0.5 }));
-  });
-  const grp = new fabric.Group(g, { angle:o.ang || 0, name:'Teléfono (decoración)', id:nuevoId() });
-  if (o.glow) BRILLO(grp, o.glow, o.blur || 22);
-  canvas.add(grp); return grp;
-}
-function N_CURSOR(x, y, s, color = '#ffffff', o = {}){
-  const k = s / 20;
-  const d = `M${x} ${y}L${x} ${y + 17 * k}L${x + 4.5 * k} ${y + 13 * k}L${x + 7.5 * k} ${y + 20 * k}L${x + 10 * k} ${y + 19 * k}L${x + 7 * k} ${y + 12.5 * k}L${x + 13 * k} ${y + 12.5 * k}Z`;
-  return N_P(d, { stroke:color, sw:o.sw || 2, fill:o.lleno ? color : null, glow:o.glow, blur:o.blur || 8, op:o.op ?? 1, nombre:'Cursor' });
-}
-// íconos de línea (cuadro de 24 × 24)
-const ICO_NEON = {
-  foco:'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z',
-  engrane:'M12 8.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7zM12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1',
-  engranes:'M8 6.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5zM8 3.5v1.5M8 13v1.5M4.5 9H3M13 9h-1.5M5.5 6.5l-1-1M11.5 12.5l-1-1M16 13.5a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM16 11v1M16 19v1M13.5 15.5h-1M20.5 15.5h-1',
-  lupa:'M10 4a6 6 0 1 0 0 12a6 6 0 1 0 0-12zM14.5 14.5L20 20',
-  persona:'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4.5 21c0-4 3.4-7 7.5-7s7.5 3 7.5 7',
-  chat:'M4 5h16v11H9.5L5 20v-4H4zM8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01',
-  monitor:'M3 4h18v12H3zM8 21h8M12 16v5M7 8l3 3M13 8h4M13 11h3',
-  grafica:'M4 20V11M10 20V5M16 20v-6M3 20h18M14 6l3-2 3 1',
-  cerebro:'M12 5a3 3 0 0 0-5 1.5a3 3 0 0 0-2.5 4a3 3 0 0 0 .5 4.5a3 3 0 0 0 3 3a3 3 0 0 0 4 1zM12 5a3 3 0 0 1 5 1.5a3 3 0 0 1 2.5 4a3 3 0 0 1-.5 4.5a3 3 0 0 1-3 3a3 3 0 0 1-4 1M12 5v14M8 10h2M14 13h2',
-  corazon:'M12 20s-7.5-4.6-7.5-10a4.2 4.2 0 0 1 7.5-2.7A4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z',
-  like:'M7 11v9H3.5v-9zM7 11l4-7c1.6 0 2.6 1.2 2.1 3l-.9 3H19c1.2 0 2.1 1.1 1.8 2.2l-1.5 6c-.3 1.1-1.2 1.8-2.3 1.8H7',
-  compartir:'M15.5 5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0zM3.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0zM15.5 19a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0zM8.2 10.8l7.6-4.6M8.2 13.2l7.6 4.6',
-  destello:'M12 2l1.8 6.7L20.5 12l-6.7 1.8L12 20.5l-1.8-6.7L3.5 12l6.7-3.3z',
-  cubo:'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12L4 7.5M12 12v9',
-  lapiz:'M15 4l5 5L9 20H4v-5zM13 6l5 5',
-  pluma:'M12 2l6 8-3 9H9l-3-9zM12 2v8M12 12.5a1.5 1.5 0 1 0 0 .01M9 19h6v3H9z',
-  check:'M5 12.5l4.5 4.5L19 7',
-  reloj:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3.5 2',
-  cohete:'M12 2c3.5 2 5 6 4.5 11l-2.5 3h-4l-2.5-3C7 8 8.5 4 12 2zM12 8.5a1.6 1.6 0 1 0 0 .01M9.5 16l-2.5 4 3-1M14.5 16l2.5 4-3-1',
-  flechaArriba:'M12 20V5M5.5 11.5L12 5l6.5 6.5'
+const CALIDADES_EV = {
+  normal:{ n:'Normal (720p)', tam:FORMATOS_EV, bps:6e6 },
+  alta:{ n:'Alta (1080p)', tam:{ '16:9':[1920, 1080], '9:16':[1080, 1920], '1:1':[1080, 1080], '4:5':[1080, 1350] }, bps:12e6 }
 };
-function N_ICO(nombre, cx, cy, tam, color, o = {}){
-  const p = new fabric.Path(ICO_NEON[nombre], { fill:o.lleno ? color : null, stroke:o.lleno && !o.trazo ? null : color, strokeWidth:o.sw || 1.8, strokeLineCap:'round', strokeLineJoin:'round',
-    originX:'center', originY:'center', esDeco:true, name:'Ícono ' + nombre, id:nuevoId() });
-  p.scaleToWidth(tam); p.setPositionByOrigin(new fabric.Point(cx, cy), 'center', 'center');
-  if (o.ang) p.rotate(o.ang);
-  if (o.glow) BRILLO(p, o.glow, o.blur || 10);
-  canvas.add(p); return p;
-}
-function N_BURBUJA(x, y, s, colores, icono){
-  const d = rr(x, y, s, s * 0.82, s * 0.2).replace(/Z$/, '') ;
-  N_P(rr(x, y, s, s * 0.82, s * 0.2) + `M${x + s * 0.36} ${y + s * 0.8}L${x + s * 0.5} ${y + s}L${x + s * 0.64} ${y + s * 0.8}Z`, { grad:colores, gradAng:90, sw:0, glow:hexA(colores[0], 0.8), blur:18, nombre:'Burbuja' });
-  N_ICO(icono, x + s / 2, y + s * 0.41, s * 0.5, '#ffffff', { lleno:icono === 'corazon', sw:2.2 });
-  return d;
-}
-function N_ARCO(cx, cy, r, a0, a1, color, sw = 4, o = {}){
-  const p = (a) => [cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)];
-  const [x0, y0] = p(a0), [x1, y1] = p(a1);
-  return N_P(`M${x0} ${y0}A${r} ${r} 0 ${Math.abs(a1 - a0) > 180 ? 1 : 0} 1 ${x1} ${y1}`, { stroke:color, sw, glow:o.glow ?? color, blur:o.blur || 12, op:o.op ?? 1, nombre:'Arco' });
-}
-function N_BARRA(x, y, w, h, colores, o = {}){
-  const b = new fabric.Rect({ left:x, top:y, width:w, height:h, rx:h / 2, ry:h / 2, fill:gradN(colores, 0), stroke:o.borde || null, strokeWidth:o.borde ? 2 : 0,
-    angle:o.ang || 0, opacity:o.op ?? 1, esDeco:true, name:'Barra', id:nuevoId() });
-  if (o.glow !== false) BRILLO(b, hexA(colores[colores.length - 1], 0.7), o.blur || 14);
-  canvas.add(b);
-  if (o.marco) N_P(rr(x - 5, y - 5, w + 10, h + 10, (h + 10) / 2), { stroke:o.marco, sw:2, op:0.9, nombre:'Marco de barra' });
-  return b;
-}
-// texto con degradado, brillo, contorno neón e inclinación
-function N_TXT(texto, x, y, o = {}){
-  const t = T(texto, x, y, { f:o.f || 'Montserrat', s:o.s || 80, b:o.b || '800', c:o.c || '#ffffff', w:o.w || 900, lh:o.lh || 1.05, al:o.al || 'center', cs:o.cs || 0, it:o.it });
-  if (o.al === 'left') t.set({ originX:'left', left:x });
-  if (o.grad){ t.set('fill', gradN(o.grad, o.gradAng ?? 90)); t.relleno = { tipo:'degradado', c1:o.grad[0], c2:o.grad[o.grad.length - 1], ang:o.gradAng ?? 90, gros:14, sep:14, transp:true }; }
-  if (o.borde) t.set({ stroke:o.borde, strokeWidth:o.bordeAncho || Math.max(1.5, (o.s || 80) * 0.025) });
-  if (o.skew) t.set('skewX', o.skew);
-  if (o.glow) BRILLO(t, o.glow, o.blur || (o.s || 80) * 0.22);
-  (o.colores || []).forEach(([desde, hasta, color]) => t.setSelectionStyles({ fill:color }, desde, hasta));
-  t.name = o.nombre || 'Texto';
-  return t;
-}
-function N_NODO(cx, cy, r, color, icono){
-  const c = new fabric.Circle({ left:cx, top:cy, radius:r, originX:'center', originY:'center', fill:'#12133f', stroke:color, strokeWidth:4, name:'Nodo', id:nuevoId() });
-  BRILLO(c, color, 22); canvas.add(c);
-  N_ICO(icono, cx, cy, r * 1.05, color, { sw:1.7 });
-  return c;
-}
-function N_QR(x, y, s, colores, semilla = 7){
-  const n = 21, k = s / n, rnd = azarN(semilla); let d = '';
-  const ojo = (i, j) => { d += `M${x + i * k} ${y + j * k}h${7 * k}v${7 * k}h${-7 * k}zM${x + (i + 1) * k} ${y + (j + 1) * k}v${5 * k}h${5 * k}v${-5 * k}zM${x + (i + 2) * k} ${y + (j + 2) * k}h${3 * k}v${3 * k}h${-3 * k}z`; };
-  ojo(0, 0); ojo(14, 0); ojo(0, 14);
-  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
-    if ((i < 8 && j < 8) || (i > 12 && j < 8) || (i < 8 && j > 12)) continue;
-    if (rnd() < 0.48) d += `M${x + i * k} ${y + j * k}h${k}v${k}h${-k}z`;
-  }
-  const p = new fabric.Path(d, { fill:gradN(colores, 45), fillRule:'evenodd', name:'Código QR (decorativo: cámbialo por el tuyo en Elementos → QR)', id:nuevoId() });
-  canvas.add(p); return p;
-}
-function N_ESQUINAS(x, y, s, color, l = 28){
-  N_P(`M${x} ${y + l}V${y}H${x + l}M${x + s - l} ${y}H${x + s}V${y + l}M${x + s} ${y + s - l}V${y + s}H${x + s - l}M${x + l} ${y + s}H${x}V${y + s - l}`, { stroke:color, sw:5, glow:color, blur:10, nombre:'Esquinas' });
-}
-function N_FONDO(c1, c2, halos = []){
-  DEGRADADO(c1, c2);
-  halos.forEach(([x, y, r, c, a]) => N_HALO(x, y, r, c, a));
+const calidadEV = () => CALIDADES_EV[leerLS('disenador_calidadVideo') || 'alta'] ? (leerLS('disenador_calidadVideo') || 'alta') : 'alta';
+(() => {
+  const fmt = $('evFormato'); if (!fmt || $('evCalidad')) return;
+  const l = document.createElement('label'); l.className = 'evFmt';
+  l.innerHTML = `Calidad <select id="evCalidad">${Object.entries(CALIDADES_EV).map(([k, v]) => `<option value="${k}">${v.n}</option>`).join('')}</select>`;
+  fmt.closest('label').after(l);
+  const sel = l.querySelector('select'); sel.value = calidadEV();
+  sel.onchange = () => { guardarLS('disenador_calidadVideo', sel.value); ajustarLienzoEV(); verEnEV(EV.t); toast(sel.value === 'alta' ? '✨ Calidad alta: tu video saldrá en 1080p' : 'Calidad normal: 720p (más ligero y rápido de exportar)'); };
+})();
+// un solo cambio de tamaño (antes pasaba por 720p y luego 1080p)
+ajustarLienzoEV = function(){
+  if (!CALIDADES_EV[calidadEV()].tam[EV.p.formato]) EV.p.formato = '16:9';
+  const [w, h] = CALIDADES_EV[calidadEV()].tam[EV.p.formato], cv = $('evLienzo');
+  if (EV.exportando) return;          // nunca se cambia el tamaño mientras se crea el video
+  if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
+  $('evFormato').value = EV.p.formato;
+};
+/* =====================================================================
+   EXPORTAR MP4 QUE SUENA EN TODOS LADOS (H.264 + audio AAC)
+   Chrome en Windows dice que puede grabar MP4 con AAC pero entrega un
+   archivo vacío, y el MP4 que sí graba trae el audio en Opus, que el
+   reproductor de Windows, algunos celulares y editores no leen (se ve
+   el video pero queda mudo). Aquí el MP4 se arma a mano: el navegador
+   codifica (WebCodecs) y mp4-muxer (MIT) acomoda video y audio.
+   Si algo de esto no existe en el navegador, se usa la grabadora de
+   siempre (MediaRecorder) como respaldo.
+   ===================================================================== */
+const URL_MP4MUX = 'js/mp4-muxer.js';
+
+/* el audio del estudio siempre a 48 kHz: el AAC lo necesita y algunos
+   audífonos Bluetooth dejan la compu en 16 kHz (voz de teléfono) */
+{ const antes = audioEV;
+  audioEV = function(){
+    if (!EV.ctx){
+      try {
+        EV.ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate:48000 });
+        EV.master = EV.ctx.createGain(); EV.master.connect(EV.ctx.destination);
+        EV.recDest = EV.ctx.createMediaStreamDestination(); EV.master.connect(EV.recDest);
+      } catch (e) { EV.ctx = null; }
+    }
+    return antes.apply(this, arguments);
+  };
 }
 
-const PLANTILLAS_NEON = [
-  { nombre:'Neón · Funciones ocultas', tam:[1080, 1080], crear(){
-    N_FONDO('#090d3a', '#1d0b52', [[540, 520, 560, NE.morado, 0.35], [540, 440, 300, NE.rosa, 0.12]]);
-    N_GRID(600, 0, 180, 110, 22, '#60a5fa', 0.22); N_GRID(935, 130, 145, 260, 26, '#818cf8', 0.25); N_GRID(70, 900, 220, 180, 22, '#60a5fa', 0.18);
-    N_PUNTOS(875, 34, 6, 2, 24, 4, NE.cian, 0.75); N_PUNTOS(10, 620, 5, 7, 26, 4, NE.violeta, 0.55); N_PUNTOS(935, 285, 5, 4, 22, 3, NE.cian, 0.4);
-    N_VENTANA(0, 18, 360, 262, '#60a5fa', { op:0.45 }); N_VENTANA(232, 115, 145, 108, NE.lila, { op:0.6, puntos:false });
-    N_TELEFONO(38, 130, 118, 200, NE.lila, { op:0.55, tarjetas:[[0.12, 0.2, hexA(NE.violeta, 0.35)], [0.42, 0.3, hexA(NE.azul, 0.3)]] });
-    N_VENTANA(96, 772, 230, 205, '#60a5fa', { op:0.3 });
-    N_TELEFONO(862, 455, 128, 240, NE.lila, { op:0.9, glow:hexA(NE.violeta, 0.7), tarjetas:[[0.1, 0.2, gradN([NE.rosa, NE.violeta])], [0.38, 0.17, hexA('#6366f1', 0.6)], [0.6, 0.17, gradN([NE.cian, NE.violeta])]] });
-    N_BURBUJA(300, 30, 52, [NE.violeta, NE.rosa], 'like'); N_BURBUJA(396, 138, 44, ['#6366f1', NE.violeta], 'corazon'); N_BURBUJA(356, 190, 42, [NE.violeta, NE.rosa], 'compartir');
-    N_BURBUJA(696, 140, 44, [NE.violeta, NE.rosa], 'corazon'); N_BURBUJA(356, 928, 50, ['#6366f1', NE.violeta], 'compartir');
-    N_BARRA(515, 165, 110, 26, [NE.azul, NE.violeta, NE.rosa]); N_CURSOR(600, 172, 30, NE.cian, { glow:NE.cian });
-    N_BARRA(46, 520, 146, 30, [NE.cian, NE.violeta, NE.rosa], { marco:'#ffffff' }); N_CURSOR(176, 556, 34, '#ffffff', { glow:NE.rosa });
-    N_BARRA(700, 880, 120, 22, [hexA(NE.cian, 0.2), hexA(NE.violeta, 0.2)], { marco:NE.rosa, glow:false });
-    N_BARRA(470, 905, 92, 26, [hexA(NE.violeta, 0.5), hexA(NE.rosa, 0.5)], { marco:NE.cian, glow:false }); N_CURSOR(546, 917, 32, NE.cian, { glow:NE.cian });
-    N_CURSOR(864, 754, 36, NE.cian, { glow:NE.cian }); N_ICO('destello', 856, 744, 30, NE.cian, { glow:NE.cian });
-    N_ARCO(560, 0, 120, 95, 160, NE.violeta, 4); N_ARCO(820, 60, 130, 120, 175, NE.rosa, 3); N_ARCO(150, 450, 60, 140, 230, NE.naranja, 4); N_ARCO(860, 250, 70, -50, 10, NE.cian, 4);
-    N_ARCO(360, 880, 70, -60, 20, NE.cian, 4); N_ARCO(890, 990, 60, 200, 260, NE.rosa, 3);
-    N_P('M560 1080C700 950 820 1010 910 900C980 820 1030 860 1080 780V1080Z', { grad:[NE.cian, NE.violeta, NE.rosa], gradAng:0, sw:0, op:0.9, nombre:'Ola' });
-    N_P('M680 1080C780 1000 880 1050 960 960C1010 910 1050 920 1080 900V1080Z', { grad:['#6366f1', NE.violeta], gradAng:0, sw:0, op:0.75, nombre:'Ola' });
-    N_TXT('4 FUNCIONES', 520, 365, { f:'Bebas Neue', s:196, b:'400', w:1050, skew:-8, grad:['#5eead4', NE.lima, NE.naranja], gradAng:0, borde:'#e0fffb', bordeAncho:3, glow:hexA(NE.cian, 0.9), blur:34 });
-    N_TXT('OCULTAS', 520, 515, { f:'Montserrat', s:122, b:'900', w:900, grad:[NE.amarillo, NE.naranja], gradAng:0, glow:hexA(NE.naranja, 0.85), blur:30 });
-    N_TXT('de nuestro', 520, 635, { f:'Pacifico', s:92, b:'400', w:800, c:'#fbcfe8', glow:NE.rosa, blur:26 });
-    N_TXT('NUEVO DISEÑADOR', 520, 765, { f:'Bebas Neue', s:158, b:'400', w:1050, skew:-8, c:'#ffffff', glow:'#e879f9', blur:36 });
-  }},
-  { nombre:'Neón · Prototipado de apps y web', tam:[1080, 1080], crear(){
-    N_FONDO('#0b0a3a', '#3b0a6b', [[620, 700, 420, NE.cian, 0.3], [900, 180, 300, NE.violeta, 0.35]]);
-    N_GRID(800, 0, 280, 230, 24, '#818cf8', 0.25); N_PUNTOS(900, 40, 5, 3, 20, 3, NE.cian, 0.6);
-    [[100, 90, 260, 1], [160, 70, 200, 0.6], [200, 1040, 140, 0.6], [140, 1060, 170, 1], [940, 470, 120, 0.7]].forEach(([x, y, w, op]) => N_BARRA(x, y, w, 12, [hexA(NE.cian, 0), NE.cian], { ang:-38, op, blur:16 }));
-    // red de nodos a la izquierda
-    N_P('M0 430L55 435L40 500L0 520M55 435L95 470M40 500L100 545M0 760L60 790L140 830L210 920M60 790L20 870', { stroke:'#7dd3fc', sw:1.5, op:0.6, nombre:'Red' });
-    [[55, 435, 9, NE.cian], [95, 470, 6, NE.violeta], [40, 500, 7, NE.cian], [100, 545, 5, '#ffffff'], [60, 790, 10, '#818cf8'], [140, 830, 7, NE.violeta], [210, 920, 9, NE.cian], [20, 870, 6, NE.violeta], [700, 75, 12, NE.cian], [760, 78, 7, NE.violeta], [1000, 175, 7, NE.rosa], [65, 670, 6, '#ffffff']]
-      .forEach(([x, y, r, c]) => { const k = CIRC(x, y, r, c); BRILLO(k, c, 10); });
-    N_TXT('Prototipado\nde Apps y Web', 90, 255, { al:'left', f:'Montserrat', s:96, b:'800', w:900, lh:1.08, colores:[[15, 25, NE.cian]] });
-    // escena en isométrico
-    const iso = (cx, cy, w, h, col, op = 0.9) => N_P(`M${cx - w / 2} ${cy}L${cx} ${cy - h / 2}L${cx + w / 2} ${cy}L${cx} ${cy + h / 2}Z`, { fill:hexA(col, 0.18), stroke:col, sw:2.5, glow:col, blur:16, op, nombre:'Tarjeta isométrica' });
-    iso(640, 760, 620, 330, NE.cian, 0.55);
-    iso(390, 640, 300, 150, '#818cf8'); N_P('M330 640L390 610M360 650L420 620M400 662L450 637', { stroke:NE.lila, sw:3, nombre:'Líneas' });
-    iso(470, 720, 300, 150, NE.cian); N_P('M430 715L490 685M460 735L520 705', { stroke:NE.cian, sw:3, nombre:'Líneas' });
-    iso(560, 845, 330, 170, '#818cf8'); N_ARCO(545, 840, 34, 0, 300, NE.cian, 5);
-    iso(860, 820, 300, 160, NE.violeta); N_P('M800 820L860 790M830 835L895 803M870 850L925 822', { stroke:NE.rosa, sw:3, nombre:'Líneas' });
-    iso(860, 690, 220, 130, NE.rosa, 0.8);
-    N_ICO('cubo', 580, 560, 140, NE.lila, { sw:1.2, glow:NE.violeta, blur:16 });
-    N_TELEFONO(625, 440, 175, 320, '#c7d2fe', { ang:14, sw:5, relleno:[NE.cian, '#6366f1', NE.rosa], glow:hexA(NE.cian, 0.8), blur:40 });
-    N_ICO('cubo', 700, 600, 95, '#e0f2fe', { sw:1.4, glow:NE.cian });
-    N_ICO('lapiz', 875, 600, 150, '#f0abfc', { sw:1.5, glow:NE.rosa, blur:16, ang:-8 });
-    N_ARCO(840, 500, 26, 0, 330, NE.rosa, 4);
-  }},
-  { nombre:'Neón · Mapas mentales ultra rápidos', tam:[1080, 1080], crear(){
-    N_FONDO('#0a0e38', '#1f1650', [[540, 540, 420, NE.violeta, 0.22]]);
-    N_VENTANA(42, 40, 205, 200, NE.lila, { op:0.7 }); N_VENTANA(52, 790, 192, 180, NE.lila, { op:0.6 });
-    N_P(rr(808, 40, 165, 132, 10), { fill:hexA(NE.violeta, 0.35), stroke:NE.lila, sw:2, nombre:'Ventana' }); N_VENTANA(808, 40, 165, 132, NE.lila, { op:0.8 });
-    N_GRID(930, 360, 150, 260, 20, '#6366f1', 0.25);
-    const nodos = [[500, 150, NE.cian, 'foco'], [272, 245, NE.violeta, 'engranes'], [765, 248, NE.cian, 'monitor'], [890, 505, NE.rosa, 'cerebro'], [760, 760, NE.verde, 'grafica'], [515, 828, NE.violeta, 'cerebro'], [272, 760, NE.cian, 'monitor']];
-    const cen = [[500, 330], [440, 360], [600, 330], [760, 500], [610, 680], [515, 680], [460, 680]];
-    nodos.forEach(([x, y, c], i) => { const [a, b] = cen[i]; N_P(`M${a} ${b}Q${(a + x) / 2 + (i % 2 ? 40 : -40)} ${(b + y) / 2} ${x} ${y}`, { stroke:c, sw:3.5, glow:c, blur:10, nombre:'Conexión' }); });
-    N_P('M500 105V60H430V40M765 205V140H900V100M930 505H1000V420M760 805V880H820', { stroke:'#60a5fa', sw:3, op:0.8, glow:'#60a5fa', blur:8, nombre:'Conexiones' });
-    nodos.forEach(([x, y, c, ic]) => N_NODO(x, y, 46, c, ic));
-    N_TXT('Mapas\nMentales\nUltra Rápidos', 540, 525, { f:'Montserrat', s:104, b:'800', w:900, lh:1.05, colores:[[15, 20, NE.cian], [21, 28, NE.amarillo]], glow:'rgba(0,0,0,.35)', blur:10 });
-    // varita mágica
-    N_BARRA(20, 560, 300, 22, ['#6366f1', NE.violeta, '#e0e7ff'], { ang:-38, blur:20 });
-    N_HALO(200, 420, 70, '#c7d2fe', 0.8);
-    [[200, 420, 40, '#ffffff'], [140, 400, 22, NE.cian], [250, 360, 18, NE.amarillo], [230, 480, 20, NE.rosa], [130, 460, 14, NE.amarillo]].forEach(([x, y, s, c]) => N_ICO('destello', x, y, s, c, { lleno:true, glow:c }));
-    N_P('M200 330V360M290 420H262M200 512V482M130 360l18 18M270 360l-18 18', { stroke:'#e0e7ff', sw:3, glow:NE.cian, nombre:'Destellos' });
-    N_CURSOR(305, 112, 34, '#ffffff'); N_CURSOR(955, 230, 34, NE.violeta, { lleno:true, glow:NE.violeta }); N_CURSOR(930, 650, 30, '#ffffff'); N_CURSOR(380, 890, 32, '#ffffff', { glow:NE.cian });
-    N_P(rr(605, 90, 100, 28, 14), { stroke:NE.cian, sw:2, nombre:'Barra de carga' }); N_P('M622 97h12v14h-12zM640 97h12v14h-12zM658 97h12v14h-12z', { fill:NE.cian, sw:0, glow:NE.cian, nombre:'Carga' }); N_P('M612 97h6v14h-6z', { fill:NE.rosa, sw:0, nombre:'Carga' });
-    N_P(rr(840, 875, 130, 26, 13), { stroke:NE.verde, sw:2, nombre:'Barra de carga' }); N_P('M852 882h80v12h-80z', { fill:NE.verde, sw:0, glow:NE.verde, nombre:'Carga' });
-    N_ICO('engrane', 650, 890, 50, NE.verde, { sw:1.5 }); N_ARCO(950, 380, 22, -60, 230, NE.verde, 3); N_ICO('check', 950, 380, 22, NE.verde);
-    N_PUNTOS(120, 290, 1, 1, 0, 6, NE.violeta, 1); N_PUNTOS(955, 600, 1, 1, 0, 6, NE.rosa, 1); N_PUNTOS(125, 712, 3, 1, 34, 6, NE.cian, 0.8);
-    N_P(rr(745, 920, 380, 200, 30), { fill:hexA('#0e7490', 0.6), sw:0, nombre:'Esquina' });
-  }},
-  { nombre:'Neón · Todo en un solo lugar', tam:[1080, 1080], crear(){
-    N_FONDO('#1e1b6b', '#7e22ce', [[300, 380, 280, NE.cian, 0.25], [880, 860, 360, NE.rosa, 0.35]]);
-    N_GRID(0, 0, 1080, 1080, 30, '#a5b4fc', 0.12);
-    N_P('M0 0H330C320 120 260 200 120 220C60 228 20 250 0 280Z', { grad:['#4338ca', '#7c3aed'], gradAng:45, sw:0, op:0.9, nombre:'Mancha' });
-    N_PUNTOS(100, 110, 3, 3, 24, 4, '#c7d2fe', 0.7);
-    N_VENTANA(620, 55, 330, 300, '#a5b4fc', { op:0.35 }); N_VENTANA(68, 775, 245, 205, '#a5b4fc', { op:0.35 });
-    // QR con esquinas
-    N_P(rr(165, 285, 215, 215, 26), { grad:['#6d28d9', '#4338ca'], gradAng:45, stroke:NE.cian, sw:5, glow:NE.cian, blur:30, nombre:'Marco del QR' });
-    N_QR(195, 315, 155, [NE.cian, '#e879f9'], 11); N_ESQUINAS(185, 305, 175, NE.amarillo, 26);
-    // flujo de íconos
-    N_P('M272 500V560M272 600V690H350M130 690V630H272M450 690H470V760M470 800V870H420M330 870H260V760', { stroke:'#c7d2fe', sw:3, op:0.85, glow:NE.rosa, blur:8, nombre:'Conexiones' });
-    N_P('M290 600h40M380 870h170M490 640V600', { stroke:'#f0abfc', sw:4, op:0.9, nombre:'Puntos de conexión' }).set('strokeDashArray', [2, 12]);
-    [[118, 690, 'lupa', NE.lima], [282, 690, 'persona', NE.lima], [470, 712, 'engrane', NE.amarillo], [375, 872, 'chat', NE.amarillo]].forEach(([x, y, ic, c]) => {
-      N_P(rr(x - 42, y - 42, 84, 84, 16), { grad:['#6366f1', NE.violeta], gradAng:90, stroke:'#c7d2fe', sw:2, glow:hexA(NE.violeta, 0.9), blur:20, nombre:'Botón de ícono' });
-      N_ICO(ic, x, y, 46, c, { sw:2 });
-    });
-    N_PUNTOS(600, 870, 1, 1, 0, 8, '#f9a8d4', 1); N_P('M335 615h22M346 604v22', { stroke:NE.rosa, sw:3, nombre:'Más' });
-    N_TXT('Todo en\nun solo\nlugar', 525, 470, { al:'left', f:'Montserrat', s:108, b:'800', w:545, lh:1.05, colores:[[8, 15, NE.lima]] });
-    // herramienta pluma
-    N_P(rr(620, 705, 440, 340, 18), { grad:[NE.rosa, NE.violeta], gradAng:120, sw:0, op:0.9, nombre:'Ventana' });
-    N_P(rr(620, 705, 440, 340, 18) + 'M620 740H1060', { stroke:'#fbcfe8', sw:2, nombre:'Marco de ventana' });
-    N_P('M690 820H1010V1000H690Z', { stroke:'#fbcfe8', sw:2, op:0.8, nombre:'Selección' }).set('strokeDashArray', [8, 8]);
-    N_P('M740 700Q790 620 900 660', { stroke:NE.cian, sw:2.5, nombre:'Manija' }); N_P('M740 700C760 810 880 760 920 680', { stroke:'#e0f2fe', sw:4, glow:NE.cian, nombre:'Curva' });
-    [[740, 700], [820, 660], [900, 660], [880, 730]].forEach(([x, y]) => N_P(rr(x - 8, y - 8, 16, 16, 3), { fill:NE.cian, sw:0, glow:NE.cian, nombre:'Punto' }));
-    N_ICO('pluma', 880, 830, 190, '#f5f3ff', { sw:1, ang:-38, glow:NE.violeta, blur:20 });
-    N_P('M985 690C1045 650 1060 600 1020 565', { stroke:NE.rosa, sw:22, op:0.9, nombre:'Curva decorativa' });
-  }},
-  { nombre:'Neón · Mi kit de marca', tam:[1080, 1080], crear(){
-    N_FONDO('#0b1035', '#3b0a6b', [[900, 900, 360, NE.violeta, 0.35]]);
-    N_GRID(0, 0, 330, 660, 30, '#6366f1', 0.2); N_GRID(900, 0, 180, 400, 30, '#6366f1', 0.18); N_GRID(0, 760, 360, 320, 30, '#6366f1', 0.18);
-    N_P('M75 45H340M75 45V600M75 80H340', { stroke:'#818cf8', sw:2.5, op:0.8, nombre:'Marco' }); N_PUNTOS(92, 62, 3, 1, 15, 4, NE.rosa, 1);
-    N_P(rr(270, 54, 70, 20, 10), { stroke:'#818cf8', sw:2, nombre:'Botón' });
-    N_TXT('Mi Kit de Marca', 540, 205, { f:'Montserrat', s:96, b:'800', w:980 });
-    T('Paleta de colores', 300, 330, { f:'Montserrat', s:30, b:'600', c:'#ffffff', w:340, al:'left' }).set({ originX:'left', left:133 });
-    LINEA(133, 356, 905, 356, '#6366f1', 2);
-    const cols = ['#6366F1', '#3B82F6', null, '#EC4899', '#10B981', '#22D3EE', '#FB7185', '#FF6B6B'];
-    cols.forEach((c, i) => {
-      const x = 170 + i * 98, k = new fabric.Circle({ left:x, top:420, radius:40, originX:'center', originY:'center', fill:c || gradN(['#2dd4bf', '#f0abfc']), name:'Color ' + (i + 1), id:nuevoId() });
-      canvas.add(k);
-      T(c || '#5EEAD4', x, 485, { f:'Inter', s:15, c:'#cbd5e1', w:96 });
-    });
-    T('Tipografías', 300, 600, { f:'Montserrat', s:30, b:'600', c:'#ffffff', w:340, al:'left' }).set({ originX:'left', left:133 });
-    LINEA(133, 626, 625, 626, '#6366f1', 2);
-    [['Montserrat', '800'], ['Poppins', '400'], ['Inter', '300']].forEach(([f, b], j) => ['Aa', 'Bb', 'Cc'].forEach((s, i) => T(s, 180 + i * 125, 700 + j * 85, { f, s:62, b, c:'#ffffff', w:120 })));
-    N_P('M500 650V900M488 650H512M488 900H512M500 670l-8 14M500 670l8 14M494 700h12M494 730h8M494 760h12M494 790h8M494 820h12M494 850h8', { stroke:'#60a5fa', sw:2, nombre:'Regla' });
-    N_TXT('G', 580, 700, { f:'Playfair Display', s:80, b:'400', w:80, c:'rgba(0,0,0,0)', borde:'#60a5fa', bordeAncho:2 });
-    N_TXT('¶', 580, 780, { f:'Playfair Display', s:76, b:'400', w:80, c:'rgba(0,0,0,0)', borde:'#60a5fa', bordeAncho:2 });
-    N_TXT('A', 520, 860, { f:'Montserrat', s:72, b:'400', w:80, c:'rgba(0,0,0,0)', borde:'#60a5fa', bordeAncho:2 }); N_TXT('Z', 590, 860, { f:'Pacifico', s:66, b:'400', w:80, c:'#818cf8' });
-    N_P('M665 605H905V875H665Z', { stroke:'#60a5fa', sw:2, nombre:'Marco del logo' });
-    N_P('M785 650C730 640 700 690 730 740C700 790 740 830 785 800C830 830 870 790 840 740C870 690 840 640 785 650Z', { grad:['#6366f1', NE.rosa, NE.cian], gradAng:45, sw:0, nombre:'Logo (cámbialo por el tuyo)' });
-    N_P('M785 700L815 740L785 780L755 740Z', { fill:'#ff6b6b', sw:0, op:0.9, nombre:'Logo (centro)' });
-    T('LOGO', 785, 835, { f:'Montserrat', s:40, b:'800', c:'#ffffff', w:220 });
-    N_CURSOR(40, 245, 38, NE.cian); N_CURSOR(950, 250, 36, NE.cian); N_CURSOR(70, 660, 30, NE.violeta); N_CURSOR(948, 540, 36, NE.cian); N_CURSOR(372, 1000, 34, NE.cian);
-    N_P(rr(950, 30, 50, 50, 6), { stroke:'#818cf8', sw:2, nombre:'Recuadro' }); N_CURSOR(962, 42, 22, NE.violeta, { lleno:true });
-    N_P(rr(950, 636, 30, 76, 6), { stroke:'#818cf8', sw:2, nombre:'Interruptor' }); RECT(956, 645, 18, 18, NE.rosa, { r:3 }); RECT(956, 683, 18, 18, NE.cian, { r:3 });
-    N_BARRA(540, 1005, 180, 30, ['#ff6b6b', NE.cian], { marco:'#818cf8', glow:false });
-    N_P(rr(820, 980, 175, 66, 10), { stroke:'#818cf8', sw:2, nombre:'Selector' }); RECT(835, 995, 36, 36, NE.rosa, { r:4 }); N_P(rr(888, 995, 36, 36, 4), { stroke:'#c7d2fe', sw:2, nombre:'Muestra' }).set('strokeDashArray', [4, 4]); RECT(940, 995, 36, 36, NE.cian, { r:4 });
-    N_PUNTOS(980, 420, 4, 4, 20, 3, '#6366f1', 0.6); N_PUNTOS(60, 960, 6, 2, 20, 3, '#6366f1', 0.5);
-  }},
-  { nombre:'Neón · Tip del día (post vertical)', tam:[1080, 1350], crear(){
-    N_FONDO('#090d3a', '#2a0b5e', [[540, 600, 600, NE.violeta, 0.28]]);
-    N_GRID(0, 0, 1080, 260, 30, '#6366f1', 0.15); N_PUNTOS(70, 1180, 6, 3, 24, 4, NE.cian, 0.5); N_PUNTOS(870, 70, 6, 3, 24, 4, NE.rosa, 0.6);
-    N_TXT('TIP DEL DÍA', 540, 200, { f:'Bebas Neue', s:170, b:'400', w:1000, skew:-6, c:'rgba(0,0,0,0)', borde:NE.cian, bordeAncho:4, glow:NE.cian, blur:30 });
-    N_TXT('#01', 540, 330, { f:'Montserrat', s:60, b:'800', w:400, grad:[NE.amarillo, NE.naranja], gradAng:0, glow:hexA(NE.naranja, 0.8) });
-    N_P(rr(110, 420, 860, 600, 40), { fill:hexA('#1e1b4b', 0.75), stroke:NE.violeta, sw:3, glow:hexA(NE.violeta, 0.9), blur:30, nombre:'Tarjeta' });
-    N_ICO('foco', 540, 520, 110, NE.amarillo, { sw:1.6, glow:NE.amarillo, blur:18 });
-    N_TXT('Escribe aquí tu tip: algo corto, útil y fácil de recordar.', 540, 720, { f:'Poppins', s:52, b:'600', w:740, lh:1.25 });
-    N_TXT('Guárdalo para no olvidarlo 🔖', 540, 900, { f:'Poppins', s:34, b:'400', w:740, c:'#c4b5fd' });
-    N_BURBUJA(150, 1080, 70, [NE.violeta, NE.rosa], 'corazon'); N_BURBUJA(250, 1110, 60, ['#6366f1', NE.violeta], 'compartir');
-    N_BARRA(640, 1110, 300, 70, [NE.cian, NE.violeta, NE.rosa], { blur:24 }); T('Síguenos', 790, 1145, { f:'Montserrat', s:36, b:'800', c:'#ffffff', w:300 });
-    N_CURSOR(900, 1150, 46, '#ffffff', { glow:NE.rosa });
-    N_ARCO(110, 420, 90, 180, 260, NE.cian, 5); N_ARCO(970, 1020, 90, 0, 80, NE.rosa, 5);
-  }},
-  { nombre:'Neón · ¡Ya disponible! (lanzamiento)', tam:[1080, 1080], crear(){
-    N_FONDO('#070b2e', '#311061', [[760, 560, 440, NE.cian, 0.25], [300, 300, 300, NE.rosa, 0.2]]);
-    N_GRID(0, 760, 1080, 320, 34, '#6366f1', 0.2); N_PUNTOS(60, 60, 5, 2, 24, 4, NE.cian, 0.7);
-    N_TXT('NUEVO', 90, 130, { al:'left', f:'Montserrat', s:40, b:'800', w:205, c:'#0b0b2e', cs:200 }).set({ backgroundColor:NE.lima });
-    N_TXT('¡YA\nDISPONIBLE!', 90, 350, { al:'left', f:'Bebas Neue', s:158, b:'400', w:560, lh:0.92, skew:-6, grad:['#ffffff', NE.cian], gradAng:90, glow:hexA(NE.cian, 0.8), blur:34 });
-    N_TXT('Describe en una frase lo que lanzas y por qué le va a encantar a tu público.', 90, 620, { al:'left', f:'Poppins', s:36, b:'400', w:520, lh:1.3, c:'#dbeafe' });
-    N_BARRA(90, 760, 380, 92, [NE.naranja, NE.rosa], { blur:30 }); T('Pruébalo gratis →', 280, 806, { f:'Montserrat', s:38, b:'800', c:'#ffffff', w:380 });
-    T('tusitio.com', 280, 900, { f:'Poppins', s:30, c:'#a5b4fc', w:380 });
-    N_TELEFONO(720, 230, 280, 540, '#c7d2fe', { sw:6, ang:8, relleno:['#1e1b4b', '#312e81'], glow:hexA(NE.cian, 0.85), blur:50,
-      tarjetas:[[0.1, 0.24, gradN([NE.cian, NE.violeta])], [0.39, 0.16, hexA(NE.violeta, 0.6)], [0.59, 0.16, hexA(NE.rosa, 0.55)], [0.79, 0.12, gradN([NE.naranja, NE.rosa])]] });
-    N_ICO('cohete', 600, 230, 110, NE.amarillo, { sw:1.5, glow:NE.naranja, blur:18, ang:30 });
-    N_BURBUJA(940, 180, 74, [NE.rosa, NE.violeta], 'corazon'); N_BURBUJA(610, 700, 64, ['#6366f1', NE.violeta], 'like');
-    N_ARCO(840, 520, 360, 200, 250, NE.cian, 4); N_ARCO(840, 520, 400, 20, 60, NE.rosa, 4);
-    N_CURSOR(470, 820, 44, '#ffffff', { glow:NE.rosa });
-  }},
-  { nombre:'Neón · Nueva función (historia)', tam:[1080, 1920], crear(){
-    N_FONDO('#080b30', '#3a0d6e', [[540, 900, 700, NE.violeta, 0.3], [540, 1500, 500, NE.cian, 0.18]]);
-    N_GRID(0, 0, 1080, 420, 36, '#6366f1', 0.16); N_GRID(0, 1560, 1080, 360, 36, '#6366f1', 0.16);
-    N_PUNTOS(80, 470, 3, 6, 26, 4, NE.cian, 0.6); N_PUNTOS(950, 520, 3, 6, 26, 4, NE.rosa, 0.6);
-    N_TXT('NUEVA', 540, 300, { f:'Bebas Neue', s:220, b:'400', w:1000, skew:-6, c:'rgba(0,0,0,0)', borde:NE.cian, bordeAncho:5, glow:NE.cian, blur:36 });
-    N_TXT('FUNCIÓN', 540, 480, { f:'Bebas Neue', s:220, b:'400', w:1000, skew:-6, grad:[NE.amarillo, NE.naranja, NE.rosa], gradAng:0, glow:hexA(NE.rosa, 0.8), blur:40 });
-    N_P(rr(140, 640, 800, 600, 24) + 'M140 690H940', { fill:hexA('#1e1b4b', 0.6), stroke:'#c7d2fe', sw:3, glow:hexA(NE.violeta, 0.9), blur:30, nombre:'Marco de la captura' });
-    N_PUNTOS(170, 665, 3, 1, 22, 6, NE.rosa, 0.9);
-    N_P(rr(180, 730, 720, 470, 16), { stroke:'#a5b4fc', sw:2, op:0.8, nombre:'Lugar de la captura' }).set('strokeDashArray', [12, 10]);
-    N_ICO('monitor', 540, 910, 110, '#a5b4fc', { sw:1.4 });
-    N_TXT('Pon aquí una captura de pantalla', 540, 1030, { f:'Poppins', s:32, b:'400', w:700, c:'#c4b5fd' });
-    N_TXT('Nombre de la función', 540, 1340, { f:'Montserrat', s:76, b:'800', w:940 });
-    N_TXT('Explica en una línea qué hace y por qué te ahorra tiempo.', 540, 1460, { f:'Poppins', s:40, b:'400', w:860, c:'#dbeafe', lh:1.3 });
-    N_ICO('flechaArriba', 540, 1690, 90, '#ffffff', { sw:2.2, glow:NE.cian, blur:20 });
-    T('Desliza para verla', 540, 1780, { f:'Montserrat', s:38, b:'700', c:'#ffffff', w:700 });
-    N_BURBUJA(70, 560, 80, [NE.violeta, NE.rosa], 'like'); N_BURBUJA(905, 540, 80, [NE.rosa, NE.violeta], 'corazon');
-    N_CURSOR(860, 1180, 56, '#ffffff', { glow:NE.rosa });
-    N_ARCO(140, 640, 120, 180, 260, NE.cian, 5); N_ARCO(940, 1240, 120, 0, 80, NE.rosa, 5);
-  }}
-];
-const FUENTES_NEON = ['Bebas Neue', 'Montserrat', 'Pacifico', 'Poppins', 'Inter', 'Playfair Display'];
-function cargarFuentesNeon(){ return Promise.all(FUENTES_NEON.flatMap(f => ['400', '600', '800', '900'].map(b => document.fonts.load(`${b} 40px "${f}"`).catch(() => null)))); }
-function usarPlantillaNeon(p){
-  const fin = () => { FUENTES_NEON.forEach(f => fabric.util.clearFabricFontCache(f)); usarOrganizador(p); };
-  Promise.race([cargarFuentesNeon(), new Promise(r => setTimeout(r, 2500))]).then(fin, fin);
+/* ¿se puede armar el MP4 con AAC en este navegador? → configuración o null */
+async function configMP4EV(w, h, bps){
+  if (!(window.VideoEncoder && window.AudioEncoder && window.VideoFrame && window.AudioData && window.MediaStreamTrackProcessor)) return null;
+  if (w % 2 || h % 2) return null;
+  const grande = w * h > 1280 * 720;
+  const codecs = grande ? ['avc1.640028', 'avc1.4d0028', 'avc1.42E028'] : ['avc1.42E01F', 'avc1.4d001F', 'avc1.640028', 'avc1.42E028'];
+  let video = null;
+  for (const codec of codecs){
+    const cfg = { codec, width:w, height:h, bitrate:bps, framerate:30, avc:{ format:'avc' } };
+    try { if ((await VideoEncoder.isConfigSupported(cfg)).supported){ video = cfg; break; } } catch (e) {}
+  }
+  if (!video) return null;
+  const sr = audioEV().sampleRate, ch = 2;
+  const acodec = window.EV_AUDIO_PRUEBA || 'mp4a.40.2';   // las pruebas en Linux usan 'opus' (ahí no hay AAC)
+  const audio = { codec:acodec, sampleRate:sr, numberOfChannels:ch, bitrate:160000 };
+  try { if (!(await AudioEncoder.isConfigSupported(audio)).supported) return null; } catch (e) { return null; }
+  return { video, audio };
 }
-PLANTILLAS_NEON.forEach(p => CATALOGO.push({ nombre:p.nombre, cat:CAT_NEON, tam:p.tam, crear:p.crear, usar:() => usarPlantillaNeon(p), neon:true }));
-CATEGORIAS.splice(CATEGORIAS.indexOf(CAT_MIAS) + 1, 0, CAT_NEON);
+
+/* se comporta como MediaRecorder (start/pause/resume/stop, ondataavailable, onstop, onerror) */
+class GrabadorMP4 {
+  constructor(stream, cfg){
+    this.stream = stream; this.cfg = cfg; this.state = 'inactive'; this.mimeType = 'video/mp4'; this.esWC = true;
+    this.cuadros = 0; this.muestras = 0; this.ondataavailable = null; this.onstop = null; this.onerror = null;
+    this.lectores = []; this.pausaTotal = 0; this.pausadoEn = 0; this.ultimaClave = -1e9; this.audioBase = null; this.audioN = 0;
+  }
+  ahoraUs(){ return Math.max(0, (performance.now() - this.t0 - this.pausaTotal) * 1000); }
+  fallo(e){
+    if (this.roto) return; this.roto = true;
+    const msg = (e && (e.message || e.name)) || String(e);
+    console.warn('MP4:', msg);
+    if (this.onerror) this.onerror({ error:{ message:msg } });
+    this.stop();
+  }
+  leer(track, fn, reserva){
+    // la reserva evita que se tiren trozos de audio cuando la página está ocupada dibujando
+    const r = new MediaStreamTrackProcessor(reserva ? { track, maxBufferSize:reserva } : { track }).readable.getReader();
+    this.lectores.push(r);
+    (async () => {
+      try {
+        for (;;){
+          const { value, done } = await r.read();
+          if (done) break;
+          if (this.state !== 'recording' || this.roto){ value.close(); continue; }
+          try { fn(value); } catch (e) { try { value.close(); } catch (er) {} this.fallo(e); }
+        }
+      } catch (e) {}
+    })();
+  }
+  start(){
+    const { video, audio } = this.cfg;
+    const M = window.Mp4Muxer;
+    this.mux = new M.Muxer({
+      target:new M.ArrayBufferTarget(),
+      video:{ codec:'avc', width:video.width, height:video.height },
+      audio:{ codec:audio.codec.startsWith('mp4a') ? 'aac' : 'opus', numberOfChannels:audio.numberOfChannels, sampleRate:audio.sampleRate },
+      fastStart:'in-memory', firstTimestampBehavior:'offset'
+    });
+    this.venc = new VideoEncoder({ output:(c, m) => { try { this.mux.addVideoChunk(c, m); } catch (e) { this.fallo(e); } }, error:e => this.fallo(e) });
+    this.venc.configure(video);
+    this.aenc = new AudioEncoder({ output:(c, m) => { try { this.mux.addAudioChunk(c, m); } catch (e) { this.fallo(e); } }, error:e => this.fallo(e) });
+    this.aenc.configure(audio);
+    this.t0 = performance.now(); this.state = 'recording';
+    // copias de las pistas: al terminar se cierran sin apagar el audio del estudio (se usa en la próxima exportación)
+    const v0 = this.stream.getVideoTracks()[0], a0 = this.stream.getAudioTracks()[0];
+    const vt = v0 && v0.clone(), at = a0 && a0.clone();
+    this.copias = [vt, at].filter(Boolean);
+    if (vt) this.leer(vt, f => {
+      if (this.venc.encodeQueueSize > 20){ f.close(); return; }   // la compu va atrasada: se salta un cuadro
+      const ts = Math.max(this.ahoraUs(), (this.tsVideo ?? -1e9) + 16667), clave = ts - this.ultimaClave >= 2e6;   // cuadros que llegan juntos no pueden compartir tiempo
+      this.tsVideo = ts;
+      if (clave) this.ultimaClave = ts;
+      const nf = new VideoFrame(f, { timestamp:ts, duration:33333 }); f.close();
+      this.venc.encode(nf, { keyFrame:clave }); nf.close();
+      this.cuadros++;
+    });
+    if (at) this.leer(at, d => {
+      const n = d.numberOfFrames, chIn = d.numberOfChannels, ch = audio.numberOfChannels;
+      if (d.sampleRate !== audio.sampleRate){ d.close(); return; }
+      if (this.audioBase === null){ this.audioBase = this.ahoraUs(); this.audioN = 0; }   // después de una pausa vuelve a empezar la cuenta
+      const buf = new Float32Array(n * ch);
+      for (let i = 0; i < ch; i++) d.copyTo(buf.subarray(i * n, (i + 1) * n), { planeIndex:Math.min(i, chIn - 1), format:'f32-planar' });
+      const ts = Math.round(this.audioBase + this.audioN / audio.sampleRate * 1e6);
+      this.audioN += n; d.close();
+      const nd = new AudioData({ format:'f32-planar', sampleRate:audio.sampleRate, numberOfFrames:n, numberOfChannels:ch, timestamp:ts, data:buf });
+      this.aenc.encode(nd); nd.close();
+      this.muestras += n;
+    }, 1000);
+  }
+  pause(){ if (this.state !== 'recording') return; this.state = 'paused'; this.pausadoEn = performance.now(); }
+  resume(){ if (this.state !== 'paused') return; this.pausaTotal += performance.now() - this.pausadoEn; this.audioBase = null; this.state = 'recording'; }
+  async stop(){
+    if (this.state === 'inactive' || this.parando) return;
+    this.parando = true; this.state = 'inactive';
+    this.lectores.forEach(r => { try { r.cancel(); } catch (e) {} });
+    this.copias.forEach(t => { try { t.stop(); } catch (e) {} });
+    let blob = null;
+    try {
+      if (!this.roto || this.cuadros){
+        await Promise.race([Promise.all([this.venc.flush(), this.aenc.flush()]), new Promise(r => setTimeout(r, 8000))]);
+        if (this.cuadros){ this.mux.finalize(); blob = new Blob([this.mux.target.buffer], { type:'video/mp4' }); }
+      }
+    } catch (e) { console.warn('MP4 al terminar:', e); if (this.onerror) this.onerror({ error:{ message:e.message || String(e) } }); }
+    try { this.venc.close(); } catch (e) {} try { this.aenc.close(); } catch (e) {}
+    if (blob && blob.size && this.ondataavailable) this.ondataavailable({ data:blob });
+    if (this.onstop) this.onstop();
+  }
+}
+
+/* el exportar elige: primero el MP4 armado a mano; si falla, los formatos de la grabadora */
+async function grabadorExportEV(stream, intento, w, h, bps){
+  const lista = [];
+  const cfg = await configMP4EV(w, h, bps).catch(() => null);
+  if (cfg){
+    try { await scriptUna(URL_MP4MUX); if (window.Mp4Muxer) lista.push({ wc:cfg }); } catch (e) {}
+  }
+  const grande = w * h > 1280 * 720;
+  // los MP4 con AAC de la grabadora van al final: en Windows dicen que sí pero salen vacíos
+  const mrs = [...(grande ? ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.4d0028,mp4a.40.2', 'video/mp4;codecs=avc1.42E028,mp4a.40.2'] : []), ...tiposGrabacion]
+    .filter((t, i, a) => a.indexOf(t) === i && MediaRecorder.isTypeSupported(t));
+  if (lista.length){   // con el MP4 a mano listo, de respaldo va primero WebM (el MP4 con Opus queda mudo en Windows)
+    const webm = mrs.filter(t => t.includes('webm')), resto = mrs.filter(t => !t.includes('webm') && !t.includes('mp4a')), conAAC = mrs.filter(t => t.includes('mp4a'));
+    lista.push(...[...webm, ...resto, ...conAAC].map(m => ({ mime:m })));
+  } else lista.push(...mrs.map(m => ({ mime:m })));
+  const op = lista[intento] || {};
+  const rec = op.wc ? new GrabadorMP4(stream, op.wc)
+    : new MediaRecorder(stream, op.mime ? { mimeType:op.mime, videoBitsPerSecond:bps, audioBitsPerSecond:160000 } : {});
+  EV.grabador = rec;
+  return { rec, total:lista.length, nombre:op.wc ? 'MP4 (H.264 + AAC)' : (op.mime || 'automático') };
+}
+/* =====================================================================
+   MIS VIDEOS: empezar un video nuevo sin perder el que tenías
+   El estudio guardaba un solo video. Ahora, al empezar uno nuevo, el que
+   tenías se guarda en «Mis videos» (en este navegador) y lo puedes volver
+   a abrir cuando quieras. Los videos, fotos y audios siguen en tu biblioteca.
+   ===================================================================== */
+const leerMisVideosEV = async () => { try { return JSON.parse(await dbEVop('estado', 'readonly', st => st.get('videos')) || '[]'); } catch (e) { return []; } };
+const ponerMisVideosEV = lista => dbEVop('estado', 'readwrite', st => st.put(JSON.stringify(lista), 'videos'));
+const videoConAlgoEV = p => !!(p && ((p.clips && p.clips.length) || (p.textos && p.textos.length)));
+function duracionProyectoEV(p){ try { return (p.clips || []).reduce((a, c) => a + largoClip(c), 0); } catch (e) { return 0; } }
+
+// carga el proyecto guardado (si el estudio aún no se abrió) sin pintar nada
+async function asegurarProyectoEV(){
+  if (EV.cargado) return;
+  EV.cargado = true;
+  try { const j = await dbEVop('estado', 'readonly', st => st.get('proyecto')); if (j) EV.p = { ...EV.p, ...JSON.parse(j) }; } catch (e) {}
+  await cargarMediosDeEV();
+  EV.hist = [JSON.stringify(EV.p)]; EV.hi = 0;
+}
+async function cargarMediosDeEV(){
+  const ids = new Set([...EV.p.clips.flatMap(c => [c.blob, c.cam && c.cam.blob, c.vozLimpia && c.vozLimpia.blob]), EV.p.musica && EV.p.musica.blob, ...(EV.p.capas || []).map(k => k.blob)].filter(Boolean));
+  await Promise.all([...ids].map(id => cargarMedioEV(id).catch(() => { EV.p.clips = EV.p.clips.filter(c => c.blob !== id); })));
+}
+// guarda el video actual en «Mis videos» (si tiene algo)
+async function archivarVideoActualEV(){
+  if (!videoConAlgoEV(EV.p)) return;
+  if (!EV.p.id) EV.p.id = nid();
+  const lista = (await leerMisVideosEV()).filter(v => v.id !== EV.p.id);
+  lista.unshift({ id:EV.p.id, nombre:EV.p.nombre || 'Mi video', fecha:Date.now(), dur:duracionProyectoEV(EV.p), formato:EV.p.formato, json:JSON.stringify(EV.p) });
+  await ponerMisVideosEV(lista.slice(0, 40));
+}
+function cambiarProyectoEV(p){
+  reproducirEV(false); pausarTodoEV();
+  EV.p = p; EV.sel = null; EV.t = 0;
+  EV.hist = [JSON.stringify(EV.p)]; EV.hi = 0;
+  guardarProyectoEV(false);
+  $('evNombre').value = EV.p.nombre || 'Mi video';
+  ajustarLienzoEV(); pintarTodoEV(); verEnEV(0);
+}
+// conDiseno: el video nuevo empieza con las páginas de tu diseño
+async function nuevoVideoEV(conDiseno){
+  await asegurarProyectoEV();
+  await archivarVideoActualEV().catch(() => {});
+  const formato = EV.p.formato || '16:9';
+  cambiarProyectoEV({ id:nid(), formato, clips:[], textos:[], musica:null, nombre:'Mi video' });
+  if (!$('estudioVideo').classList.contains('abierto')) await abrirEstudioVideo();
+  if (conDiseno){ await paginasAClipsEV(true); EV.p.nombre = ($('nombreDiseno').value || 'Mi diseño') + ' (video)'; $('evNombre').value = EV.p.nombre; guardarProyectoEV(false); }
+  else { tabEV('grabar'); toast('🎬 Video nuevo. El anterior quedó guardado en «Mis videos».'); }
+}
+async function abrirVideoGuardadoEV(id){
+  await asegurarProyectoEV();
+  const lista = await leerMisVideosEV(), v = lista.find(x => x.id === id);
+  if (!v) return toast('No encontré ese video');
+  await archivarVideoActualEV().catch(() => {});
+  await ponerMisVideosEV((await leerMisVideosEV()).filter(x => x.id !== id));
+  cargando(true);
+  try {
+    const p = { formato:'16:9', clips:[], textos:[], musica:null, nombre:'Mi video', ...JSON.parse(v.json) };
+    EV.p = p; await cargarMediosDeEV();
+    cambiarProyectoEV(EV.p);
+  } finally { cargando(false); }
+  if (!$('estudioVideo').classList.contains('abierto')) await abrirEstudioVideo();
+  toast('▶ Abriste «' + (v.nombre || 'Mi video') + '»');
+}
+async function borrarVideoGuardadoEV(id){ await ponerMisVideosEV((await leerMisVideosEV()).filter(x => x.id !== id)); }
+
+/* ---------- la ventana «¿Seguir o empezar uno nuevo?» (también sirve como «Mis videos») ---------- */
+async function elegirVideoEV(){
+  await asegurarProyectoEV();
+  const lista = await leerMisVideosEV();
+  const actual = videoConAlgoEV(EV.p) ? EV.p : null;
+  const hayDiseno = typeof hayDisenoInicio === 'function' && hayDisenoInicio();
+  return new Promise(ok => {
+    let m = $('mElegirVideo');
+    if (!m){ m = document.createElement('div'); m.className = 'modal'; m.id = 'mElegirVideo'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'evElTit'); document.body.appendChild(m); }
+    const fecha = t => new Date(t).toLocaleDateString('es-MX', { day:'numeric', month:'short' }) + ' ' + new Date(t).toLocaleTimeString('es-MX', { hour:'2-digit', minute:'2-digit' });
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+    m.innerHTML = `<div class="caja evElegir">
+      <h3 id="evElTit">🎬 ¿Qué video quieres hacer?</h3>
+      ${actual ? `<button class="evElOp evElSeguir" data-a="seguir"><b>▶ Seguir con «${esc(actual.nombre || 'Mi video')}»</b><small>${fmtT(duracionProyectoEV(actual)).replace(/\.\d$/, '')} · ${actual.clips.length} clip${actual.clips.length === 1 ? '' : 's'} · lo tenías abierto</small></button>` : ''}
+      <button class="evElOp" data-a="nuevo"><b>＋ Empezar un video nuevo</b><small>${actual ? 'El que tenías se guarda en «Mis videos»' : 'En blanco: graba, sube o usa una plantilla'}</small></button>
+      ${hayDiseno ? `<button class="evElOp" data-a="diseno"><b>🖼 Video nuevo con las páginas de mi diseño</b><small>«${esc(($('nombreDiseno').value || 'Mi diseño').trim())}»: cada página es una escena</small></button>` : ''}
+      ${lista.length ? `<h4>Mis videos guardados</h4><div class="evElLista">${lista.map(v => `<div class="evElVid"><button class="evElOp" data-abrir="${esc(v.id)}"><b>${esc(v.nombre || 'Mi video')}</b><small>${fmtT(v.dur || 0).replace(/\.\d$/, '')} · ${fecha(v.fecha)}</small></button><button class="evElBorrar" data-borrar="${esc(v.id)}" title="Quitar de la lista" aria-label="Quitar «${esc(v.nombre || 'Mi video')}» de la lista">🗑</button></div>`).join('')}</div>` : ''}
+      <div class="acciones"><button class="btnS" data-a="cancelar">Cancelar</button></div>
+    </div>`;
+    const cerrar = r => { m.removeEventListener('keydown', tecla); cerrarModal('mElegirVideo'); ok(r); };
+    const tecla = e => { if (e.key === 'Escape'){ e.stopPropagation(); cerrar(null); } };
+    m.addEventListener('keydown', tecla);
+    m.onclick = e => { if (e.target === m) cerrar(null); };
+    m.querySelectorAll('[data-a]').forEach(b => b.onclick = () => cerrar(b.dataset.a === 'cancelar' ? null : { accion:b.dataset.a }));
+    m.querySelectorAll('[data-abrir]').forEach(b => b.onclick = () => cerrar({ accion:'abrir', id:b.dataset.abrir }));
+    m.querySelectorAll('[data-borrar]').forEach(b => b.onclick = async () => {
+      const v = lista.find(x => x.id === b.dataset.borrar);
+      if (!confirm('¿Quitar «' + ((v && v.nombre) || 'Mi video') + '» de tus videos guardados? No se puede deshacer.')) return;
+      await borrarVideoGuardadoEV(b.dataset.borrar); b.closest('.evElVid').remove();
+    });
+    abrirModal('mElegirVideo');
+  });
+}
+// hace lo que se eligió en la ventana
+async function aplicarEleccionVideoEV(r){
+  if (!r) return false;
+  if (r.accion === 'seguir'){ if (!$('estudioVideo').classList.contains('abierto')) await abrirEstudioVideo(); return true; }
+  if (r.accion === 'nuevo'){ await nuevoVideoEV(false); return true; }
+  if (r.accion === 'diseno'){ await nuevoVideoEV(true); return true; }
+  if (r.accion === 'abrir'){ await abrirVideoGuardadoEV(r.id); return true; }
+  return false;
+}
+
+/* botón «📁 Mis videos» junto al nombre del video */
 (function(){
-  const c = document.createElement('button'); c.className = 'chip'; c.textContent = '✨ Neón y tech';
-  c.onclick = () => { catActiva = CAT_NEON; document.querySelectorAll('#chipsCat .chip').forEach(x => x.classList.toggle('on', x === c)); renderCatalogo(); };
-  const mias = [...document.querySelectorAll('#chipsCat .chip')].find(x => x.textContent.includes('Mías'));
-  if (mias) mias.after(c); else $('chipsCat').appendChild(c);
-  // las miniaturas se rehacen cuando ya cargaron las letras (para que se vean como de verdad)
-  cargarFuentesNeon().then(() => setTimeout(() => {
-    CATALOGO.filter(it => it.neon && it.vista).forEach(it => { it.vista = vistaDe(it.tam, it.crear); if (it.boton) it.boton.querySelector('.mini').innerHTML = `<img src="${it.vista}" alt="">`; });
-  }, 1500));
+  const nom = $('evNombre'); if (!nom || $('evMisVideos')) return;
+  const b = document.createElement('button'); b.className = 'pb'; b.id = 'evMisVideos'; b.title = 'Empezar un video nuevo o abrir otro de tus videos';
+  b.textContent = '📁 Mis videos';
+  b.onclick = async () => aplicarEleccionVideoEV(await elegirVideoEV());
+  nom.after(b);
 })();
+
+/* ¿hay algo que elegir? (un video empezado, videos guardados o un diseño) — si no, el estudio abre directo */
+async function hayQueElegirVideoEV(){
+  await asegurarProyectoEV();
+  if (videoConAlgoEV(EV.p)) return true;
+  if ((await leerMisVideosEV()).length) return true;
+  return typeof hayDisenoInicio === 'function' && hayDisenoInicio();
+}
+/* =====================================================================
+   CAPAS ENCIMA DEL VIDEO (como en Canva)
+   «＋ Agregar línea» crea pistas encima del video principal. En cada línea
+   van fotos, videos, páginas de PDF o diapositivas de PowerPoint que se
+   ven ENCIMA del video (superposición): logos, una foto que aparece, un
+   video pequeño en una esquina, una diapositiva junto a tu cámara…
+   Cada capa tiene su tiempo (cuándo aparece y cuánto dura), posición,
+   tamaño, transparencia, forma, borde y sombra. La línea de más arriba
+   se ve por encima de las de abajo. Los textos siempre quedan al frente.
+   Modelo: EV.p.lineas (cuántas líneas hay) y EV.p.capas = [{ id, linea, blob,
+   tipo, nombre, inicio, dur, ini, x, y, ancho, opac, forma, borde, sombra,
+   fundido, vol, mute }]  (x, y = centro en fracción del lienzo; ancho en fracción)
+   ===================================================================== */
+const capasEV = () => EV.p.capas || (EV.p.capas = []);
+const lineasEV = () => Math.max(EV.p.lineas || 0, ...capasEV().map(k => k.linea + 1), 0);
+const capaSel = () => EV.sel && EV.sel.tipo === 'capa' ? capasEV().find(k => k.id === EV.sel.id) : null;
+const capaActivaEV = (k, t) => t >= k.inicio && t < k.inicio + k.dur;
+
+/* ---------- dibujo (lo llama dibujarCuadroEV antes de los textos) ---------- */
+function dibujarCapasEV(x, t, W0, H0, principal){
+  if (principal) EV.cajasCapa = [];
+  const lista = capasEV().filter(k => capaActivaEV(k, t)).sort((a, b) => a.linea - b.linea);
+  for (const k of lista){
+    const m = EV.medios[k.blob];
+    if (!m){ cargarMedioEV(k.blob).then(() => { if (!EV.play) cuadroEV(); }).catch(() => {}); continue; }
+    if (!m.el || !m.w || !m.h) continue;
+    const dw = k.ancho * W0, dh = dw * m.h / m.w, cx = k.x * W0, cy = k.y * H0, x0 = cx - dw / 2, y0 = cy - dh / 2, local = t - k.inicio;
+    let a = k.opac ?? 1;
+    if (k.fundido) a *= Math.max(0, Math.min(1, local / 0.4, (k.dur - local) / 0.4));
+    x.save(); x.globalAlpha = a;
+    const camino = () => {
+      x.beginPath();
+      if (k.forma === 'circulo') x.ellipse(cx, cy, dw / 2, dh / 2, 0, 0, Math.PI * 2);
+      else if (k.forma === 'redondo' && x.roundRect) x.roundRect(x0, y0, dw, dh, Math.min(dw, dh) * 0.1);
+      else x.rect(x0, y0, dw, dh);
+    };
+    if (k.sombra){ x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = Math.min(W0, H0) * 0.03; x.shadowOffsetY = Math.min(W0, H0) * 0.008; camino(); x.fillStyle = '#000'; x.fill(); x.restore(); }
+    x.save(); camino(); x.clip();
+    try { x.drawImage(m.el, x0, y0, dw, dh); } catch (e) {}
+    x.restore();
+    if (k.borde){ camino(); x.lineWidth = Math.max(3, Math.min(dw, dh) * 0.02); x.strokeStyle = k.colorBorde || '#ffffff'; x.stroke(); }
+    x.restore();
+    if (principal){
+      EV.cajasCapa.push({ id:k.id, x0, y0, x1:x0 + dw, y1:y0 + dh });
+      if (!EV.exportando && EV.sel && EV.sel.tipo === 'capa' && EV.sel.id === k.id){
+        const g = Math.max(10, Math.min(W0, H0) * 0.018);
+        x.save(); x.setLineDash([g * 0.8, g * 0.5]); x.lineWidth = Math.max(2, g * 0.18); x.strokeStyle = '#22d3ee'; x.strokeRect(x0, y0, dw, dh);
+        x.setLineDash([]); x.fillStyle = '#fff'; x.fillRect(x0 + dw - g, y0 + dh - g, g * 2, g * 2); x.strokeRect(x0 + dw - g, y0 + dh - g, g * 2, g * 2); x.restore();
+      }
+    }
+  }
+}
+
+/* ---------- los videos de las capas suenan y avanzan junto con el video ---------- */
+{ const antes = elementosEnUso;
+  elementosEnUso = function(r){
+    const out = antes.apply(this, arguments);
+    if (!r) return out;
+    for (const k of capasEV()){
+      if (k.tipo !== 'video' || !capaActivaEV(k, EV.t)) continue;
+      const m = EV.medios[k.blob]; if (!m || !m.el) continue;
+      // se arma como si fuera un clip para que sincronizarEV calcule: ini + r.local = punto de la capa
+      out.push([m.el, { ini:(k.ini || 0) + (EV.t - k.inicio) - r.local, vel:1, vol:k.vol ?? 1, mute:!!k.mute, cam:null }, false]);
+    }
+    return out;
+  };
+}
+
+/* ---------- agregar ---------- */
+function lineaLibreEV(t, dur, preferida){
+  const libre = l => !capasEV().some(k => k.linea === l && k.inicio < t + dur - 0.01 && t < k.inicio + k.dur - 0.01);
+  if (preferida != null && libre(preferida)) return preferida;
+  for (let l = 0; l < lineasEV(); l++) if (libre(l)) return l;
+  EV.p.lineas = lineasEV() + 1; return EV.p.lineas - 1;
+}
+function nuevaCapaEV(id, m, linea, t){
+  const total = totalEV();
+  let dur = m.tipo === 'video' ? m.dur : 5;
+  if (m.tipo !== 'video' && total > 0) dur = Math.max(1, Math.min(dur, total - t));
+  const ancho = m.w && m.h && m.h > m.w * 1.2 ? 0.28 : 0.4;   // las verticales, más angostas
+  const l = lineaLibreEV(t, dur, linea);
+  const k = { id:nid(), linea:l, blob:id, tipo:m.tipo, nombre:m.nombre || 'Capa', inicio:Math.max(0, t), dur, ini:0, x:0.5, y:0.5, ancho, opac:1, forma:'normal', borde:false, sombra:true, fundido:true, vol:1, mute:false };
+  capasEV().push(k); EV.p.lineas = Math.max(EV.p.lineas || 0, l + 1);
+  return k;
+}
+async function agregarCapaDesdeMedioEV(id, linea, t){
+  const m = await cargarMedioEV(id);
+  if (m.tipo === 'audio') return toast('El audio va en la línea de Música');
+  const k = nuevaCapaEV(id, m, linea, t ?? EV.t);
+  EV.sel = { tipo:'capa', id:k.id }; guardarProyectoEV(); pintarTodoEV(); tabEV('editar'); verEnEV(k.inicio + 0.05);
+  toast('⧉ Quedó encima del video. Muévela y cámbiale el tamaño en la vista previa.');
+}
+// fotos, videos, PDF y PowerPoint → capas (las páginas van una tras otra en la misma línea)
+async function agregarArchivosCapaEV(files, linea, t){
+  t = t ?? EV.t; let ultima = null;
+  cargando(true);
+  try {
+    for (const file of files){
+      const nombre = (file.name || '').replace(/\.[^.]+$/, '').slice(0, 50);
+      if (/\.(pptx|ppsx|potx|pdf|ppt|key)$/i.test(file.name || '') || file.type === 'application/pdf'){
+        toast('📑 Leyendo «' + nombre + '»…');
+        const paginas = await leerDiapositivas(file, () => {});
+        let l = linea;
+        for (let i = 0; i < paginas.length; i++){
+          const id = nid(); await guardarMedioEV(id, { blob:paginas[i].blob, nombre:nombre + ' · ' + (i + 1), tipo:'imagen' });
+          const m = await cargarMedioEV(id), k = nuevaCapaEV(id, m, l, t);
+          k.dur = 5; l = k.linea; t = k.inicio + k.dur; ultima = k;
+        }
+        toast('⧉ ' + paginas.length + ' página' + (paginas.length === 1 ? '' : 's') + ' encima del video, 5 s cada una');
+        continue;
+      }
+      const tipo = file.type.startsWith('video/') ? 'video' : file.type.startsWith('image/') ? 'imagen' : null;
+      if (!tipo){ toast('«' + nombre + '» no es foto, video, PDF ni PowerPoint'); continue; }
+      const id = nid(); await guardarMedioEV(id, { blob:file, nombre, tipo });
+      const m = await cargarMedioEV(id), k = nuevaCapaEV(id, m, linea, t);
+      linea = k.linea; t = k.inicio + k.dur; ultima = k;
+    }
+  } catch (e) { toast('No se pudo agregar: ' + e.message); }
+  finally { cargando(false); }
+  if (ultima){ EV.sel = { tipo:'capa', id:ultima.id }; guardarProyectoEV(); pintarTodoEV(); tabEV('editar'); verEnEV(ultima.inicio + 0.05); pintarBibliotecaEV(); }
+}
+let destinoCapaEV = null;
+function elegirArchivoCapaEV(linea){ destinoCapaEV = { linea, t:EV.t }; $('evArchivoCapa').click(); }
+
+/* ---------- línea de tiempo: las líneas de capas van arriba del video ---------- */
+function pintarCapasLineaEV(){
+  const box = $('evCapas'); if (!box) return;
+  const total = totalEV(), ancho = Math.max(600, (total + 8) * EV.pps), n = lineasEV();
+  let h = `<div class="evPista evPistaMasLinea" style="width:${90 + ancho}px"><div class="evCapaEtq ancha"><button class="evMasLinea" id="evMasLinea" title="Agrega una línea encima del video para poner fotos, videos, PDF o diapositivas encimadas">＋ Agregar línea</button></div></div>`;
+  for (let l = n - 1; l >= 0; l--){
+    const items = capasEV().filter(k => k.linea === l);
+    h += `<div class="evPista evPistaCapa" data-linea="${l}" style="width:${90 + ancho}px">
+      <div class="evCapaEtq"><span>Capa ${l + 1}</span><button class="evCapaMas" data-mas="${l}" title="Poner una foto, video, PDF o PowerPoint en la capa ${l + 1}" aria-label="Agregar a la capa ${l + 1}">＋</button>${!items.length ? `<button class="evCapaMas" data-quitar="${l}" title="Quitar esta línea vacía" aria-label="Quitar la capa ${l + 1}">✕</button>` : ''}</div>
+      ${items.map(k => { const m = EV.medios[k.blob] || {}, sel = EV.sel && EV.sel.tipo === 'capa' && EV.sel.id === k.id;
+        return `<div class="capaEv${sel ? ' sel' : ''}${total && k.inicio + k.dur > total + 0.05 ? ' pasa' : ''}" data-id="${k.id}" style="left:${90 + k.inicio * EV.pps}px;width:${Math.max(8, k.dur * EV.pps - 2)}px;background-image:url('${m.thumb || ''}')" title="${esc(k.nombre)} · ${fmtT(k.dur)}"><span class="asaEv izq" data-asa="izq"></span><b>⧉ ${esc(k.nombre)}</b><small>${fmtT(k.dur)}${k.tipo === 'video' && k.mute ? ' · 🔇' : ''}</small><span class="asaEv der" data-asa="der"></span></div>`; }).join('')}
+      ${!items.length ? `<span class="evCapaVacia" style="left:${100 + EV.t * EV.pps}px">Arrastra aquí una foto, video o PDF · o toca ＋</span>` : ''}
+    </div>`;
+  }
+  box.innerHTML = h;
+  // la línea de tiempo crece con las capas (hasta casi la mitad de la pantalla); en celular se queda como está
+  const lin = $('evLinea');
+  if (lin && !matchMedia('(max-width: 820px)').matches) lin.style.height = Math.round(Math.min(innerHeight * 0.46, 210 + 30 + 46 * n)) + 'px';
+  $('evMasLinea').onpointerdown = e => e.stopPropagation();
+  $('evMasLinea').onclick = () => { EV.p.lineas = lineasEV() + 1; guardarProyectoEV(); pintarLineaEV(); toast('Línea nueva arriba: toca su ＋ o arrastra ahí una foto, video o PDF'); };
+  box.querySelectorAll('[data-mas]').forEach(b => { b.onpointerdown = e => e.stopPropagation(); b.onclick = () => elegirArchivoCapaEV(+b.dataset.mas); });
+  box.querySelectorAll('[data-quitar]').forEach(b => { b.onpointerdown = e => e.stopPropagation(); b.onclick = () => {
+    const l = +b.dataset.quitar; capasEV().forEach(k => { if (k.linea > l) k.linea--; }); EV.p.lineas = Math.max(0, lineasEV() - 1); guardarProyectoEV(); pintarLineaEV(); }; });
+  // soltar archivos o algo de «Mis archivos» sobre una línea
+  box.querySelectorAll('.evPistaCapa').forEach(row => {
+    row.ondragover = e => { e.preventDefault(); e.stopPropagation(); row.classList.add('soltar'); };
+    row.ondragleave = () => row.classList.remove('soltar');
+    row.ondrop = e => {
+      e.preventDefault(); e.stopPropagation(); row.classList.remove('soltar');
+      const r = $('evLinea').getBoundingClientRect(), t = Math.max(0, (e.clientX - r.left + $('evLinea').scrollLeft - 90) / EV.pps), l = +row.dataset.linea;
+      const idMedio = e.dataTransfer.getData('text/x-medio-ev');
+      if (idMedio) agregarCapaDesdeMedioEV(idMedio, l, t);
+      else if (e.dataTransfer.files.length) agregarArchivosCapaEV([...e.dataTransfer.files], l, t);
+    };
+  });
+  // capas: tocar = elegir; arrastrar = mover en el tiempo o a otra línea; orillas = recortar
+  box.querySelectorAll('.capaEv').forEach(el => el.onpointerdown = e => {
+    e.preventDefault(); e.stopPropagation(); if (EV.play) reproducirEV(false);
+    const k = capasEV().find(x => x.id === el.dataset.id); if (!k) return;
+    const asa = e.target.dataset.asa, x0 = e.clientX, i0 = k.inicio, d0 = k.dur, s0 = k.ini || 0, max = k.tipo === 'video' ? ((EV.medios[k.blob] || {}).dur || 9999) : 9999;
+    EV.sel = { tipo:'capa', id:k.id }; document.querySelectorAll('.clipEv, .textoEv, .musicaEv, .capaEv').forEach(x => x.classList.toggle('sel', x === el));
+    let movido = false;
+    const mover = ev => {
+      const dx = (ev.clientX - x0) / EV.pps; if (Math.abs(ev.clientX - x0) > 3) movido = true; if (!movido) return;
+      if (asa === 'der') k.dur = Math.max(0.3, Math.min(max - (k.ini || 0), d0 + dx));
+      else if (asa === 'izq'){ const d = Math.max(-i0, Math.min(d0 - 0.3, dx)), dd = k.tipo === 'video' ? Math.max(-s0, d) : d; k.inicio = i0 + dd; k.dur = d0 - dd; if (k.tipo === 'video') k.ini = s0 + dd; }
+      else {
+        k.inicio = Math.max(0, i0 + dx);
+        const fila = document.elementFromPoint(ev.clientX, ev.clientY), row = fila && fila.closest('.evPistaCapa');
+        if (row) k.linea = +row.dataset.linea;
+      }
+      pintarLineaEV(); verEnEV(asa === 'der' ? k.inicio + k.dur - 0.01 : k.inicio + 0.01);
+    };
+    const fin = () => { window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', fin);
+      if (!movido){ if (!capaActivaEV(k, EV.t)) verEnEV(k.inicio + 0.05); tabEV('editar'); }
+      guardarProyectoEV(); pintarTodoEV(); };
+    window.addEventListener('pointermove', mover); window.addEventListener('pointerup', fin);
+  });
+}
+{ const antes = pintarLineaEV;
+  pintarLineaEV = function(){
+    antes.apply(this, arguments);
+    pintarCapasLineaEV();
+    const cab = $('evCabezal'); if (cab) cab.style.height = $('evLinea').scrollHeight + 'px';
+  };
+}
+
+/* ---------- inspector (pestaña Editar) ---------- */
+{ const antes = pintarInspectorEV;
+  pintarInspectorEV = function(){
+    const k = capaSel(), box = $('evInspector');
+    if (!k || !box) return antes.apply(this, arguments);
+    const total = totalEV(), n = lineasEV(), video = k.tipo === 'video', pct = v => Math.round(v * 100);
+    const POS = [['↖', 0.22, 0.22], ['↑', 0.5, 0.2], ['↗', 0.78, 0.22], ['←', 0.22, 0.5], ['•', 0.5, 0.5], ['→', 0.78, 0.5], ['↙', 0.22, 0.78], ['↓', 0.5, 0.8], ['↘', 0.78, 0.78]];
+    box.innerHTML = `<h4>⧉ Capa encima del video</h4>
+      <p class="hint">Arrástrala en la vista previa para moverla; jala el cuadrito blanco de la esquina para cambiar su tamaño.</p>
+      ${total && k.inicio + k.dur > total + 0.05 ? `<p class="hint evAvisoCapa">⚠ Esta capa sigue después del final del video (${fmtT(total)}): esa parte no sale.</p>` : ''}
+      <label class="fila"><span>Nombre</span><input class="buscador" data-k="nombre" value="${esc(k.nombre)}"></label>
+      <label class="fila"><span>Aparece en</span><input type="number" step="0.1" min="0" data-k="inicio" value="${k.inicio.toFixed(1)}"> s</label>
+      <label class="fila"><span>Dura</span><input type="number" step="0.1" min="0.3" data-k="dur" value="${k.dur.toFixed(1)}"> s</label>
+      <button class="bigbtn" id="evCapaAqui">⏱ Que aparezca donde está la línea roja (${fmtT(EV.t)})</button>
+      <label class="fila"><span>Tamaño</span><input type="range" min="5" max="100" step="1" data-k="ancho" value="${pct(k.ancho)}" aria-label="Tamaño de la capa"></label>
+      <div class="fila"><span>Posición</span><div class="evPosCapa">${POS.map(([s, x, y]) => `<button data-pos="${x},${y}" title="Mover aquí" aria-label="Mover a ${s}">${s}</button>`).join('')}</div></div>
+      <button class="bigbtn" id="evCapaLlena">⛶ Que cubra toda la pantalla</button>
+      <label class="fila"><span>Transparencia</span><input type="range" min="0.1" max="1" step="0.05" data-k="opac" value="${k.opac ?? 1}" aria-label="Qué tanto se ve"></label>
+      <label class="fila"><span>Forma</span><select data-k="forma"><option value="normal"${k.forma === 'normal' ? ' selected' : ''}>Normal</option><option value="redondo"${k.forma === 'redondo' ? ' selected' : ''}>Esquinas redondas</option><option value="circulo"${k.forma === 'circulo' ? ' selected' : ''}>Círculo / óvalo</option></select></label>
+      <label class="filaCheck"><input type="checkbox" data-k="borde"${k.borde ? ' checked' : ''}> Borde blanco</label>
+      <label class="filaCheck"><input type="checkbox" data-k="sombra"${k.sombra ? ' checked' : ''}> Sombra</label>
+      <label class="filaCheck"><input type="checkbox" data-k="fundido"${k.fundido ? ' checked' : ''}> Aparecer y desaparecer suave</label>
+      ${video ? `<label class="fila"><span>Volumen</span><input type="range" min="0" max="2" step="0.05" data-k="vol" value="${k.vol ?? 1}"></label>
+      <label class="filaCheck"><input type="checkbox" data-k="mute"${k.mute ? ' checked' : ''}> Silenciar este video</label>` : ''}
+      <label class="fila"><span>Línea</span><select data-k="linea">${Array.from({ length:n }, (_, i) => `<option value="${i}"${i === k.linea ? ' selected' : ''}>Capa ${i + 1}${i === n - 1 ? ' (hasta arriba)' : i === 0 ? ' (la más baja)' : ''}</option>`).join('')}</select></label>
+      <div class="fila evBotonesCapa"><button class="pb" id="evCapaDup">⧉ Duplicar</button><button class="pb" id="evCapaBorrar">🗑 Quitar</button></div>`;
+    const repintar = () => { cuadroEV(); };
+    box.querySelectorAll('[data-k]').forEach(inp => {
+      const ap = () => {
+        const p = inp.dataset.k;
+        if (inp.type === 'checkbox') k[p] = inp.checked;
+        else if (p === 'nombre' || p === 'forma') k[p] = inp.value;
+        else if (p === 'ancho') k.ancho = +inp.value / 100;
+        else if (p === 'linea') k.linea = +inp.value;
+        else if (p === 'inicio') k.inicio = Math.max(0, +inp.value || 0);
+        else if (p === 'dur') k.dur = Math.max(0.3, +inp.value || 0.3);
+        else k[p] = +inp.value;
+        if (p === 'inicio' || p === 'dur' || p === 'linea' || p === 'nombre') pintarLineaEV();
+        if (p === 'vol' || p === 'mute') sincronizarEV(clipEnEV(EV.t), EV.play);
+        repintar();
+      };
+      inp.oninput = ap; inp.onchange = () => { ap(); guardarProyectoEV(); if (inp.dataset.k === 'inicio' || inp.dataset.k === 'dur') pintarInspectorEV(); };
+      inp.addEventListener('keydown', e => e.stopPropagation());
+    });
+    box.querySelectorAll('[data-pos]').forEach(b => b.onclick = () => { const [x, y] = b.dataset.pos.split(',').map(Number); k.x = x; k.y = y; guardarProyectoEV(); repintar(); });
+    $('evCapaLlena').onclick = () => { const m = EV.medios[k.blob] || {}, cv = $('evLienzo'); k.x = 0.5; k.y = 0.5; k.ancho = m.w && m.h ? Math.max(1, (cv.height / cv.width) * (m.w / m.h)) : 1; k.forma = 'normal'; k.borde = false; k.sombra = false; guardarProyectoEV(); pintarInspectorEV(); repintar(); };
+    $('evCapaAqui').onclick = () => { k.inicio = EV.t; guardarProyectoEV(); pintarLineaEV(); pintarInspectorEV(); verEnEV(EV.t); };
+    $('evCapaDup').onclick = () => { const c = { ...k, id:nid(), inicio:k.inicio + k.dur }; c.linea = lineaLibreEV(c.inicio, c.dur, k.linea); capasEV().push(c); EV.sel = { tipo:'capa', id:c.id }; guardarProyectoEV(); pintarTodoEV(); };
+    $('evCapaBorrar').onclick = () => borrarSelEV();
+  };
+}
+{ const antes = borrarSelEV;
+  borrarSelEV = function(){
+    const k = capaSel(); if (!k) return antes.apply(this, arguments);
+    EV.p.capas = capasEV().filter(x => x.id !== k.id); EV.sel = null; guardarProyectoEV(); pintarTodoEV();
+  };
+}
+// «Dividir» con una capa elegida la parte en dos en la línea roja
+{ const antes = dividirEV;
+  dividirEV = function(){
+    const k = capaSel(); if (!k) return antes.apply(this, arguments);
+    const d = EV.t - k.inicio; if (d < 0.2 || k.dur - d < 0.2) return toast('Pon la línea roja dentro de la capa para dividirla');
+    const b = { ...k, id:nid(), inicio:EV.t, dur:k.dur - d, ini:(k.ini || 0) + (k.tipo === 'video' ? d : 0) };
+    k.dur = d; capasEV().push(b); EV.sel = { tipo:'capa', id:b.id }; guardarProyectoEV(); pintarTodoEV(); toast('✂ Capa dividida');
+  };
+}
+
+/* ---------- vista previa: mover y cambiar el tamaño con el mouse o el dedo ---------- */
+(function(){
+  const cv = $('evLienzo'); if (!cv) return;
+  const punto = e => { const b = cv.getBoundingClientRect(); return { b, X:(e.clientX - b.left) / b.width * cv.width, Y:(e.clientY - b.top) / b.height * cv.height }; };
+  const encima = (X, Y) => (EV.cajasCapa || []).slice().reverse().find(c => X >= c.x0 && X <= c.x1 && Y >= c.y0 && Y <= c.y1);
+  const enTexto = (X, Y) => (EV.cajasTexto || []).some(c => X >= c.x0 && X <= c.x1 && Y >= c.y0 && Y <= c.y1);
+  const esquina = (c, X, Y, b) => { const g = Math.max(14 * cv.width / b.width, Math.min(cv.width, cv.height) * 0.025); return Math.abs(X - c.x1) < g && Math.abs(Y - c.y1) < g; };
+  cv.addEventListener('pointerdown', e => {
+    const { b, X, Y } = punto(e);
+    const sel = capaSel(), cajaSel = sel && (EV.cajasCapa || []).find(c => c.id === sel.id);
+    const redim = cajaSel && esquina(cajaSel, X, Y, b);
+    if (!redim && enTexto(X, Y)) return;           // los textos están al frente
+    const caja = redim ? cajaSel : encima(X, Y); if (!caja) return;
+    const k = capasEV().find(x => x.id === caja.id); if (!k) return;
+    e.preventDefault(); e.stopImmediatePropagation(); if (EV.play) reproducirEV(false);
+    if (!sel || sel.id !== k.id){ EV.sel = { tipo:'capa', id:k.id }; pintarLineaEV(); tabEV('editar'); cuadroEV(); }
+    cv.setPointerCapture(e.pointerId);
+    const x0 = k.x, y0 = k.y, px = X, py = Y; let movido = false;
+    const mover = ev => {
+      const p = punto(ev); if (Math.hypot(p.X - px, p.Y - py) > 3) movido = true; if (!movido) return;
+      if (redim) k.ancho = Math.max(0.04, Math.min(2, 2 * Math.abs(p.X - k.x * cv.width) / cv.width));
+      else {
+        let nx = x0 + (p.X - px) / cv.width, ny = y0 + (p.Y - py) / cv.height;
+        if (Math.abs(nx - 0.5) < 0.015) nx = 0.5; if (Math.abs(ny - 0.5) < 0.015) ny = 0.5;   // se pega al centro
+        k.x = Math.max(-0.2, Math.min(1.2, nx)); k.y = Math.max(-0.2, Math.min(1.2, ny));
+      }
+      cuadroEV();
+    };
+    const fin = () => { cv.removeEventListener('pointermove', mover); cv.removeEventListener('pointerup', fin); if (movido){ guardarProyectoEV(); pintarInspectorEV(); } };
+    cv.addEventListener('pointermove', mover); cv.addEventListener('pointerup', fin);
+  }, true);
+  cv.addEventListener('pointermove', e => {
+    if (e.buttons) return;
+    const { b, X, Y } = punto(e), sel = capaSel(), cs = sel && (EV.cajasCapa || []).find(c => c.id === sel.id);
+    if (cs && esquina(cs, X, Y, b)) cv.style.cursor = 'nwse-resize';
+    else if (!enTexto(X, Y) && encima(X, Y)) cv.style.cursor = 'move';
+  });
+})();
+
+/* ---------- arranque: línea de capas, botón en «Subir» y «Encima» en Mis archivos ---------- */
+(function(){
+  const pv = $('evPistaVideo'); if (!pv || $('evCapas')) return;
+  const box = document.createElement('div'); box.id = 'evCapas'; pv.before(box);
+  const inp = document.createElement('input'); inp.type = 'file'; inp.id = 'evArchivoCapa'; inp.multiple = true; inp.hidden = true;
+  inp.accept = 'image/*,video/*,.pdf,application/pdf,.pptx,.ppsx';
+  inp.onchange = async () => { const f = [...inp.files]; inp.value = ''; const d = destinoCapaEV || { linea:null, t:EV.t }; destinoCapaEV = null; if (f.length) await agregarArchivosCapaEV(f, d.linea, d.t); };
+  document.body.appendChild(inp);
+  const subir = $('evSubirBtn');
+  if (subir){ const b = document.createElement('button'); b.className = 'bigbtn'; b.id = 'evSubirCapa'; b.innerHTML = '⧉ Poner <b>encima</b> del video (foto, video, PDF o PowerPoint)'; b.title = 'Se agrega en una línea encima del video, donde está la línea roja'; b.onclick = () => elegirArchivoCapaEV(null); subir.after(b); }
+})();
+{ const antes = pintarBibliotecaEV;
+  pintarBibliotecaEV = async function(){
+    await antes.apply(this, arguments);
+    document.querySelectorAll('#evBiblio .evMedio').forEach(x => {
+      const m = EV.medios[x.dataset.id] || {}; if (m.tipo === 'audio' || x.querySelector('.evEncima')) return;
+      x.draggable = true; x.ondragstart = e => e.dataTransfer.setData('text/x-medio-ev', x.dataset.id);
+      const b = document.createElement('i'); b.className = 'evEncima'; b.textContent = '⧉ Encima'; b.title = 'Poner encima del video donde está la línea roja';
+      b.onclick = e => { e.stopPropagation(); agregarCapaDesdeMedioEV(x.dataset.id, null, EV.t); };
+      x.appendChild(b);
+    });
+  };
+}
 </script>

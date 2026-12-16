@@ -291,6 +291,7 @@ function dibujarCuadroEV(t, x, W0, H0){
       x.fillStyle = '#fff'; x.fillText(msg, W0 / 2, y + h / 2); x.restore();
     }
   }
+  if (typeof dibujarCapasEV === 'function') dibujarCapasEV(x, t, W0, H0, principal);   // fotos y videos encimados (83h)
   EV.p.textos.forEach(tx => dibujarTextoEV(x, tx, t, W0, H0, principal));
   x.restore();
 }
@@ -838,7 +839,7 @@ async function pintarBibliotecaEV(){
   b.innerHTML = ids.map(id => { const m = EV.medios[id] || {}; return `<button class="evMedio" data-id="${id}" title="Agregar al final del video">${m.thumb ? `<img src="${m.thumb}" alt="">` : `<span>${m.tipo === 'audio' ? '♪' : '🎞'}</span>`}<small>${esc(m.nombre || '')}${m.dur && m.tipo !== 'imagen' ? ' · ' + fmtT(m.dur) : ''}</small><i class="evQuitarMedio" data-q="${id}" title="Borrar de mis archivos">✕</i></button>`; }).join('');
   b.querySelectorAll('.evMedio').forEach(x => x.onclick = async e => {
     const q = e.target.closest('[data-q]');
-    if (q){ e.stopPropagation(); if (EV.p.clips.some(c => c.blob === q.dataset.q) || (EV.p.musica && EV.p.musica.blob === q.dataset.q)) return toast('Ese archivo se usa en tu video: quítalo primero de la línea de tiempo'); if (!confirm('¿Borrar este archivo?')) return; await borrarMedioEV(q.dataset.q); delete EV.medios[q.dataset.q]; pintarBibliotecaEV(); return; }
+    if (q){ e.stopPropagation(); if (EV.p.clips.some(c => c.blob === q.dataset.q) || (EV.p.capas || []).some(k => k.blob === q.dataset.q) || (EV.p.musica && EV.p.musica.blob === q.dataset.q)) return toast('Ese archivo se usa en tu video: quítalo primero de la línea de tiempo'); if (!confirm('¿Borrar este archivo?')) return; await borrarMedioEV(q.dataset.q); delete EV.medios[q.dataset.q]; pintarBibliotecaEV(); return; }
     const m = await cargarMedioEV(x.dataset.id);
     const hueco = EV.sel && EV.sel.tipo === 'clip' && EV.p.clips.find(c => c.id === EV.sel.id && c.hueco);
     if (m.tipo === 'audio') ponerMusicaEV(x.dataset.id, m); else if (hueco) reemplazarConMedioEV(hueco, x.dataset.id, m); else agregarClipEV(x.dataset.id, m);
