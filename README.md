@@ -159,6 +159,16 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## Número de versión
+
+Desde la v0.1.110 la versión sigue el formato **MAYOR.MENOR.PARCHE** (versionado semántico):
+
+- **MAYOR** (el primer número): cambios grandes que cambian la forma de usar el Diseñador o rompen lo anterior.
+- **MENOR** (el segundo): funciones nuevas que no rompen nada.
+- **PARCHE** (el tercero): arreglos y mejoras pequeñas.
+
+Las versiones de abajo (v1 a v110) usaban un solo número; la v110 equivale a la v0.1.110.
+
 ## v110: borrar archivos que se usan en un video
 
 - Antes, si los archivos marcados estaban dentro de un video (el abierto o uno de «Mis videos»), no se borraba nada y solo salía un aviso pequeño.
