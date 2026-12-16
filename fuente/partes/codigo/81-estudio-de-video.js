@@ -523,7 +523,8 @@ function reproducirEV(v){
   $('evFormato').onchange = e => { EV.p.formato = e.target.value; ajustarLienzoEV(); guardarProyectoEV(); verEnEV(EV.t); };
   $('evDeshacer').onclick = () => deshacerEV(-1); $('evRehacer').onclick = () => deshacerEV(1);
   $('evPlay').onclick = () => reproducirEV(); $('evInicio').onclick = () => { reproducirEV(false); verEnEV(0); };
-  $('evDividir').onclick = dividirEV; $('evBorrar').onclick = borrarSelEV;
+  // con flechas: así usan la versión más nueva de cada función (capas, varias capas…), no la de este momento
+  $('evDividir').onclick = () => dividirEV(); $('evBorrar').onclick = () => borrarSelEV();
   $('evZoomLinea').oninput = e => { EV.pps = +e.target.value; pintarLineaEV(); };
   $('evExportar').onclick = exportarEV; $('evCancelarExp').onclick = () => {
     EV.cancelado = true; EV.pausaExport = false;

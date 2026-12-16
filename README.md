@@ -159,6 +159,11 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v0.4.1: «Dividir» y la papelera funcionan con capas
+
+- El botón «✂ Dividir» y la papelera de arriba quedaban conectados a la versión original (solo la pista de Video): con una capa elegida no hacían nada. Ahora dividen y quitan capas.
+- Con varias capas elegidas, «Dividir» corta todas las que toca la línea roja.
+
 ## v0.4.0: varias capas a la vez, y sin encimarse en la misma línea
 
 - Elegir varias capas: Ctrl/⌘ + clic suma o quita, Mayús + clic elige un rango, y tocar «Capa N» elige toda la línea. Se arrastran juntas.

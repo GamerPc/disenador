@@ -524,7 +524,8 @@ function reproducirEV(v){
   $('evFormato').onchange = e => { EV.p.formato = e.target.value; ajustarLienzoEV(); guardarProyectoEV(); verEnEV(EV.t); };
   $('evDeshacer').onclick = () => deshacerEV(-1); $('evRehacer').onclick = () => deshacerEV(1);
   $('evPlay').onclick = () => reproducirEV(); $('evInicio').onclick = () => { reproducirEV(false); verEnEV(0); };
-  $('evDividir').onclick = dividirEV; $('evBorrar').onclick = borrarSelEV;
+  // con flechas: así usan la versión más nueva de cada función (capas, varias capas…), no la de este momento
+  $('evDividir').onclick = () => dividirEV(); $('evBorrar').onclick = () => borrarSelEV();
   $('evZoomLinea').oninput = e => { EV.pps = +e.target.value; pintarLineaEV(); };
   $('evExportar').onclick = exportarEV; $('evCancelarExp').onclick = () => {
     EV.cancelado = true; EV.pausaExport = false;
@@ -4469,5 +4470,18 @@ const capasMarcadasEV = () => EV.sel && EV.sel.tipo === 'capa' && EV.selCapas &&
     const ids = new Set(lista.map(k => k.id));
     EV.p.capas = capasEV().filter(k => !ids.has(k.id)); EV.sel = null; EV.selCapas = new Set();
     guardarProyectoEV(); pintarTodoEV(); toast('🗑 Quité ' + ids.size + ' capas');
+  };
+}
+
+// «Dividir» con varias capas elegidas corta todas las que toca la línea roja
+{ const antes = dividirEV;
+  dividirEV = function(){
+    const lista = capasMarcadasEV(); if (lista.length < 2) return antes.apply(this, arguments);
+    const t = EV.t, nuevas = [];
+    lista.forEach(k => { const d = t - k.inicio; if (d < 0.2 || k.dur - d < 0.2) return;
+      const b = { ...k, id:nid(), inicio:t, dur:k.dur - d, ini:(k.ini || 0) + (k.tipo === 'video' ? d : 0) }; k.dur = d; capasEV().push(b); nuevas.push(b.id); });
+    if (!nuevas.length) return toast('Pon la línea roja dentro de las capas para dividirlas');
+    EV.selCapas = new Set(nuevas); EV.sel = { tipo:'capa', id:nuevas[0] };
+    guardarProyectoEV(); pintarTodoEV(); toast('✂ ' + nuevas.length + ' capa' + (nuevas.length === 1 ? '' : 's') + ' dividida' + (nuevas.length === 1 ? '' : 's'));
   };
 }
