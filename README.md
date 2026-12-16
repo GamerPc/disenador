@@ -159,6 +159,13 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v0.3.0: acomodar lo de adentro de la forma y enfocar la cara
+
+- En Editar de una capa, el recuadro «Lo que se ve adentro»: Acercar, Izq. ↔ der., Arriba ↕ abajo y «↺ Centrar». Lo de adentro siempre cubre la forma (no se ven orillas vacías).
+- «✋ Acomodar con el mouse» (o doble clic en la capa): arrastrar mueve lo de adentro y no la capa; la rueda del mouse acerca o aleja.
+- «🙂 Enfocar mi cara»: busca el rostro y lo centra un poco arriba, con acercamiento automático. Usa MediaPipe Face Detection (Apache-2.0), que se descarga de jsDelivr solo la primera vez (unos 6 MB) y corre en el equipo.
+- «Seguir mi cara si me muevo» (videos): revisa el video completo y el encuadre sigue la cara, suavizado para que no tiemble.
+
 ## v0.2.1: las capas se ven aunque la pista de Video esté vacía
 
 - El video dura lo que la pista principal o hasta donde llegue la última capa (lo más largo). Antes, sin nada en la pista de Video, medía 0:00, el letrero «Tu video empieza aquí» tapaba las capas y no se podía reproducir ni exportar.

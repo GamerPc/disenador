@@ -32,8 +32,8 @@ function dibujarCapasEV(x, t, W0, H0, principal){
     const camino = () => caminoFormaEV(x, k.forma || 'normal', cx, cy, dw, dh);
     if (k.sombra){ x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = Math.min(W0, H0) * 0.03; x.shadowOffsetY = Math.min(W0, H0) * 0.008; camino(); x.fillStyle = '#000'; x.fill(); x.restore(); }
     x.save(); camino(); x.clip();
-    const z = Math.max(dw / m.w, dh / m.h) * (k.zoom || 1), iw = m.w * z, ih = m.h * z;
-    try { x.drawImage(m.el, cx - iw / 2 + (k.mx || 0) * iw, cy - ih / 2 + (k.my || 0) * ih, iw, ih); } catch (e) {}
+    const e = typeof encuadreCapaEV === 'function' ? encuadreCapaEV(k, m, dw, dh, local) : (() => { const z = Math.max(dw / m.w, dh / m.h) * (k.zoom || 1); return { iw:m.w * z, ih:m.h * z, ox:0, oy:0 }; })();
+    try { x.drawImage(m.el, cx - e.iw / 2 + e.ox, cy - e.ih / 2 + e.oy, e.iw, e.ih); } catch (er) {}
     x.restore();
     if (k.borde){ camino(); x.lineJoin = 'round'; x.lineWidth = Math.max(3, Math.min(dw, dh) * (k.grosor || 0.025)); x.strokeStyle = k.colorBorde || '#ffffff'; x.stroke(); }
     x.restore();
@@ -229,7 +229,16 @@ function pintarCapasLineaEV(){
       <div class="evFormaCapa"><span>Forma</span>${botonesFormaEV(k.forma || 'normal', 'data-forma')}</div>
       <button class="bigbtn" id="evCapaBurbuja">⭕ Como burbuja en la esquina (círculo con borde)</button>
       <label class="fila"><span>Recorte</span><select data-k="recorte">${Object.entries(RECORTES_EV).map(([v, n]) => `<option value="${v}"${(k.recorte || 'original') === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
-      <label class="fila"><span>Acercar adentro</span><input type="range" min="1" max="3" step="0.05" data-k="zoom" value="${k.zoom || 1}" aria-label="Acercar el contenido dentro de la forma"></label>
+      <div class="evEncuadre">
+        <span class="evEncTit">Lo que se ve adentro</span>
+        <button class="bigbtn" id="evCapaCara">🙂 Enfocar mi cara</button>
+        ${video ? `<label class="filaCheck"><input type="checkbox" id="evCapaSeguir"${k.seguir ? ' checked' : ''}> Seguir mi cara si me muevo</label>` : ''}
+        <p class="hint evCaraAviso" aria-live="polite"></p>
+        <label class="fila"><span>Acercar</span><input type="range" min="1" max="4" step="0.05" data-k="zoom" value="${k.zoom || 1}" aria-label="Acercar lo de adentro"></label>
+        <label class="fila"><span>Izq. ↔ der.</span><input type="range" min="-0.5" max="0.5" step="0.01" data-k="mx" value="${-(k.mx || 0)}" aria-label="Mover lo de adentro a la izquierda o derecha"${k.seguir ? ' disabled' : ''}></label>
+        <label class="fila"><span>Arriba ↕ abajo</span><input type="range" min="-0.5" max="0.5" step="0.01" data-k="my" value="${-(k.my || 0)}" aria-label="Mover lo de adentro arriba o abajo"${k.seguir ? ' disabled' : ''}></label>
+        <div class="fila evBotonesCapa"><button class="pb${EV.encuadre ? ' on' : ''}" id="evCapaEncuadre" aria-pressed="${!!EV.encuadre}" title="Arrastra dentro de la forma para acomodar lo de adentro; la rueda del mouse acerca o aleja">✋ Acomodar con el mouse</button><button class="pb" id="evCapaCentrar">↺ Centrar</button></div>
+      </div>
       <label class="filaCheck"><input type="checkbox" data-k="borde"${k.borde ? ' checked' : ''}> Borde <input type="color" data-k="colorBorde" value="${k.colorBorde || '#ffffff'}" aria-label="Color del borde" class="evColorBorde"></label>
       <label class="filaCheck"><input type="checkbox" data-k="sombra"${k.sombra ? ' checked' : ''}> Sombra</label>
       <label class="filaCheck"><input type="checkbox" data-k="fundido"${k.fundido ? ' checked' : ''}> Aparecer y desaparecer suave</label>
@@ -247,6 +256,7 @@ function pintarCapasLineaEV(){
         else if (p === 'linea') k.linea = +inp.value;
         else if (p === 'inicio') k.inicio = Math.max(0, +inp.value || 0);
         else if (p === 'dur') k.dur = Math.max(0.3, +inp.value || 0.3);
+        else if (p === 'mx' || p === 'my') k[p] = -(+inp.value);   // deslizar a la derecha = ver más de la derecha
         else k[p] = +inp.value;
         if (p === 'inicio' || p === 'dur' || p === 'linea' || p === 'nombre') pintarLineaEV();
         if (p === 'vol' || p === 'mute') sincronizarEV(clipEnEV(EV.t), EV.play);
@@ -264,6 +274,13 @@ function pintarCapasLineaEV(){
       guardarProyectoEV(); pintarInspectorEV(); repintar();
     });
     $('evCapaBurbuja').onclick = () => { const cv = $('evLienzo'), lado = 0.3 * Math.min(cv.width, cv.height) / cv.width; Object.assign(k, { forma:'circulo', recorte:'cuadrado', ancho:lado, x:1 - lado / 2 - 0.03, y:1 - (lado * cv.width / cv.height) / 2 - 0.05, borde:true, colorBorde:k.colorBorde || '#ffffff', sombra:true }); guardarProyectoEV(); pintarInspectorEV(); repintar(); };
+    $('evCapaCara').onclick = async () => { const b = $('evCapaCara'); b.disabled = true; const seg = $('evCapaSeguir') ? $('evCapaSeguir').checked : false; const ok = await enfocarCaraEV(k, seg); b.disabled = false; if (ok){ const aviso = document.querySelector('.evCaraAviso').textContent; pintarInspectorEV(); avisoCaraEV(aviso); } };
+    if ($('evCapaSeguir')) $('evCapaSeguir').onchange = async () => {
+      if ($('evCapaSeguir').checked){ $('evCapaSeguir').disabled = true; const ok = await enfocarCaraEV(k, true); const aviso = document.querySelector('.evCaraAviso').textContent; if (!ok) k.seguir = false; pintarInspectorEV(); avisoCaraEV(aviso); }
+      else { k.seguir = false; guardarProyectoEV(); pintarInspectorEV(); cuadroEV(); }
+    };
+    $('evCapaEncuadre').onclick = () => { EV.encuadre = !EV.encuadre; pintarInspectorEV(); if (EV.encuadre) toast('✋ Arrastra dentro de la forma para acomodar; la rueda del mouse acerca o aleja. Toca otra vez el botón para terminar.'); };
+    $('evCapaCentrar').onclick = () => { k.mx = 0; k.my = 0; k.zoom = 1; k.seguir = false; guardarProyectoEV(); pintarInspectorEV(); repintar(); };
     $('evCapaLlena').onclick = () => { const m = EV.medios[k.blob] || {}, cv = $('evLienzo'); k.x = 0.5; k.y = 0.5; k.recorte = 'original'; k.zoom = 1; k.ancho = m.w && m.h ? Math.max(1, (cv.height / cv.width) * (m.w / m.h)) : 1; k.forma = 'normal'; k.borde = false; k.sombra = false; guardarProyectoEV(); pintarInspectorEV(); repintar(); };
     $('evCapaAqui').onclick = () => { k.inicio = EV.t; guardarProyectoEV(); pintarLineaEV(); pintarInspectorEV(); verEnEV(EV.t); };
     $('evCapaDup').onclick = () => { const c = { ...k, id:nid(), inicio:k.inicio + k.dur }; c.linea = lineaLibreEV(c.inicio, c.dur, k.linea); capasEV().push(c); EV.sel = { tipo:'capa', id:c.id }; guardarProyectoEV(); pintarTodoEV(); };
@@ -304,9 +321,15 @@ function pintarCapasLineaEV(){
     if (!sel || sel.id !== k.id){ EV.sel = { tipo:'capa', id:k.id }; pintarLineaEV(); tabEV('editar'); cuadroEV(); }
     cv.setPointerCapture(e.pointerId);
     const x0 = k.x, y0 = k.y, px = X, py = Y; let movido = false;
+    // modo «acomodar lo de adentro»: arrastrar mueve lo que se ve dentro de la forma, no la capa
+    const enc = !redim && EV.encuadre && sel && sel.id === k.id;
+    const m = EV.medios[k.blob] || {}, dwC = caja.x1 - caja.x0, dhC = caja.y1 - caja.y0;
+    const e0 = enc && m.w ? encuadreCapaEV(k, m, dwC, dhC, EV.t - k.inicio) : null;
+    if (enc && k.seguir){ k.seguir = false; toast('Dejé de seguir tu cara para que lo acomodes a mano'); }
     const mover = ev => {
       const p = punto(ev); if (Math.hypot(p.X - px, p.Y - py) > 3) movido = true; if (!movido) return;
-      if (redim) k.ancho = Math.max(0.04, Math.min(2, 2 * Math.abs(p.X - k.x * cv.width) / cv.width));
+      if (e0){ k.mx = e0.mx + (p.X - px) / e0.iw; k.my = e0.my + (p.Y - py) / e0.ih; const e = encuadreCapaEV(k, m, dwC, dhC, EV.t - k.inicio); k.mx = e.mx; k.my = e.my; }
+      else if (redim) k.ancho = Math.max(0.04, Math.min(2, 2 * Math.abs(p.X - k.x * cv.width) / cv.width));
       else {
         let nx = x0 + (p.X - px) / cv.width, ny = y0 + (p.Y - py) / cv.height;
         if (Math.abs(nx - 0.5) < 0.015) nx = 0.5; if (Math.abs(ny - 0.5) < 0.015) ny = 0.5;   // se pega al centro
@@ -317,10 +340,25 @@ function pintarCapasLineaEV(){
     const fin = () => { cv.removeEventListener('pointermove', mover); cv.removeEventListener('pointerup', fin); if (movido){ guardarProyectoEV(); pintarInspectorEV(); } };
     cv.addEventListener('pointermove', mover); cv.addEventListener('pointerup', fin);
   }, true);
+  cv.addEventListener('wheel', e => {
+    const sel = capaSel(); if (!sel) return;
+    const { X, Y } = punto(e), c = (EV.cajasCapa || []).find(q => q.id === sel.id);
+    if (!c || X < c.x0 || X > c.x1 || Y < c.y0 || Y > c.y1) return;
+    e.preventDefault();
+    sel.zoom = Math.max(1, Math.min(4, (sel.zoom || 1) * (e.deltaY < 0 ? 1.08 : 1 / 1.08)));
+    cuadroEV(); clearTimeout(cv._tz); cv._tz = setTimeout(() => { guardarProyectoEV(); pintarInspectorEV(); }, 400);
+  }, { passive:false });
+  cv.addEventListener('dblclick', e => {
+    const sel = capaSel(); if (!sel) return;
+    const { X, Y } = punto(e), c = (EV.cajasCapa || []).find(q => q.id === sel.id);
+    if (!c || X < c.x0 || X > c.x1 || Y < c.y0 || Y > c.y1) return;
+    EV.encuadre = !EV.encuadre; pintarInspectorEV(); toast(EV.encuadre ? '✋ Ahora arrastrar acomoda lo de adentro (doble clic para terminar)' : 'Listo: arrastrar vuelve a mover la capa');
+  });
   cv.addEventListener('pointermove', e => {
     if (e.buttons) return;
     const { b, X, Y } = punto(e), sel = capaSel(), cs = sel && (EV.cajasCapa || []).find(c => c.id === sel.id);
     if (cs && esquina(cs, X, Y, b)) cv.style.cursor = 'nwse-resize';
+    else if (EV.encuadre && cs && X >= cs.x0 && X <= cs.x1 && Y >= cs.y0 && Y <= cs.y1) cv.style.cursor = 'grab';
     else if (!enTexto(X, Y) && encima(X, Y)) cv.style.cursor = 'move';
   });
 })();
