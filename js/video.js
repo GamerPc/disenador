@@ -1194,7 +1194,12 @@ async function exportarEV(){
   await prepararSnapsEV();
   const stream = cv.captureStream(30);
   EV.recDest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
-  const mime = mimeGrab(), rec = new MediaRecorder(stream, mime ? { mimeType:mime, videoBitsPerSecond:(typeof CALIDADES_EV !== 'undefined' ? CALIDADES_EV[calidadEV()].bps : 6e6), audioBitsPerSecond:160000 } : {});
+  // formatos a probar: para 1080p, H.264 nivel 4 (el nivel 3.1 de siempre solo llega a 720p y la tarjeta de video lo rechaza)
+  const grande = cv.width * cv.height > 1280 * 720;
+  const candidatos = [...(grande ? ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.4d0028,mp4a.40.2', 'video/mp4;codecs=avc1.42E028,mp4a.40.2'] : []), ...tiposGrabacion]
+    .filter((t, i, a) => a.indexOf(t) === i && MediaRecorder.isTypeSupported(t));
+  const intento = EV.intentoExport || 0, mime = candidatos[intento] || '';
+  const rec = new MediaRecorder(stream, mime ? { mimeType:mime, videoBitsPerSecond:(typeof CALIDADES_EV !== 'undefined' ? CALIDADES_EV[calidadEV()].bps : 6e6), audioBitsPerSecond:160000 } : {});
   const partes = []; rec.ondataavailable = e => e.data.size && partes.push(e.data);
   // la grabadora del navegador puede detenerse sola (falta de memoria, error del códec…): se detecta y no se espera para siempre
   let recDetenida = false, alDetener = null, errorRec = null;
@@ -1229,7 +1234,15 @@ async function exportarEV(){
   });
   stream.getVideoTracks().forEach(t => t.stop());
   clearInterval(prog); EV.exportando = false; $('evExportando').hidden = true;
-  if (EV.cancelado) return toast('Exportación cancelada');
+  if (EV.cancelado){ EV.intentoExport = 0; return toast('Exportación cancelada'); }
+  // falló al empezar: se intenta solo con el siguiente formato
+  if ((!partes.length || (errorRec && EV.t < 3)) && intento + 1 < candidatos.length){
+    EV.intentoExport = intento + 1;
+    toast('Ese formato no funcionó en esta compu' + (errorRec ? ' (' + errorRec + ')' : '') + '; probando otro…');
+    await new Promise(r => setTimeout(r, 300));
+    return exportarEV();
+  }
+  EV.intentoExport = 0;
   if (!partes.length) return toast('⚠ No se pudo crear el video' + (errorRec ? ' (' + errorRec + ')' : '') + '. Prueba con Calidad «Normal (720p)» y deja la ventana a la vista.');
   const tipo = (rec.mimeType || 'video/webm').split(';')[0], ext = tipo.includes('mp4') ? 'mp4' : 'webm';
   const blob = new Blob(partes, { type:tipo });
@@ -3328,10 +3341,11 @@ const calidadEV = () => CALIDADES_EV[leerLS('disenador_calidadVideo') || 'alta']
   const sel = l.querySelector('select'); sel.value = calidadEV();
   sel.onchange = () => { guardarLS('disenador_calidadVideo', sel.value); ajustarLienzoEV(); verEnEV(EV.t); toast(sel.value === 'alta' ? '✨ Calidad alta: tu video saldrá en 1080p' : 'Calidad normal: 720p (más ligero y rápido de exportar)'); };
 })();
-{ const antes = ajustarLienzoEV;
-  ajustarLienzoEV = function(){
-    antes.apply(this, arguments);
-    const [w, h] = CALIDADES_EV[calidadEV()].tam[EV.p.formato] || FORMATOS_EV[EV.p.formato] || [1280, 720], cv = $('evLienzo');
-    if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; if (typeof verEnEV === 'function' && EV.p) verEnEV(EV.t || 0); }
-  };
-}
+// un solo cambio de tamaño (antes pasaba por 720p y luego 1080p)
+ajustarLienzoEV = function(){
+  if (!CALIDADES_EV[calidadEV()].tam[EV.p.formato]) EV.p.formato = '16:9';
+  const [w, h] = CALIDADES_EV[calidadEV()].tam[EV.p.formato], cv = $('evLienzo');
+  if (EV.exportando) return;          // nunca se cambia el tamaño mientras se crea el video
+  if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
+  $('evFormato').value = EV.p.formato;
+};

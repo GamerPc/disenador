@@ -209,13 +209,14 @@ const calidadEV = () => CALIDADES_EV[leerLS('disenador_calidadVideo') || 'alta']
   const sel = l.querySelector('select'); sel.value = calidadEV();
   sel.onchange = () => { guardarLS('disenador_calidadVideo', sel.value); ajustarLienzoEV(); verEnEV(EV.t); toast(sel.value === 'alta' ? '✨ Calidad alta: tu video saldrá en 1080p' : 'Calidad normal: 720p (más ligero y rápido de exportar)'); };
 })();
-{ const antes = ajustarLienzoEV;
-  ajustarLienzoEV = function(){
-    antes.apply(this, arguments);
-    const [w, h] = CALIDADES_EV[calidadEV()].tam[EV.p.formato] || FORMATOS_EV[EV.p.formato] || [1280, 720], cv = $('evLienzo');
-    if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; if (typeof verEnEV === 'function' && EV.p) verEnEV(EV.t || 0); }
-  };
-}
+// un solo cambio de tamaño (antes pasaba por 720p y luego 1080p)
+ajustarLienzoEV = function(){
+  if (!CALIDADES_EV[calidadEV()].tam[EV.p.formato]) EV.p.formato = '16:9';
+  const [w, h] = CALIDADES_EV[calidadEV()].tam[EV.p.formato], cv = $('evLienzo');
+  if (EV.exportando) return;          // nunca se cambia el tamaño mientras se crea el video
+  if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
+  $('evFormato').value = EV.p.formato;
+};
 /* =========================================================
    PLANTILLAS «NEÓN Y TECNOLOGÍA» (posts para redes)
    Fondos azul-morado, textos con brillo y degradado, pantallas en líneas (wireframes),

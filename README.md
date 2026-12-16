@@ -159,6 +159,11 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v105: exportar en 1080p funciona en cualquier compu (reintenta solo con otro formato)
+- El MP4 se pedía con H.264 nivel 3.1 (`avc1.42E01F`), que solo llega a 720p. Con 1080p, algunas tarjetas de video lo rechazan y la grabadora se detiene apenas empieza. Para 1080p ahora se prueba primero H.264 nivel 4 (`avc1.640028`, `4d0028`, `42E028`).
+- Si un formato falla al empezar, la exportación **reintenta sola** con el siguiente (otras variantes de MP4 y luego WebM VP9/VP8), sin que la persona haga nada. El aviso dice qué falló.
+- Al ajustar el lienzo ya no cambia de tamaño dos veces (720p → 1080p), y nunca cambia mientras se exporta.
+
 ## v104: el video sí se descarga al terminar y «Cancelar» responde al momento
 - Al terminar (o al cancelar) se esperaba el aviso «ya me detuve» de la grabadora del navegador. Si esta se había detenido sola antes (por memoria o por el códec), el aviso nunca llegaba: la barra se llenaba y no descargaba nada, y «Cancelar» no hacía nada. Ahora:
   - si la grabadora ya estaba detenida, sigue al momento (y como último recurso, a los 4 s);
