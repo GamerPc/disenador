@@ -518,7 +518,12 @@ function reproducirEV(v){
   $('evPlay').onclick = () => reproducirEV(); $('evInicio').onclick = () => { reproducirEV(false); verEnEV(0); };
   $('evDividir').onclick = dividirEV; $('evBorrar').onclick = borrarSelEV;
   $('evZoomLinea').oninput = e => { EV.pps = +e.target.value; pintarLineaEV(); };
-  $('evExportar').onclick = exportarEV; $('evCancelarExp').onclick = () => { EV.cancelado = true; };
+  $('evExportar').onclick = exportarEV; $('evCancelarExp').onclick = () => {
+    EV.cancelado = true; EV.pausaExport = false;
+    if (EV.play) reproducirEV(false);
+    if (EV.alTerminar){ const f = EV.alTerminar; EV.alTerminar = null; f(); }
+    $('evExportando').hidden = true;
+  };
   // subir
   $('evSubirBtn').onclick = () => $('evArchivo').click();
   $('evArchivo').onchange = async e => { for (const f of e.target.files) await agregarArchivoEV(f); e.target.value = ''; };
@@ -1190,6 +1195,10 @@ async function exportarEV(){
   EV.recDest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
   const mime = mimeGrab(), rec = new MediaRecorder(stream, mime ? { mimeType:mime, videoBitsPerSecond:(typeof CALIDADES_EV !== 'undefined' ? CALIDADES_EV[calidadEV()].bps : 6e6), audioBitsPerSecond:160000 } : {});
   const partes = []; rec.ondataavailable = e => e.data.size && partes.push(e.data);
+  // la grabadora del navegador puede detenerse sola (falta de memoria, error del códec…): se detecta y no se espera para siempre
+  let recDetenida = false, alDetener = null, errorRec = null;
+  rec.onstop = () => { recDetenida = true; if (alDetener) alDetener(); };
+  rec.onerror = e => { errorRec = (e && e.error && (e.error.message || e.error.name)) || 'error de la grabadora'; console.warn('exportar:', errorRec); };
   EV.cancelado = false; EV.exportando = true; $('evExportando').hidden = false;
   let tAnt = -1, desde = performance.now();
   const prog = setInterval(() => {
@@ -1198,11 +1207,12 @@ async function exportarEV(){
     const quieto = !EV.pausaExport && !document.hidden && performance.now() - desde > 8000;
     $('evProgTxt').textContent = fmtT(EV.t) + ' de ' + fmtT(total) + (EV.pausaExport ? ' — ⏸ en pausa: regresa a esta ventana para que siga' : quieto ? ' — parece detenido; si no avanza, toca Cancelar y vuelve a exportar' : '');
     if (EV.cancelado && EV.play) reproducirEV(false);
+    if (recDetenida && EV.play && !EV.cancelado){ errorRec = errorRec || 'la grabadora se detuvo'; reproducirEV(false); if (EV.alTerminar){ const f = EV.alTerminar; EV.alTerminar = null; f(); } }
   }, 200);
   // Chrome deja de dibujar cuando la ventana se oculta o se tapa: se pausa y se retoma al volver (el video no se salta partes)
   const alOcultar = () => {
     if (!EV.exportando || EV.cancelado) return;
-    if (document.hidden && EV.play){ EV.pausaExport = true; try { rec.pause(); } catch (e) {} reproducirEV(false); }
+    if (document.hidden && EV.play && EV.t < total - 0.1){ EV.pausaExport = true; try { rec.pause(); } catch (e) {} reproducirEV(false); }
     else if (!document.hidden && EV.pausaExport){ verEnEV(EV.t); setTimeout(() => { if (!EV.pausaExport || EV.cancelado) return; EV.pausaExport = false; try { rec.resume(); } catch (e) {} reproducirEV(true); }, 500); }
   };
   document.addEventListener('visibilitychange', alOcultar);
@@ -1211,12 +1221,18 @@ async function exportarEV(){
   rec.start(500);
   await new Promise(ok => { EV.alTerminar = ok; reproducirEV(true); const vigila = setInterval(() => { if (EV.cancelado || (!EV.play && !EV.pausaExport && !prepSnapsEV)){ clearInterval(vigila); setTimeout(ok, 300); } }, 200); });
   document.removeEventListener('visibilitychange', alOcultar); EV.pausaExport = false;
-  await new Promise(ok => { rec.onstop = ok; try { rec.stop(); } catch (e) { ok(); } });
+  await new Promise(ok => {
+    if (recDetenida || rec.state === 'inactive') return ok();
+    alDetener = ok; try { rec.stop(); } catch (e) { ok(); }
+    setTimeout(ok, 4000);   // por si el navegador nunca avisa
+  });
   stream.getVideoTracks().forEach(t => t.stop());
   clearInterval(prog); EV.exportando = false; $('evExportando').hidden = true;
   if (EV.cancelado) return toast('Exportación cancelada');
+  if (!partes.length) return toast('⚠ No se pudo crear el video' + (errorRec ? ' (' + errorRec + ')' : '') + '. Prueba con Calidad «Normal (720p)» y deja la ventana a la vista.');
   const tipo = (rec.mimeType || 'video/webm').split(';')[0], ext = tipo.includes('mp4') ? 'mp4' : 'webm';
   const blob = new Blob(partes, { type:tipo });
   bajarBlob(blob, (EV.p.nombre || 'Mi video').replace(/[\\/:*?"<>|]/g, '') + '.' + ext);
   toast('✓ Video descargado (' + (blob.size / 1048576).toFixed(1) + ' MB, ' + ext.toUpperCase() + ')' + (ext === 'webm' ? '. Si WhatsApp no lo acepta, créalo desde Chrome actualizado (sale en MP4).' : ''));
+  if (errorRec && EV.t < total - 1) setTimeout(() => toast('⚠ La grabadora del navegador se detuvo en ' + fmtT(EV.t) + ': se descargó hasta ahí. Prueba con Calidad «Normal (720p)» y deja la ventana a la vista.'), 2500);
 }

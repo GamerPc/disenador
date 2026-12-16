@@ -159,6 +159,14 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v104: el video sí se descarga al terminar y «Cancelar» responde al momento
+- Al terminar (o al cancelar) se esperaba el aviso «ya me detuve» de la grabadora del navegador. Si esta se había detenido sola antes (por memoria o por el códec), el aviso nunca llegaba: la barra se llenaba y no descargaba nada, y «Cancelar» no hacía nada. Ahora:
+  - si la grabadora ya estaba detenida, sigue al momento (y como último recurso, a los 4 s);
+  - si se detiene a la mitad, se descarga lo grabado hasta ahí y lo avisa;
+  - **Cancelar** cierra la ventana al instante.
+- Si no se grabó nada, avisa y sugiere Calidad «Normal (720p)».
+- Probado: exportación completa de 4 min 8 s en 1080p con dos partes, transición y ruido quitado; cancelar a la mitad; y la grabadora deteniéndose sola.
+
 ## v103: la exportación de video ya no se traba
 - **Ventana oculta o tapada:** cuando cambias de pestaña, minimizas Chrome o lo tapa otra ventana, Chrome deja de dibujar cuadros y la exportación se quedaba en «0:00 de …». Ahora se **pausa sola** con el aviso «⏸ en pausa: regresa a esta ventana para que siga» y **sigue sola** al volver, sin saltarse partes.
 - **Transiciones:** si no se podía preparar el cuadro de una transición, se reintentaba sin fin y la reproducción nunca empezaba (o la exportación terminaba vacía). Ahora se intenta una vez y la transición usa el cuadro en vivo.
