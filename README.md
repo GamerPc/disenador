@@ -159,6 +159,18 @@ Pruebas de reglas de Firestore (necesitan Node.js y Java 21 o posterior): desde 
 
 Aún no se ha elegido una licencia. Mientras no agreguen un archivo `LICENSE`, el código es de sus autores y nadie más puede reutilizarlo legalmente. Si quieren que otros puedan usarlo y mejorarlo, pueden agregar una (por ejemplo MIT o GPL) desde GitHub: **Add file → Create new file → `LICENSE` → Choose a license template**.
 
+## v99: «Cancelar» ya no se traba y botón «🔍 Revisar mi red»
+- Al cancelar el código del teléfono, la ventana de diapositivas lo volvía a abrir sin parar. Ahora solo se abre con «📱 Mostrar el código». También hay botones «Usar la cámara de la compu» y «Solo mi voz».
+- **🔍 Revisar mi red** (en el panel del teléfono) revisa paso por paso:
+  - internet;
+  - el servidor para encontrarse (nube);
+  - la red local;
+  - la conexión directa (STUN);
+  - el relé (TURN).
+
+  Al final dice si el problema es de la red de la compu o del lado del teléfono, y qué hacer.
+- La página del teléfono muestra en qué paso va (1 de 3, 2 de 3, 3 de 3) y, si tarda más de 25 s, qué revisar.
+
 ## v98: la cámara del teléfono conecta aunque la red no deje la conexión directa
 - La compu y el teléfono ahora también pueden conectarse por un **relé de internet** (TURN, Open Relay de Metered, gratuito, con autenticación estática calculada en el navegador). Antes solo había conexión directa (STUN), que falla con datos móviles, Wi-Fi de invitados o de escuela, routers que aíslan los equipos o VPN. Si la directa funciona, se sigue usando la directa.
 - Opcional en `config.js`: `meteredApp` + `meteredKey` (cuenta gratis de Metered, 20 GB/mes) o `turn: [...]` con servidores propios.

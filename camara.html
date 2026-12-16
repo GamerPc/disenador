@@ -180,10 +180,11 @@
   }
   function esperarICE(p, ms){ return new Promise(ok => { if (p.iceGatheringState === 'complete') return ok(); const t = setTimeout(ok, ms); p.addEventListener('icegatheringstatechange', () => { if (p.iceGatheringState === 'complete'){ clearTimeout(t); ok(); } }); }); }
   async function conectar(){
-    estado('Buscando tu compu…');
+    estado('Paso 1 de 3: buscando tu compu…');
     const d = await SENAL.leer(codigo);
     if (!d || !d.offer) return estado('Este código ya no sirve. En la compu toca «Usar la cámara de mi teléfono» otra vez y escanea el nuevo código.', 'mal');
     if (d.answer) return estado('Este código ya lo usó otro teléfono. Pide un código nuevo en la compu.', 'mal');
+    estado('Paso 2 de 3: preparando la conexión…');
     pc = new RTCPeerConnection({ iceServers:await servidoresHieloTel() });
     pc.ondatachannel = e => { dc = e.channel; dc.binaryType = 'arraybuffer'; dc.onopen = () => { estado('✓ Conectado con la compu. Ya puedes grabar desde el Estudio de video.', 'ok'); mandarInfo(); };
       dc.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (x) { return; }
@@ -200,7 +201,8 @@
     await pc.setLocalDescription(await pc.createAnswer());
     await esperarICE(pc, 4000);
     await SENAL.responder(codigo, pc.localDescription.sdp);
-    estado('Conectando con la compu…');
+    estado('Paso 3 de 3: conectando con la compu… (puede tardar unos segundos)');
+    setTimeout(() => { if (pc && pc.connectionState !== 'connected' && !(dc && dc.readyState === 'open')) estado('La conexión está tardando. Revisa que la compu siga mostrando el código, que tenga internet, y en la compu toca «🔍 Revisar mi red». Si no avanza, pide un código nuevo y vuelve a escanearlo.', 'mal'); }, 25000);
     pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') estado('No se pudo conectar. Prueba: 1) compu y teléfono en la misma red Wi-Fi (no la de invitados), 2) apaga la VPN, 3) en la compu toca «Intentar otra vez» y escanea el código nuevo.', 'mal'); };
   }
   async function pantallaEncendida(){ try { if ('wakeLock' in navigator && document.visibilityState === 'visible') wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
@@ -212,7 +214,7 @@
     try { await abrirCamara(); }
     catch (e) { return estado('Necesito permiso para usar la cámara y el micrófono. Toca el candado de la barra de direcciones y permítelos.', 'mal'); }
     pantallaEncendida();
-    try { await conectar(); } catch (e) { estado('No se pudo conectar: ' + e.message, 'mal'); }
+    try { await conectar(); } catch (e) { estado('No se pudo conectar: ' + e.message + (/permission|insufficient|network|offline|Failed to fetch|Sin conexión/i.test(e.message) ? ' — revisa que el teléfono tenga internet (Wi-Fi o datos) y vuelve a escanear.' : ''), 'mal'); }
   })();
 })();
 </script>

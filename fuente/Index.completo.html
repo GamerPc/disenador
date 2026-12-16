@@ -1864,6 +1864,14 @@ html.claro #evDiapos .edCab{background:#fff}
 .evPlanB ul{margin:6px 0;padding-left:18px}
 .evPlanB li{margin:4px 0}
 .evPlanB p{margin:4px 0}
+/* v99: revisión de la red del teléfono */
+.evTelRed{background:var(--panel2);border:1px solid var(--borde);border-radius:10px;padding:8px 12px;margin:8px 0;max-height:46vh;overflow:auto}
+.evTelRed[hidden]{display:none}
+.evTelRed h4{margin:4px 0 6px}
+.evTelRed ul{list-style:none;margin:0;padding:0}
+.evTelRed li{margin:6px 0;font-size:13px}
+.evTelRed li small{display:block;margin-left:24px;color:var(--suave);font-size:12px}
+#evTelPanel .caja{max-height:94vh;overflow:auto}
 
 </style>
 </head>
@@ -1871,7 +1879,7 @@ html.claro #evDiapos .edCab{background:#fff}
 
 <!-- ====== BARRA SUPERIOR ====== -->
 <div id="barra">
-  <div class="logo"><img class="logoImg" src="data:image/png;base64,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" alt=""><span class="logoTxt">Diseñador<small class="logoMarca">APIK-DESING</small></span><small class="ver">v98</small></div>
+  <div class="logo"><img class="logoImg" src="data:image/png;base64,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" alt=""><span class="logoTxt">Diseñador<small class="logoMarca">APIK-DESING</small></span><small class="ver">v99</small></div>
   <input class="nombre" id="nombreDiseno" value="Mi diseño" title="Nombre del diseño">
   <span id="estadoGuardado" title="Estado del guardado en Drive">No guardado en Drive</span>
   <button class="tb" onclick="nuevoDiseno()">Nuevo</button>
@@ -14767,6 +14775,53 @@ const PLAN_B_TEL = `<details class="evPlanB"><summary>Otra forma: usar el teléf
   <li><b>Mac + iPhone:</b> «Cámara de Continuidad»: el iPhone aparece solo como cámara.</li>
   <li><b>Cualquier compu:</b> apps gratis como <b>Camo</b>, <b>DroidCam</b> o <b>Iriun</b> (con cable USB es lo más estable).</li></ul>
   <p>Luego, en «📷 Cámara», elige esa cámara de la lista.</p></details>`;
+// 🔍 revisa, paso por paso, si esta red deja conectar el teléfono
+async function probarRutasTel(servidor, ms = 6000){
+  const pc = new RTCPeerConnection({ iceServers:[servidor] }), tipos = new Set(), ips = new Set();
+  pc.createDataChannel('prueba');
+  pc.onicecandidate = e => { const c = e.candidate; if (!c || !c.candidate) return; const m = / typ (\w+)/.exec(c.candidate); if (m) tipos.add(m[1] + (/ tcp /i.test(c.candidate) ? '-tcp' : '')); const ip = c.candidate.split(' ')[4]; if (ip) ips.add(ip); };
+  await pc.setLocalDescription(await pc.createOffer());
+  await new Promise(ok => { const t = setTimeout(ok, ms); pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete'){ clearTimeout(t); ok(); } }; });
+  pc.close();
+  return { tipos:[...tipos], ips:[...ips] };
+}
+async function revisarRedTel(){
+  const caja = $('evTelRed'); caja.hidden = false;
+  const fila = (ok, t, d) => `<li class="${ok === null ? 'espera' : ok ? 'ok' : 'mal'}">${ok === null ? '⏳' : ok ? '✅' : '❌'} <b>${t}</b>${d ? `<small>${d}</small>` : ''}</li>`;
+  const res = {}, pintar = () => { caja.innerHTML = `<h4>🔍 Revisión de tu red</h4><ul>${[
+    fila(res.internet, 'Internet', res.internetTxt),
+    fila(res.nube, 'Servidor para encontrarse (nube)', res.nubeTxt),
+    fila(res.local, 'Red local (Wi-Fi o cable)', res.localTxt),
+    fila(res.directa, 'Conexión directa (STUN)', res.directaTxt),
+    fila(res.rele, 'Relé de internet (TURN)', res.releTxt)].join('')}</ul>${res.final || ''}`; };
+  Object.assign(res, { internet:null, nube:null, local:null, directa:null, rele:null }); pintar();
+  res.internet = navigator.onLine; res.internetTxt = navigator.onLine ? '' : 'El navegador dice que no hay internet'; pintar();
+  try { await Promise.race([SENAL_TEL.db(), new Promise((_, mal) => setTimeout(() => mal(new Error('tardó demasiado')), 9000))]); res.nube = true; res.nubeTxt = ''; }
+  catch (e) { res.nube = false; res.nubeTxt = 'No se pudo llegar a la nube (' + esc(e.message) + '). Puede ser un bloqueador de anuncios, un antivirus o la red de la escuela.'; }
+  pintar();
+  const srv = await servidoresHieloTel(), stun = srv[0], turn = srv.find(x => x.username);
+  try {
+    const r = await probarRutasTel(stun, 5000);
+    res.local = r.tipos.some(t => t.startsWith('host')); res.localTxt = res.local ? '' : 'No se encontró ninguna red local';
+    res.directa = r.tipos.some(t => t.startsWith('srflx'));
+    res.directaTxt = res.directa ? 'Tu red sí sale a internet para conectar directo.' : 'Tu red bloquea la conexión directa (pasa en redes de escuela, oficinas o con algunos antivirus/VPN).';
+  } catch (e) { res.local = res.directa = false; res.directaTxt = esc(e.message); }
+  pintar();
+  if (turn){
+    try {
+      const r = await probarRutasTel(turn, 8000), udp = r.tipos.includes('relay'), tcp = r.tipos.some(t => t.startsWith('relay') && t !== 'relay');
+      res.rele = r.tipos.some(t => t.startsWith('relay'));
+      res.releTxt = res.rele ? 'Funciona' + (udp ? '' : ' (solo por TCP)') + ': aunque la conexión directa falle, la imagen puede pasar por aquí.' : 'El relé no respondió desde esta red (puede estar bloqueado por un firewall o el servicio gratuito no está disponible).';
+    } catch (e) { res.rele = false; res.releTxt = esc(e.message); }
+  } else { res.rele = false; res.releTxt = 'No hay relé configurado'; }
+  const bien = res.nube && (res.directa || res.rele);
+  res.final = `<p class="hint">${bien
+    ? '👍 <b>Tu red está bien para conectar el teléfono.</b> Si aun así se queda en «Esperando al teléfono…», el problema está del lado del teléfono: revisa que se abra la página del código, que diga «Conectado» y que le diste permiso de cámara. Mira qué mensaje sale en el teléfono.'
+    : !res.nube ? '⚠ <b>Esta compu no llega al servidor para encontrarse con el teléfono.</b> Desactiva el bloqueador de anuncios para esta página o prueba otra red.'
+    : '⚠ <b>Esta red no deja conectar el teléfono.</b> Prueba con otra red (por ejemplo, comparte internet desde tu teléfono a la compu) o usa la «otra forma» de abajo.'}</p>` + PLAN_B_TEL;
+  pintar();
+  return res;
+}
 const enviarTel = m => { if (telefonoListoEV()) TEL.dc.send(JSON.stringify(m)); };
 // empieza a grabar en el teléfono; devuelve cuánto tardó en arrancar (para emparejar con la pantalla)
 function empezarTelEV(){
@@ -14816,11 +14871,13 @@ function pintarTelEV(){
       <label class="fila"><span>Enlace</span><input id="evTelLink" class="buscador" readonly onclick="this.select()"></label>
       <p class="hint" id="evTelPaso"></p>
       <p class="hint">💡 Funciona mejor con la compu y el teléfono en la <b>misma red Wi-Fi</b>. Si la red no deja conectarlos directo, se usa un relé de internet (el video no se guarda en ningún lado).</p>
-      <div class="acciones"><button class="btnS" id="evTelCancelar">Cancelar</button></div>
+      <div id="evTelRed" class="evTelRed" hidden></div>
+      <div class="acciones"><button class="pb" id="evTelRevisar">🔍 Revisar mi red</button><button class="btnS" id="evTelCancelar">Cancelar</button></div>
     </div></div>
     <div id="evTelRecibe" hidden><div class="caja"><h3>📱 Recibiendo el video del teléfono…</h3><p class="hint">Llega completo, con toda su calidad. No cierres la página en el teléfono.</p><div class="evBarraProg"><i id="evTelProg"></i></div><p class="hint" id="evTelProgTxt"></p></div></div>`);
   $('evTelConectar').onclick = conectarTelefonoEV;
-  $('evTelCancelar').onclick = () => { $('evTelPanel').hidden = true; desconectarTelefonoEV(true); };
+  $('evTelCancelar').onclick = () => { $('evTelPanel').hidden = true; $('evTelRed').hidden = true; desconectarTelefonoEV(true); };
+  $('evTelRevisar').onclick = revisarRedTel;
   $('evTelDesc').onclick = () => desconectarTelefonoEV();
   $('evTelVoz').onchange = e => { TEL.vozDelTel = e.target.checked; };
 })();
@@ -15919,7 +15976,8 @@ function avisoCamDS(html, botones){
   a.innerHTML = html + (botones ? `<div class="acciones">${botones}</div>` : '');
   a.querySelectorAll('[data-av]').forEach(b => b.onclick = async () => {
     const v = b.dataset.av;
-    if (v === 'tel'){ $('edCamSel').value = 'tel'; guardarLS('disenador_ds_cam', 'tel'); if (!telefonoListoEV()) conectarTelefonoEV(); }
+    if (v === 'tel' || v === 'codigo'){ $('edCamSel').value = 'tel'; guardarLS('disenador_ds_cam', 'tel'); if (!telefonoListoEV()){ conectarTelefonoEV(); return; } }
+    if (v === 'compu'){ $('edCamSel').value = 'auto'; guardarLS('disenador_ds_cam', 'auto'); }
     if (v === 'voz'){ $('edCamSel').value = 'voz'; guardarLS('disenador_ds_cam', 'voz'); }
     await soltarStreamDS(); await prepararStreamDS();
   });
@@ -15947,10 +16005,9 @@ async function prepararStreamDS(){
     avisoCamDS('');
     if (cam === 'tel'){
       const pista = telefonoListoEV() && TEL.stream && TEL.stream.getVideoTracks()[0];
-      if (pista && pista.readyState === 'live') video = pista;
+      if (pista && pista.readyState === 'live'){ video = pista; DS.conTel = true; }
       else {
-        avisoCamDS('📱 <b>Conecta tu teléfono:</b> escanea el código que aparece con la cámara del teléfono. En cuanto se conecte, aquí verás tu imagen.' + PLAN_B_TEL, '<button class="pb" data-av="reintentar">↻ Ya lo conecté</button><button class="pb" data-av="voz">Grabar solo mi voz</button>');
-        if (!telefonoListoEV() && $('evTelPanel') && $('evTelPanel').hidden) conectarTelefonoEV();
+        avisoCamDS('📱 <b>Tu teléfono no está conectado.</b> Toca «Mostrar el código» y escanéalo con la cámara del teléfono. En cuanto se conecte, aquí verás tu imagen.' + PLAN_B_TEL, '<button class="btnP" data-av="codigo">📱 Mostrar el código</button><button class="pb" data-av="compu">📷 Usar la cámara de la compu</button><button class="pb" data-av="voz">Solo mi voz</button>');
         clearInterval(DS.esperaTel);
         DS.esperaTel = setInterval(async () => { if (telefonoListoEV() && TEL.stream && TEL.stream.getVideoTracks().length){ clearInterval(DS.esperaTel); if (!DS.grabando){ await soltarStreamDS(); await prepararStreamDS(); } } }, 1000);
       }
@@ -15992,7 +16049,9 @@ async function soltarStreamDS(){
     antes.apply(this, arguments);
     if (!estaAbiertoDS() || DS.grabando) return;
     const o = $('edCamSel') && [...$('edCamSel').options].find(x => x.value === 'tel'); if (o) o.textContent = '📱 La cámara de mi teléfono' + (telefonoListoEV() ? ' (conectado)' : '');
-    if (camElegidaDS() === 'tel'){ soltarStreamDS().then(prepararStreamDS); }
+    // solo se reacomoda cuando cambia de verdad (conectado ↔ no conectado), así «Cancelar» no reabre el código
+    const ahora = telefonoListoEV() && !!TEL.stream;
+    if (camElegidaDS() === 'tel' && ahora !== !!DS.conTel){ DS.conTel = ahora; soltarStreamDS().then(prepararStreamDS); }
   };
 }
 /* ---------- grabar ---------- */

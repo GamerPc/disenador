@@ -203,7 +203,8 @@ function avisoCamDS(html, botones){
   a.innerHTML = html + (botones ? `<div class="acciones">${botones}</div>` : '');
   a.querySelectorAll('[data-av]').forEach(b => b.onclick = async () => {
     const v = b.dataset.av;
-    if (v === 'tel'){ $('edCamSel').value = 'tel'; guardarLS('disenador_ds_cam', 'tel'); if (!telefonoListoEV()) conectarTelefonoEV(); }
+    if (v === 'tel' || v === 'codigo'){ $('edCamSel').value = 'tel'; guardarLS('disenador_ds_cam', 'tel'); if (!telefonoListoEV()){ conectarTelefonoEV(); return; } }
+    if (v === 'compu'){ $('edCamSel').value = 'auto'; guardarLS('disenador_ds_cam', 'auto'); }
     if (v === 'voz'){ $('edCamSel').value = 'voz'; guardarLS('disenador_ds_cam', 'voz'); }
     await soltarStreamDS(); await prepararStreamDS();
   });
@@ -231,10 +232,9 @@ async function prepararStreamDS(){
     avisoCamDS('');
     if (cam === 'tel'){
       const pista = telefonoListoEV() && TEL.stream && TEL.stream.getVideoTracks()[0];
-      if (pista && pista.readyState === 'live') video = pista;
+      if (pista && pista.readyState === 'live'){ video = pista; DS.conTel = true; }
       else {
-        avisoCamDS('📱 <b>Conecta tu teléfono:</b> escanea el código que aparece con la cámara del teléfono. En cuanto se conecte, aquí verás tu imagen.' + PLAN_B_TEL, '<button class="pb" data-av="reintentar">↻ Ya lo conecté</button><button class="pb" data-av="voz">Grabar solo mi voz</button>');
-        if (!telefonoListoEV() && $('evTelPanel') && $('evTelPanel').hidden) conectarTelefonoEV();
+        avisoCamDS('📱 <b>Tu teléfono no está conectado.</b> Toca «Mostrar el código» y escanéalo con la cámara del teléfono. En cuanto se conecte, aquí verás tu imagen.' + PLAN_B_TEL, '<button class="btnP" data-av="codigo">📱 Mostrar el código</button><button class="pb" data-av="compu">📷 Usar la cámara de la compu</button><button class="pb" data-av="voz">Solo mi voz</button>');
         clearInterval(DS.esperaTel);
         DS.esperaTel = setInterval(async () => { if (telefonoListoEV() && TEL.stream && TEL.stream.getVideoTracks().length){ clearInterval(DS.esperaTel); if (!DS.grabando){ await soltarStreamDS(); await prepararStreamDS(); } } }, 1000);
       }
@@ -276,7 +276,9 @@ async function soltarStreamDS(){
     antes.apply(this, arguments);
     if (!estaAbiertoDS() || DS.grabando) return;
     const o = $('edCamSel') && [...$('edCamSel').options].find(x => x.value === 'tel'); if (o) o.textContent = '📱 La cámara de mi teléfono' + (telefonoListoEV() ? ' (conectado)' : '');
-    if (camElegidaDS() === 'tel'){ soltarStreamDS().then(prepararStreamDS); }
+    // solo se reacomoda cuando cambia de verdad (conectado ↔ no conectado), así «Cancelar» no reabre el código
+    const ahora = telefonoListoEV() && !!TEL.stream;
+    if (camElegidaDS() === 'tel' && ahora !== !!DS.conTel){ DS.conTel = ahora; soltarStreamDS().then(prepararStreamDS); }
   };
 }
 /* ---------- grabar ---------- */

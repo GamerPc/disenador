@@ -1574,6 +1574,53 @@ const PLAN_B_TEL = `<details class="evPlanB"><summary>Otra forma: usar el teléf
   <li><b>Mac + iPhone:</b> «Cámara de Continuidad»: el iPhone aparece solo como cámara.</li>
   <li><b>Cualquier compu:</b> apps gratis como <b>Camo</b>, <b>DroidCam</b> o <b>Iriun</b> (con cable USB es lo más estable).</li></ul>
   <p>Luego, en «📷 Cámara», elige esa cámara de la lista.</p></details>`;
+// 🔍 revisa, paso por paso, si esta red deja conectar el teléfono
+async function probarRutasTel(servidor, ms = 6000){
+  const pc = new RTCPeerConnection({ iceServers:[servidor] }), tipos = new Set(), ips = new Set();
+  pc.createDataChannel('prueba');
+  pc.onicecandidate = e => { const c = e.candidate; if (!c || !c.candidate) return; const m = / typ (\w+)/.exec(c.candidate); if (m) tipos.add(m[1] + (/ tcp /i.test(c.candidate) ? '-tcp' : '')); const ip = c.candidate.split(' ')[4]; if (ip) ips.add(ip); };
+  await pc.setLocalDescription(await pc.createOffer());
+  await new Promise(ok => { const t = setTimeout(ok, ms); pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete'){ clearTimeout(t); ok(); } }; });
+  pc.close();
+  return { tipos:[...tipos], ips:[...ips] };
+}
+async function revisarRedTel(){
+  const caja = $('evTelRed'); caja.hidden = false;
+  const fila = (ok, t, d) => `<li class="${ok === null ? 'espera' : ok ? 'ok' : 'mal'}">${ok === null ? '⏳' : ok ? '✅' : '❌'} <b>${t}</b>${d ? `<small>${d}</small>` : ''}</li>`;
+  const res = {}, pintar = () => { caja.innerHTML = `<h4>🔍 Revisión de tu red</h4><ul>${[
+    fila(res.internet, 'Internet', res.internetTxt),
+    fila(res.nube, 'Servidor para encontrarse (nube)', res.nubeTxt),
+    fila(res.local, 'Red local (Wi-Fi o cable)', res.localTxt),
+    fila(res.directa, 'Conexión directa (STUN)', res.directaTxt),
+    fila(res.rele, 'Relé de internet (TURN)', res.releTxt)].join('')}</ul>${res.final || ''}`; };
+  Object.assign(res, { internet:null, nube:null, local:null, directa:null, rele:null }); pintar();
+  res.internet = navigator.onLine; res.internetTxt = navigator.onLine ? '' : 'El navegador dice que no hay internet'; pintar();
+  try { await Promise.race([SENAL_TEL.db(), new Promise((_, mal) => setTimeout(() => mal(new Error('tardó demasiado')), 9000))]); res.nube = true; res.nubeTxt = ''; }
+  catch (e) { res.nube = false; res.nubeTxt = 'No se pudo llegar a la nube (' + esc(e.message) + '). Puede ser un bloqueador de anuncios, un antivirus o la red de la escuela.'; }
+  pintar();
+  const srv = await servidoresHieloTel(), stun = srv[0], turn = srv.find(x => x.username);
+  try {
+    const r = await probarRutasTel(stun, 5000);
+    res.local = r.tipos.some(t => t.startsWith('host')); res.localTxt = res.local ? '' : 'No se encontró ninguna red local';
+    res.directa = r.tipos.some(t => t.startsWith('srflx'));
+    res.directaTxt = res.directa ? 'Tu red sí sale a internet para conectar directo.' : 'Tu red bloquea la conexión directa (pasa en redes de escuela, oficinas o con algunos antivirus/VPN).';
+  } catch (e) { res.local = res.directa = false; res.directaTxt = esc(e.message); }
+  pintar();
+  if (turn){
+    try {
+      const r = await probarRutasTel(turn, 8000), udp = r.tipos.includes('relay'), tcp = r.tipos.some(t => t.startsWith('relay') && t !== 'relay');
+      res.rele = r.tipos.some(t => t.startsWith('relay'));
+      res.releTxt = res.rele ? 'Funciona' + (udp ? '' : ' (solo por TCP)') + ': aunque la conexión directa falle, la imagen puede pasar por aquí.' : 'El relé no respondió desde esta red (puede estar bloqueado por un firewall o el servicio gratuito no está disponible).';
+    } catch (e) { res.rele = false; res.releTxt = esc(e.message); }
+  } else { res.rele = false; res.releTxt = 'No hay relé configurado'; }
+  const bien = res.nube && (res.directa || res.rele);
+  res.final = `<p class="hint">${bien
+    ? '👍 <b>Tu red está bien para conectar el teléfono.</b> Si aun así se queda en «Esperando al teléfono…», el problema está del lado del teléfono: revisa que se abra la página del código, que diga «Conectado» y que le diste permiso de cámara. Mira qué mensaje sale en el teléfono.'
+    : !res.nube ? '⚠ <b>Esta compu no llega al servidor para encontrarse con el teléfono.</b> Desactiva el bloqueador de anuncios para esta página o prueba otra red.'
+    : '⚠ <b>Esta red no deja conectar el teléfono.</b> Prueba con otra red (por ejemplo, comparte internet desde tu teléfono a la compu) o usa la «otra forma» de abajo.'}</p>` + PLAN_B_TEL;
+  pintar();
+  return res;
+}
 const enviarTel = m => { if (telefonoListoEV()) TEL.dc.send(JSON.stringify(m)); };
 // empieza a grabar en el teléfono; devuelve cuánto tardó en arrancar (para emparejar con la pantalla)
 function empezarTelEV(){
@@ -1623,11 +1670,13 @@ function pintarTelEV(){
       <label class="fila"><span>Enlace</span><input id="evTelLink" class="buscador" readonly onclick="this.select()"></label>
       <p class="hint" id="evTelPaso"></p>
       <p class="hint">💡 Funciona mejor con la compu y el teléfono en la <b>misma red Wi-Fi</b>. Si la red no deja conectarlos directo, se usa un relé de internet (el video no se guarda en ningún lado).</p>
-      <div class="acciones"><button class="btnS" id="evTelCancelar">Cancelar</button></div>
+      <div id="evTelRed" class="evTelRed" hidden></div>
+      <div class="acciones"><button class="pb" id="evTelRevisar">🔍 Revisar mi red</button><button class="btnS" id="evTelCancelar">Cancelar</button></div>
     </div></div>
     <div id="evTelRecibe" hidden><div class="caja"><h3>📱 Recibiendo el video del teléfono…</h3><p class="hint">Llega completo, con toda su calidad. No cierres la página en el teléfono.</p><div class="evBarraProg"><i id="evTelProg"></i></div><p class="hint" id="evTelProgTxt"></p></div></div>`);
   $('evTelConectar').onclick = conectarTelefonoEV;
-  $('evTelCancelar').onclick = () => { $('evTelPanel').hidden = true; desconectarTelefonoEV(true); };
+  $('evTelCancelar').onclick = () => { $('evTelPanel').hidden = true; $('evTelRed').hidden = true; desconectarTelefonoEV(true); };
+  $('evTelRevisar').onclick = revisarRedTel;
   $('evTelDesc').onclick = () => desconectarTelefonoEV();
   $('evTelVoz').onchange = e => { TEL.vozDelTel = e.target.checked; };
 })();
@@ -2726,7 +2775,8 @@ function avisoCamDS(html, botones){
   a.innerHTML = html + (botones ? `<div class="acciones">${botones}</div>` : '');
   a.querySelectorAll('[data-av]').forEach(b => b.onclick = async () => {
     const v = b.dataset.av;
-    if (v === 'tel'){ $('edCamSel').value = 'tel'; guardarLS('disenador_ds_cam', 'tel'); if (!telefonoListoEV()) conectarTelefonoEV(); }
+    if (v === 'tel' || v === 'codigo'){ $('edCamSel').value = 'tel'; guardarLS('disenador_ds_cam', 'tel'); if (!telefonoListoEV()){ conectarTelefonoEV(); return; } }
+    if (v === 'compu'){ $('edCamSel').value = 'auto'; guardarLS('disenador_ds_cam', 'auto'); }
     if (v === 'voz'){ $('edCamSel').value = 'voz'; guardarLS('disenador_ds_cam', 'voz'); }
     await soltarStreamDS(); await prepararStreamDS();
   });
@@ -2754,10 +2804,9 @@ async function prepararStreamDS(){
     avisoCamDS('');
     if (cam === 'tel'){
       const pista = telefonoListoEV() && TEL.stream && TEL.stream.getVideoTracks()[0];
-      if (pista && pista.readyState === 'live') video = pista;
+      if (pista && pista.readyState === 'live'){ video = pista; DS.conTel = true; }
       else {
-        avisoCamDS('📱 <b>Conecta tu teléfono:</b> escanea el código que aparece con la cámara del teléfono. En cuanto se conecte, aquí verás tu imagen.' + PLAN_B_TEL, '<button class="pb" data-av="reintentar">↻ Ya lo conecté</button><button class="pb" data-av="voz">Grabar solo mi voz</button>');
-        if (!telefonoListoEV() && $('evTelPanel') && $('evTelPanel').hidden) conectarTelefonoEV();
+        avisoCamDS('📱 <b>Tu teléfono no está conectado.</b> Toca «Mostrar el código» y escanéalo con la cámara del teléfono. En cuanto se conecte, aquí verás tu imagen.' + PLAN_B_TEL, '<button class="btnP" data-av="codigo">📱 Mostrar el código</button><button class="pb" data-av="compu">📷 Usar la cámara de la compu</button><button class="pb" data-av="voz">Solo mi voz</button>');
         clearInterval(DS.esperaTel);
         DS.esperaTel = setInterval(async () => { if (telefonoListoEV() && TEL.stream && TEL.stream.getVideoTracks().length){ clearInterval(DS.esperaTel); if (!DS.grabando){ await soltarStreamDS(); await prepararStreamDS(); } } }, 1000);
       }
@@ -2799,7 +2848,9 @@ async function soltarStreamDS(){
     antes.apply(this, arguments);
     if (!estaAbiertoDS() || DS.grabando) return;
     const o = $('edCamSel') && [...$('edCamSel').options].find(x => x.value === 'tel'); if (o) o.textContent = '📱 La cámara de mi teléfono' + (telefonoListoEV() ? ' (conectado)' : '');
-    if (camElegidaDS() === 'tel'){ soltarStreamDS().then(prepararStreamDS); }
+    // solo se reacomoda cuando cambia de verdad (conectado ↔ no conectado), así «Cancelar» no reabre el código
+    const ahora = telefonoListoEV() && !!TEL.stream;
+    if (camElegidaDS() === 'tel' && ahora !== !!DS.conTel){ DS.conTel = ahora; soltarStreamDS().then(prepararStreamDS); }
   };
 }
 /* ---------- grabar ---------- */
